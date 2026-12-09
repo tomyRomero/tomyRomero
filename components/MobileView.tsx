@@ -41,7 +41,8 @@ const WeatherApp = dynamic(() => import('@/components/mac/Widgets').then(m => m.
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const withoutApp = () => {
-  const { mApp: _, ...rest } = (window.history.state ?? {}) as Record<string, unknown>;
+  const rest = { ...((window.history.state ?? {}) as Record<string, unknown>) };
+  delete rest.mApp;
   return rest;
 };
 
@@ -706,7 +707,7 @@ function ExperienceScreen({ dark }: { dark: boolean }) {
   const firstYear = Math.min(...experiences.map(e => Number(e.start.slice(0, 4))));
   return (
     <>
-      <div style={{ padding: '0 20px', fontSize: 15, color: tk.label2 }}>{experiences.length} roles · {firstYear} – today</div>
+      <div style={{ padding: '0 20px', fontSize: 15, color: tk.label2 }}>{experiences.length} roles · {firstYear} - today</div>
       <div style={{ ...group(dark), marginTop: 14, padding: '12px 16px 10px' }}>
         <RoleTimeline
           dark={dark} selected={open ?? undefined}

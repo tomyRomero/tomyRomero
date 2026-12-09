@@ -79,7 +79,7 @@ import projectImages from './projectImages.json';
 // framed: the image already includes its device (see-through corners)
 // vivid: colorful enough to crop edge to edge (the Photos widget uses these)
 export type Shot = { src: string; w: number; h: number; framed?: boolean; vivid?: boolean };
-export const projectSlug = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const projectSlug = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 export const shotsFor = (title: string): Shot[] =>
   (projectImages as Record<string, Shot[]>)[projectSlug(title)] ?? [];
 // Phone screenshots get a blurred backdrop instead of being cropped
@@ -95,9 +95,7 @@ export const projects = [
   {
     title:       'ArtifyMe',
     platform:    'mobile' as 'web' | 'mobile',
-    emoji:       '🎨',
     tagline:     'AI paintings from your own sketches',
-    status:      'shipped' as const,
     year:        '2026',
     techStack:   'React Native, Expo, ASP.NET Core, SQL Server, Python, Stable Diffusion',
     description: 'Mobile app that paints your sketches with Stable Diffusion and ControlNet, live, step by step.',
@@ -106,9 +104,7 @@ export const projects = [
   {
     title:       'StoreOperations',
     platform:    'web' as 'web' | 'mobile',
-    emoji:       '🛒',
     tagline:     'An online store, and the console that runs it',
-    status:      'shipped' as const,
     year:        '2026',
     techStack:   'Next.js, React, ASP.NET Core, SQL Server, Stripe',
     description: 'Online store platform with Stripe checkout and sales tax, guest orders, and a console to run and brand the store.',
@@ -117,9 +113,7 @@ export const projects = [
   {
     title:       'Sparks',
     platform:    'web' as 'web' | 'mobile',
-    emoji:       '✨',
     tagline:     'A social network for creative ideas',
-    status:      'shipped' as const,
     year:        '2026',
     techStack:   'Next.js, React, ASP.NET Core, SQL Server, SignalR',
     description: 'Social network for creative ideas, with AI drafting, threaded comments and live messaging.',
@@ -133,11 +127,6 @@ export const projectDetails = [
   {
     title:       'Sparks',
     type:        'Full Stack Social Network with AI Drafting',
-    tools: [
-      '/assets/typescript.png', '/assets/next.webp', '/assets/reactjs.png',
-      '/assets/tailwind.png', '/assets/dotnet.png', '/assets/sql.png',
-      '/assets/docker.png',
-    ],
     description: `Sparks is a social network for creative ideas: movie pitches, book plots, artwork, haiku and jokes, each with a card of its own. Draft one with AI, talk it over in threaded comments, and message other members live. The Next.js and React web app talks to an ASP.NET Core API on .NET 10 with SQL Server, which owns the data, sign-in, images and real-time events over SignalR. Google Gemini writes the drafts, Cloudflare Workers AI paints the pictures, and images stay private in Cloudflare R2.`,
     features: [
       'A card for each kind: a movie script on a dark screen under its poster, a book plot beside its cover',
@@ -148,6 +137,20 @@ export const projectDetails = [
       'Search, follows, who\'s online, and dark mode throughout',
       'Integration tests against a real SQL Server, and browser tests with accessibility checks, run in CI',
     ],
+    decisions: [
+      {
+        title: 'Single ASP.NET Core backend',
+        body:  'Keeps auth, SQL Server writes, SignalR hubs, and private R2 asset access inside one .NET 10 API instead of splitting logic across separate serverless routes.',
+      },
+      {
+        title: 'Split AI pipeline',
+        body:  'Uses Google Gemini for creative text drafts and Cloudflare Workers AI for artwork, storing generated images privately in Cloudflare R2.',
+      },
+      {
+        title: 'Custom auth backed by real DB tests',
+        body:  'Implements rotating refresh tokens, lockouts, and rate limits directly, verified in CI against a real SQL Server alongside browser accessibility checks.',
+      },
+    ],
     livelink:   'https://github.com/tomyRomero/sparks',
     githubrepo: 'https://github.com/tomyRomero/sparks',
     year:       '2026',
@@ -156,11 +159,6 @@ export const projectDetails = [
   {
     title: 'ArtifyMe',
     type:  'Full Stack Mobile App with AI Image Generation',
-    tools: [
-      '/assets/typescript.png', '/assets/reactjs.png', '/assets/expo.png',
-      '/assets/dotnet.png', '/assets/sql.png', '/assets/python.png',
-      '/assets/fastapi.png',
-    ],
     description: `ArtifyMe turns a sketch into a painting. Draw on the canvas, say what it is, pick a style, and watch it painted step by step, following your lines. The Expo and React Native app talks to an ASP.NET Core API on .NET 10 with SQL Server, which runs each painting as a background job, so closing the app never loses one. A Python FastAPI service runs Stable Diffusion 1.5 with ControlNet on a cloud GPU, and images stay private in Cloudflare R2.`,
     features: [
       'Drawing canvas with pen, pencil and marker brushes, shapes, undo and redo',
@@ -171,6 +169,20 @@ export const projectDetails = [
       'Dark mode, VoiceOver support and reduced motion throughout',
       'Automated tests across the app, API and image service, run in CI',
     ],
+    decisions: [
+      {
+        title: 'Background painting jobs',
+        body:  'Runs image generation asynchronously through the .NET 10 API so closing the mobile app never drops a painting in progress, sending a push notification when ready.',
+      },
+      {
+        title: 'Isolated Python GPU service',
+        body:  'Keeps Stable Diffusion 1.5 and ControlNet inference in a dedicated FastAPI worker while ASP.NET Core and SQL Server own accounts, devices, and job state.',
+      },
+      {
+        title: 'Private storage and device security',
+        body:  'Stores sketches and outputs privately in Cloudflare R2, paired with rotating refresh tokens, signed-in device tracking, Face ID, and an app lock.',
+      },
+    ],
     livelink:   'https://github.com/tomyRomero/artifyme',
     githubrepo: 'https://github.com/tomyRomero/artifyme',
     year:       '2026',
@@ -179,11 +191,6 @@ export const projectDetails = [
   {
     title: 'StoreOperations',
     type:  'Full Stack E-Commerce Platform',
-    tools: [
-      '/assets/typescript.png', '/assets/reactjs.png', '/assets/next.webp',
-      '/assets/dotnet.png', '/assets/sql.png', '/assets/stripe.svg',
-      '/assets/docker.png',
-    ],
     description: `StoreOps is an online store platform: a storefront for shoppers and a console for the people who run the store. Shoppers browse, search and check out with or without an account. Stripe takes the payment and works out the sales tax, and the order is created only once Stripe confirms it. Owners run orders, products, customers and newsletters from the console, and change the theme, logo, colors and home page with a live preview. Next.js and React sit in front of an ASP.NET Core API with SQL Server, which sends every email through an outbox.`,
     features: [
       'Stripe checkout with sales tax, for guests and accounts',
@@ -194,12 +201,26 @@ export const projectDetails = [
       'Secure by default: cookie sessions, rate limits, lockouts and admin-only routes',
       'Integration tests against a real SQL Server, plus unit and end-to-end tests, run in CI',
     ],
+    decisions: [
+      {
+        title: 'Confirmation-gated order creation',
+        body:  'Stripe calculates sales tax and processes payment first; orders are created only after Stripe confirms payment so abandoned checkouts never leave unpaid records.',
+      },
+      {
+        title: 'SQL Server email outbox',
+        body:  'Persists order-tracking and customer emails in an outbox table inside the .NET API so external mail delivery never blocks or fails a checkout.',
+      },
+      {
+        title: 'Contrast-safe live theming',
+        body:  'Checks readability as store owners customize brand colors in the live preview editor so storefronts stay legible and aligned with WCAG 2.2 AA.',
+      },
+    ],
     livelink:   'https://github.com/tomyRomero/StoreOperations',
     githubrepo: 'https://github.com/tomyRomero/StoreOperations',
     year:       '2026',
     isLive:     false,
   },
-].map(p => ({ ...p, images: shotsFor(p.title).map(x => x.src) }));
+];
 
 // Experience
 // tint picks each organization's color (components/mac/Native.tsx); start
@@ -219,7 +240,7 @@ export const experiences: {
     tint:    'teal' as Tint,
     start:   '2025-04',
     end:     null,
-    date:    'April 2025 – Present',
+    date:    'April 2025 - Present',
     location: 'Remote',
     description: [
       'Develop and maintain full-stack features for a HIPAA-compliant platform serving multiple home care agencies, using C#, ASP.NET, JavaScript, and SQL Server.',
@@ -237,7 +258,7 @@ export const experiences: {
     tint:     'orange' as Tint,
     start:    '2025-01',
     end:      '2025-04',
-    date:     'January 2025 – April 2025',
+    date:     'January 2025 - April 2025',
     location: 'Remote',
     description: [
       'Developed features for a startup product as part of a small, fast-paced engineering team.',
@@ -253,7 +274,7 @@ export const experiences: {
     tint:     'violet' as Tint,
     start:    '2024-06',
     end:      '2024-09',
-    date:     'June 2024 – September 2024',
+    date:     'June 2024 - September 2024',
     location: 'Remote',
     description: [
       'Completed a structured Agile software development training program covering the full development lifecycle.',
@@ -269,11 +290,11 @@ export const education = [
     institution: 'University of the Virgin Islands',
     degree:      'Bachelor of Science',
     field:       'Computer Science',
-    period:      'August 2018 – December 2022',
+    period:      'August 2018 - December 2022',
     location:    'St. Thomas, USVI',
     logo:        'UVI',
     tint:        'blue' as Tint,
-    years:       '2018 – 2022',
+    years:       '2018 - 2022',
     bullets: [
       'Student Government Association Junior Senator',
       "Dean's List recipient for multiple semesters",
@@ -314,10 +335,10 @@ export const certifications = [
 
 // Contact
 export const contactDetails = [
-  { type: 'Email',    icon: '✉️', value: 'tomyfletcher99@hotmail.com',       href: 'mailto:tomyfletcher99@hotmail.com',            cv: 'tomyfletcher99@hotmail.com' },
-  { type: 'LinkedIn', icon: '🔗', value: 'Tomy F. Romero',                 href: 'https://www.linkedin.com/in/tomyromero/', cv: 'https://www.linkedin.com/in/tomyromero/' },
-  { type: 'GitHub',   icon: '⑂',  value: 'github.com/tomyRomero',            href: 'https://github.com/tomyRomero',                cv: 'https://github.com/tomyRomero' },
-  { type: 'Location', icon: '📍', value: 'Ocala, Florida',              href: '',                                             cv: '' },
+  { type: 'Email',    value: 'tomyfletcher99@hotmail.com',       href: 'mailto:tomyfletcher99@hotmail.com' },
+  { type: 'LinkedIn', value: 'Tomy F. Romero',                   href: 'https://www.linkedin.com/in/tomyromero/' },
+  { type: 'GitHub',   value: 'github.com/tomyRomero',            href: 'https://github.com/tomyRomero' },
+  { type: 'Location', value: 'Ocala, Florida',                   href: '' },
 ];
 
 export const contactBlurb =

@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { T } from './tokens';
 import { profilePhoto } from '@/constants';
+import { Link } from '@/components/nav';
 
 const DURATION = 7000; // ms before auto-dismiss
 
@@ -13,6 +14,9 @@ export default function WelcomeToast({ dark }: { dark: boolean }) {
   const [paused,  setPaused]  = useState(false);
   const [runId,   setRunId]   = useState(0);
   const leavingRef = useRef(false);
+  const dismissTimer = useRef(0);
+
+  useEffect(() => () => clearTimeout(dismissTimer.current), []);
 
   useEffect(() => {
     if (!localStorage.getItem('welcomed')) {
@@ -39,7 +43,8 @@ export default function WelcomeToast({ dark }: { dark: boolean }) {
     if (leavingRef.current) return;
     leavingRef.current = true;
     setLeaving(true);
-    setTimeout(() => {
+    clearTimeout(dismissTimer.current);
+    dismissTimer.current = window.setTimeout(() => {
       leavingRef.current = false;
       setVisible(false);
       localStorage.setItem('welcomed', '1');
@@ -51,6 +56,7 @@ export default function WelcomeToast({ dark }: { dark: boolean }) {
   return (
     /* Top right, like macOS notifications */
     <div
+      className="mac-notif"
       style={{
         position: 'fixed',
         top: 38,
@@ -139,6 +145,19 @@ export default function WelcomeToast({ dark }: { dark: boolean }) {
               padding: '1px 5px', borderRadius: 4,
             }}>⌘K</span>
             {' '}to search.
+          </p>
+          <p style={{
+            margin: '8px 0 0', fontSize: 12, lineHeight: 1.5,
+            color: tk.textMuted, fontFamily: 'var(--font-sans),sans-serif',
+          }}>
+            Prefer a simple page?{' '}
+            <Link
+              href="/classic"
+              onClick={() => localStorage.setItem('welcomed', '1')}
+              style={{ color: tk.accent, fontWeight: 600, textDecoration: 'none' }}
+            >
+              Classic view →
+            </Link>
           </p>
 
           <div style={{

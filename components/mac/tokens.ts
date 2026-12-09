@@ -38,14 +38,12 @@ export const T = (dark: boolean) => ({
   // Filled system blue for selections and primary buttons
   select:       dark ? '#0a84ff'                  : '#0062cc',
   shadow: dark
-    ? '0 24px 64px rgba(0,0,0,.65), 0 4px 16px rgba(0,0,0,.35), 0 0 0 0.5px rgba(255,255,255,.04)'
-    : '0 24px 60px rgba(0,0,0,.14), 0 4px 16px rgba(0,0,0,.07)',
+    ? '0 24px 64px rgba(0,0,0,.65), 0 4px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.09), 0 0 0 0.5px rgba(255,255,255,.05)'
+    : '0 24px 60px rgba(0,0,0,.14), 0 4px 16px rgba(0,0,0,.07), inset 0 1px 0 rgba(255,255,255,.65)',
   shadowFoc: dark
-    ? '0 32px 80px rgba(0,0,0,.75), 0 6px 24px rgba(0,0,0,.45), 0 0 0 0.5px rgba(255,255,255,.07)'
-    : '0 32px 72px rgba(0,0,0,.19), 0 8px 24px rgba(0,0,0,.09)',
+    ? '0 32px 80px rgba(0,0,0,.78), 0 6px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.15), 0 0 0 0.5px rgba(255,255,255,.09)'
+    : '0 32px 72px rgba(0,0,0,.19), 0 6px 24px rgba(0,0,0,.09), inset 0 1px 0 rgba(255,255,255,.85)',
 });
-
-export type Tk = ReturnType<typeof T>;
 
 // Thumb colors for .hscroll strips (globals.css)
 export const thumbVars = (dark: boolean) => ({

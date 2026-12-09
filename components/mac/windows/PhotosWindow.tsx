@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { T } from '../tokens';
 import { projects, shotsFor, shotLabel, isTallShot, type Shot } from '@/constants';
 import { albumTint } from '@/components/projectColors';
-import { requestProjectDetail } from './ProjectsWindow';
+import { requestProjectDetail } from './windowBus';
 import { useNavigate } from '@/components/nav';
 import {
   Sidebar, SidebarHeading, SidebarItem, Toolbar, ToolbarButton, useWidthClass,
@@ -24,7 +24,7 @@ export const ALBUMS = projects
     photos: shotsFor(p.title).map((s): Photo => ({ ...s, album: p.title, year: p.year, label: shotLabel(s) })),
   }))
   .filter(a => a.photos.length > 0);
-export const LIBRARY = ALBUMS.flatMap(a => a.photos);
+const LIBRARY = ALBUMS.flatMap(a => a.photos);
 
 export { albumTint };
 

@@ -13,12 +13,6 @@ export const LinkedInIcon = ({ s = 16 }: P) => (
   </svg>
 );
 
-export const DownloadIcon = ({ s = 13 }: P) => (
-  <svg width={s} height={s} viewBox="0 0 12 12" fill="none" aria-hidden="true">
-    <path d="M6 1.5v6.2M3.3 5.2 6 7.9l2.7-2.7M2 10.5h8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
-
 export const MoonIcon = ({ s = 15 }: P) => (
   <svg width={s} height={s} viewBox="0 0 16 16" fill="none" aria-hidden="true">
     <path d="M13 9.6A5.5 5.5 0 0 1 6.4 3a5.5 5.5 0 1 0 6.6 6.6Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />

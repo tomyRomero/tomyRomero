@@ -3,12 +3,14 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { T, thumbVars } from '../tokens';
-import { ME, images, profilePhoto, resumeFile, experiences, education, coreStack } from '@/constants';
+import { ME, images, profilePhoto, resumeFile, experiences, education, coreStack, projects } from '@/constants';
+import ProjectCover from '@/components/ProjectCover';
+import { albumTint } from '@/components/projectColors';
 import { GitHubIcon, LinkedInIcon } from '../Icons';
 import { requestResume } from '../ResumeDialog';
-import { requestSkillCategory } from './SkillsWindow';
+import { requestSkillCategory, requestProjectDetail } from './windowBus';
 import { copyText } from '@/components/copyText';
-import { Monogram, TOOLBAR_H, Download, Envelope, ShareIcon, CheckIcon, PinLine } from '../Native';
+import { Monogram, TOOLBAR_H, Download, Envelope, ShareIcon, CheckIcon, PinLine, ChevronRight } from '../Native';
 
 const TILTS = [-5, 4, -3, 6, -6, 3, -4, 7, -2, 5];
 
@@ -19,26 +21,42 @@ export function Lightbox({ startIdx, onClose }: { startIdx: number; onClose: () 
   const next = useCallback(() => setIdx(i => (i + 1) % images.length), []);
   const cur  = images[idx];
 
+  const dialogRef  = useRef<HTMLDivElement>(null);
+  const closeRef   = useRef<HTMLButtonElement>(null);
+  const openerRef  = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose); onCloseRef.current = onClose;
   const prevRef    = useRef(prev);    prevRef.current    = prev;
   const nextRef    = useRef(next);    nextRef.current    = next;
 
   useEffect(() => {
+    openerRef.current = document.activeElement as HTMLElement | null;
     document.body.classList.add('lb-open');
+    closeRef.current?.focus();
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape')      onCloseRef.current();
+      if (e.key === 'Escape')      { e.preventDefault(); onCloseRef.current(); }
       if (e.key === 'ArrowRight')  nextRef.current();
       if (e.key === 'ArrowLeft')   prevRef.current();
+      if (e.key === 'Tab' && dialogRef.current) {
+        const btns = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button'));
+        const i = btns.indexOf(document.activeElement as HTMLElement);
+        e.preventDefault();
+        btns[(i + (e.shiftKey ? btns.length - 1 : 1)) % btns.length]?.focus();
+      }
     };
     window.addEventListener('keydown', handler);
     return () => {
       document.body.classList.remove('lb-open');
       window.removeEventListener('keydown', handler);
+      openerRef.current?.focus?.();
     };
   }, []);
 
   return createPortal(
     <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Photo viewer: ${cur.title || cur.alt}`}
       onClick={onClose}
       onMouseDown={e => e.stopPropagation()}
       style={{
@@ -89,6 +107,9 @@ export function Lightbox({ startIdx, onClose }: { startIdx: number; onClose: () 
       </div>
 
       <button
+        ref={closeRef}
+        type="button"
+        aria-label="Close photo viewer"
         onClick={onClose}
         style={{
           position: 'absolute', top: 20, right: 24,
@@ -107,11 +128,13 @@ export function Lightbox({ startIdx, onClose }: { startIdx: number; onClose: () 
       {images.length > 1 && (
         <>
           {([
-            { label: '‹', side: 'left',  action: prev },
-            { label: '›', side: 'right', action: next },
-          ] as const).map(({ label, side, action }) => (
+            { label: '‹', aria: 'Previous photo', side: 'left',  action: prev },
+            { label: '›', aria: 'Next photo',     side: 'right', action: next },
+          ] as const).map(({ label, aria, side, action }) => (
             <button
               key={label}
+              type="button"
+              aria-label={aria}
               onClick={e => { e.stopPropagation(); action(); }}
               style={{
                 position: 'absolute', top: '50%', transform: 'translateY(-50%)',
@@ -386,6 +409,49 @@ export default function AboutWindow({ dark, onOpen }: {
               </div>
             </div>
           </CardRow>
+        </div>
+
+        <div style={{ margin: '14px 26px 8px', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
+          <h3 style={{ fontSize: 13, fontWeight: 600, color: tk.label }}>Selected Projects</h3>
+          <button onClick={() => onOpen?.('projects')} style={{ fontSize: 12.5, fontWeight: 500, color: tk.accent }}>
+            View all →
+          </button>
+        </div>
+        <div style={{
+          margin: '0 24px 14px', borderRadius: 14, background: tk.paneAlt, overflow: 'hidden',
+          border: `1px solid ${tk.sep}`,
+        }}>
+          {projects.map((p, i) => (
+            <button
+              key={p.title}
+              onClick={() => { requestProjectDetail(p.title); onOpen?.('projects'); }}
+              style={{
+                width: '100%', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 12,
+                padding: '10px 12px',
+                borderTop: i > 0 ? `1px solid ${tk.sep}` : 'none',
+                transition: 'background .14s',
+              }}
+              onMouseEnter={e => (e.currentTarget.style.background = dark ? 'rgba(255,255,255,.045)' : 'rgba(0,0,0,.03)')}
+              onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+            >
+              <span aria-hidden="true" style={{
+                position: 'relative', width: 46, height: 34, flexShrink: 0, borderRadius: 8, overflow: 'hidden',
+                background: albumTint(p.title, dark), boxShadow: `inset 0 0 0 .5px ${tk.sep}`,
+              }}>
+                <ProjectCover title={p.title} shot={p.cover} sizes="46px" dark={dark} size="xs" pad={2} />
+              </span>
+              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <span style={{ display: 'flex', alignItems: 'baseline', gap: 7 }}>
+                  <span style={{ fontSize: 13.5, fontWeight: 600, color: tk.label }}>{p.title}</span>
+                  <span style={{ fontSize: 11.5, color: tk.label2 }}>{p.year}</span>
+                </span>
+                <span style={{ fontSize: 12.5, color: tk.label2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {p.tagline}
+                </span>
+              </span>
+              <span style={{ color: tk.label3, display: 'inline-flex', flexShrink: 0 }}><ChevronRight s={14} /></span>
+            </button>
+          ))}
         </div>
 
         <div style={{ margin: '8px 26px 0', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>

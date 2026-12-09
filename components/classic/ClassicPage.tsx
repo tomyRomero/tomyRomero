@@ -1,26 +1,28 @@
 import Image from 'next/image';
 import {
-  ME, projects, experiences, education, certifications, skills, contactBlurb, profilePhoto, resumeFile,
+  ME, projects, projectDetails, experiences, education, certifications, skills, contactBlurb, profilePhoto, resumeFile,
   coreStack, skillAnchor,
 } from '@/constants';
 import { APP_BG, appGlyph } from '@/components/mac/appIcons';
 import { GitHubIcon, LinkedInIcon, MailIcon, PinIcon } from '@/components/mac/Icons';
+import { ArrowUpRight } from '@/components/mac/Native';
 import { CatIcon } from '@/components/SkillIcon';
 import { ClassicBar, ClassicFooter, Head, Monogram, Mat } from './parts';
 import { THEME, PLATFORM, anchorOf, pageOf } from './shared';
 import ClassicScroll from './ClassicScroll';
 import ClassicWeather from './ClassicWeather';
+import ClassicGallery from './ClassicGallery';
+import TenureBadge from './TenureBadge';
 import CopyEmail from './CopyEmail';
 import { Link } from '@/components/nav';
 import s from './classic.module.css';
 
 const SUBJECT = 'Hello from your portfolio';
-const STACK_BG = [APP_BG.about, APP_BG.projects, APP_BG.skills];
 
 export default function ClassicPage() {
   const now = experiences[0];
   return (
-    <ClassicScroll className={s.page}>
+    <ClassicScroll className={`${s.vars} ${s.page}`}>
       <script dangerouslySetInnerHTML={{ __html: THEME }} />
       <span id="top" />
 
@@ -39,19 +41,13 @@ export default function ClassicPage() {
             <p className={s.title}>{ME.title}</p>
             <p className={s.bio}>{ME.bio}</p>
             <div className={s.introLinks}>
-              <a className={s.button} href="#contact"><MailIcon s={15} />Contact</a>
+              <a className={`${s.button} ${s.primary}`} href="#contact"><MailIcon s={15} />Contact</a>
               <a className={s.button} href={ME.github} target="_blank" rel="noopener noreferrer"><GitHubIcon s={15} />GitHub</a>
               <a className={s.button} href={ME.linkedin} target="_blank" rel="noopener noreferrer"><LinkedInIcon s={14} />LinkedIn</a>
             </div>
           </div>
 
-          <div className={`${s.tile} ${s.photoTile}`} aria-hidden="true">
-            <figure className={s.polaroid}>
-              <span className={s.polaroidImg}>
-                <Image src={profilePhoto} alt="" fill sizes="(max-width: 760px) 104px, 150px" priority style={{ objectFit: 'cover' }} />
-              </span>
-            </figure>
-          </div>
+          <ClassicGallery />
 
           <ClassicWeather />
 
@@ -67,40 +63,59 @@ export default function ClassicPage() {
             <span className={`${s.chips} ${s.roleTech}`}>{now.tech.map(t => <span key={t} className={s.mono}>{t}</span>)}</span>
           </a>
 
-          {coreStack.map((c, i) => (
-            <a key={c.cat} href={`#${skillAnchor(c.cat)}`} className={`${s.tile} ${s.stat}`} style={{ background: STACK_BG[i] }}>
-              <span className={s.stackName}>{c.name}</span><span className={s.statLabel}>{c.area}</span>
-            </a>
-          ))}
-          <a href={resumeFile.href} download={resumeFile.filename} className={`${s.tile} ${s.resume}`} style={{ background: APP_BG.resume }}>
+          {coreStack.map(c => {
+            const count = skills[c.cat]?.length ?? 0;
+            return (
+              <a key={c.cat} href={`#${skillAnchor(c.cat)}`} className={`${s.tile} ${s.card} ${s.stat}`}>
+                <div className={s.statIcon}><CatIcon cat={c.cat} size={34} /></div>
+                <span className={s.stackName}>{c.name}</span>
+                <span className={s.statLabel}>{c.area}{count ? ` · ${count} skills` : ''}</span>
+              </a>
+            );
+          })}
+          <div className={`${s.tile} ${s.resume}`} style={{ background: APP_BG.resume }}>
             {appGlyph('resume', 'cl', 1.2)}
-            <span style={{ display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <span className={s.resumeName}>Resume</span>
-              <span className={s.statLabel}>Download PDF</span>
-            </span>
-          </a>
+              <div className={s.resumeActions}>
+                <a href={resumeFile.href} target="_blank" rel="noopener noreferrer" className={s.resumeBtn}>View</a>
+                <a href={resumeFile.href} download={resumeFile.filename} className={`${s.resumeBtn} ${s.resumePrimary}`}>Download</a>
+              </div>
+            </div>
+          </div>
         </section>
 
         <section id="projects" className={`${s.section} ${s.projects}`}>
           <Head app="projects" title="Projects" />
-          {projects.map(p => (
-            <article key={p.title} id={anchorOf(p.title)} className={s.project}>
-              <Mat title={p.title} shot={p.cover} sizes={{ tall: '(max-width: 760px) 100px, 180px', wide: '(max-width: 760px) 80vw, 480px' }} />
-              <div className={s.projectBody}>
-                <span className={s.label}>{PLATFORM[p.platform]} · {p.year}</span>
-                <h3 className={s.projectTitle}>{p.title}</h3>
-                <p className={s.tagline}>{p.tagline}</p>
-                <p className={s.desc}>{p.description}</p>
-                <div className={s.chips}>
-                  {p.techStack.split(', ').map(t => <span key={t} className={s.mono}>{t}</span>)}
+          {projects.map(p => {
+            const detail = projectDetails.find(d => d.title === p.title);
+            return (
+              <article key={p.title} id={anchorOf(p.title)} className={s.project}>
+                <Mat
+                  title={p.title}
+                  shot={p.cover}
+                  href={pageOf(p.title)}
+                  sizes={{ tall: '(max-width: 760px) 100px, 180px', wide: '(max-width: 760px) 80vw, 480px' }}
+                />
+                <div className={s.projectBody}>
+                  <span className={s.label}>{PLATFORM[p.platform]} · {p.year}</span>
+                  <h3 className={s.projectTitle}>{p.title}</h3>
+                  <p className={s.tagline}>{p.tagline}</p>
+                  <p className={s.desc}>{p.description}</p>
+                  <div className={s.chips}>
+                    {p.techStack.split(', ').map(t => <span key={t} className={s.mono}>{t}</span>)}
+                  </div>
+                  <div className={s.buttons}>
+                    <Link className={`${s.button} ${s.primary}`} href={pageOf(p.title)}>View Project</Link>
+                    <a className={s.button} href={p.link} target="_blank" rel="noopener noreferrer"><GitHubIcon s={15} />GitHub</a>
+                    {detail?.isLive && detail.livelink && (
+                      <a className={s.button} href={detail.livelink} target="_blank" rel="noopener noreferrer">Live demo <ArrowUpRight s={13} /></a>
+                    )}
+                  </div>
                 </div>
-                <div className={s.buttons}>
-                  <Link className={`${s.button} ${s.primary}`} href={pageOf(p.title)}>View Project</Link>
-                  <a className={s.button} href={p.link} target="_blank" rel="noopener noreferrer"><GitHubIcon s={15} />GitHub</a>
-                </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </section>
 
         <section id="experience" className={s.section}>
@@ -108,7 +123,11 @@ export default function ClassicPage() {
           <div className={s.timeline}>
             {experiences.map(e => (
               <article key={e.company} className={s.roleRow}>
-                <div className={s.when}><strong>{e.date}</strong><span>{e.location}</span></div>
+                <div className={s.when}>
+                  <strong>{e.date}</strong>
+                  <span>{e.location}</span>
+                  <TenureBadge start={e.start} end={e.end} />
+                </div>
                 <div className={s.roleBody}>
                   <div className={s.roleHead}>
                     <Monogram text={e.logo} t={e.tint} />

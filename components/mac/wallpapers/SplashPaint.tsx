@@ -326,20 +326,25 @@ export default function SplashPaint({ dark, onFail }: { dark: boolean; onFail: (
     let dead = false, raf = 0, gl: WebGL2RenderingContext | null = null;
     const cleanups: (() => void)[] = [];
 
+    const release = (ctx: WebGL2RenderingContext | null) => {
+      ctx?.getExtension('WEBGL_lose_context')?.loseContext();
+    };
+
     const cancel = afterLoad(async () => {
-      gl = await getGL(canvas);
-      if (dead) return;
-      if (!gl) { failRef.current(); return; }
-      const g = gl;
+      const ctx = await getGL(canvas);
+      if (dead) { release(ctx); return; }
+      if (!ctx) { failRef.current(); return; }
+      gl = ctx;
+      const g = ctx;
       const splatProg = makeProgram(g, QUAD_VS, SPLAT_FS);
       const lightProg = makeProgram(g, `#version 300 es
 in vec2 aPos;
 void main() { gl_Position = vec4(aPos * 2. - 1., 0., 1.); }`, LIGHT_FS);
       const ok = (await whenLinked(g, splatProg)) && (await whenLinked(g, lightProg));
-      if (dead) return;
-      if (!ok) { failRef.current(); return; }
+      if (dead) { release(gl); gl = null; return; }
+      if (!ok) { release(gl); gl = null; failRef.current(); return; }
       await nextIdle();
-      if (dead) return;
+      if (dead) { release(gl); gl = null; return; }
 
       const still = prefersStill();
       const vao = g.createVertexArray();
@@ -482,6 +487,7 @@ void main() { gl_Position = vec4(aPos * 2. - 1., 0., 1.); }`, LIGHT_FS);
       let last = 0;
       const frame = () => {
         raf = requestAnimationFrame(frame);
+        if (document.hidden) return;
         const t = now();
         const all = [...splats, ...clicks];
         const lateRun = (s: Splat) => Math.max(0, ...Array.from({ length: s.nd }, (_, k) => s.dripT[k * 2] + s.dripT[k * 2 + 1] * 3));

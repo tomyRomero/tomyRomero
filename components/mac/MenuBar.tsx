@@ -1,10 +1,10 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { T } from './tokens';
 import Image from 'next/image';
 import { ME, projects, skills, resumeFile } from '@/constants';
-import { requestProjectDetail } from './windows/ProjectsWindow';
+import { requestProjectDetail } from './windows/windowBus';
 import { requestResume } from './ResumeDialog';
 import { GitHubIcon, LinkedInIcon, MoonIcon as MoonLine } from './Icons';
 import { WALLPAPERS, type WallpaperVariant } from './wallpaperList';
@@ -15,6 +15,7 @@ import { Link, useNavigate } from '@/components/nav';
 const WIN_TITLES: Record<string, string> = {
   about: 'About Me', projects: 'Projects',
   experience: 'Experience', skills: 'Skills', contact: 'Contact', photos: 'Photos', weather: 'Weather',
+  sketch: 'Sketch', terminal: 'Terminal',
 };
 
 // Status icons
@@ -64,27 +65,9 @@ function MoonIcon({ c }: { c: string }) {
   );
 }
 
-function FullscreenEnterIcon({ c }: { c: string }) {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
-      stroke={c} strokeWidth="2" strokeLinecap="round">
-      <path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3" />
-    </svg>
-  );
-}
-
-function FullscreenExitIcon({ c }: { c: string }) {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
-      stroke={c} strokeWidth="2" strokeLinecap="round">
-      <path d="M8 3v3a2 2 0 01-2 2H3m18 0h-3a2 2 0 01-2-2V3m0 18v-3a2 2 0 012-2h3M3 16h3a2 2 0 012 2v3" />
-    </svg>
-  );
-}
-
 // Spotlight result icons
-type Glyph = 'about' | 'projects' | 'experience' | 'skills' | 'contact' | 'photos' | 'weather' | 'email'
-  | 'github' | 'linkedin' | 'resume' | 'skill' | 'spark' | 'cup' | 'send' | 'moon' | 'grid';
+type Glyph = 'about' | 'projects' | 'experience' | 'skills' | 'contact' | 'photos' | 'weather' | 'sketch' | 'terminal' | 'email'
+  | 'github' | 'linkedin' | 'resume' | 'skill' | 'moon' | 'grid';
 
 const GLYPHS: Record<Glyph, React.ReactNode> = {
   about:      <><circle cx="8" cy="5.4" r="2.6" /><path d="M3 14c.6-2.8 2.6-4.2 5-4.2s4.4 1.4 5 4.2" /></>,
@@ -94,14 +77,13 @@ const GLYPHS: Record<Glyph, React.ReactNode> = {
   contact:    <><rect x="2" y="3.6" width="12" height="8.8" rx="1.5" /><path d="m2.6 4.6 5.4 4 5.4-4" /></>,
   photos:     <><rect x="2" y="3" width="12" height="10" rx="1.6" /><path d="m2.6 11.2 3.2-3.2 2.6 2.6 1.8-1.8 3.2 3.2" /><circle cx="10.4" cy="6" r="1" /></>,
   weather:    <><circle cx="6" cy="6" r="2.4" /><path d="M6 1.6v.9M1.6 6h.9M2.9 2.9l.6.6M9.1 2.9l-.6.6" /><path d="M5.5 13.5h6.2a2.4 2.4 0 0 0 .2-4.8 3.4 3.4 0 0 0-6.5.9 2 2 0 0 0 .1 3.9z" /></>,
+  sketch:     <path d="M11.6 2.6a1.4 1.4 0 0 1 2 2L5.6 12.6 2.6 13.4l.8-3L11.6 2.6Z" />,
+  terminal:   <><rect x="2" y="3" width="12" height="10" rx="1.6" /><path d="m4.6 6.8 2 1.5-2 1.5M8.2 10.2h3.2" /></>,
   email:      <><circle cx="8" cy="8" r="2.4" /><path d="M10.4 8v.9c0 1 .7 1.6 1.5 1.6s1.6-.7 1.6-2.3A5.5 5.5 0 1 0 11 12.6" /></>,
   github:     null,
   linkedin:   null,
   resume:     <><path d="M4 2h5.2L12 4.8V14H4z" /><path d="M9 2v3h3M6 8h4M6 10.6h4" /></>,
   skill:      <path d="M5.8 4.6 2.6 8l3.2 3.4M10.2 4.6 13.4 8l-3.2 3.4" />,
-  spark:      <path d="M8 2.5 9.2 6.8 13.5 8 9.2 9.2 8 13.5 6.8 9.2 2.5 8l4.3-1.2z" />,
-  cup:        <path d="M3 5.5h8v4.2A3 3 0 0 1 8 12.7H6a3 3 0 0 1-3-3zM11 6.5h.8a1.6 1.6 0 0 1 0 3.2H11M5 2.5v1.3M7.6 2.5v1.3" />,
-  send:       <path d="M13.5 2.5 2.5 7.2l4.4 1.9 1.9 4.4zM6.9 9.1l3.3-3.3" />,
   moon:       null,
   grid:       <><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1" /><rect x="9" y="2.5" width="4.5" height="4.5" rx="1" /><rect x="2.5" y="9" width="4.5" height="4.5" rx="1" /><rect x="9" y="9" width="4.5" height="4.5" rx="1" /></>,
 };
@@ -138,6 +120,7 @@ interface Props {
   setCalPop: React.Dispatch<React.SetStateAction<boolean>>;
   wallpaper: WallpaperVariant;
   setWallpaper: (w: WallpaperVariant) => void;
+  hasCustomWallpaper?: boolean;
 }
 
 interface MenuItem {
@@ -146,10 +129,9 @@ interface MenuItem {
   action?: () => void;
   disabled?: boolean;
   shortcut?: string;
-  icon?: React.ReactNode;
 }
 
-export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalPop, wallpaper, setWallpaper }: Props) {
+export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalPop, wallpaper, setWallpaper, hasCustomWallpaper }: Props) {
   const tk = T(dark);
   const go = useNavigate();
   const [clock, setClock]         = useState('');
@@ -165,14 +147,20 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
     const n = new Date();
     return { year: n.getFullYear(), month: n.getMonth() };
   });
+  const [calNow, setCalNow]         = useState<Date | null>(null);
+  const toastTimer                  = useRef(0);
 
-  // Reset to the current month on open
+  // Reset to the current month and tick live seconds only while the calendar popover is open
   useEffect(() => {
-    if (calPop) {
-      const n = new Date();
-      setCalView({ year: n.getFullYear(), month: n.getMonth() });
-    }
+    if (!calPop) return;
+    const n = new Date();
+    setCalView({ year: n.getFullYear(), month: n.getMonth() });
+    setCalNow(n);
+    const id = setInterval(() => setCalNow(new Date()), 1000);
+    return () => clearInterval(id);
   }, [calPop]);
+
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
 
   // ⌘K and ⌘F open Spotlight (⌃⌘F is left for Full Screen)
   useEffect(() => {
@@ -206,6 +194,8 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
     { category: 'Windows', label: 'Contact',    desc: 'Get in touch',       glyph: 'contact',    action: openWin('contact') },
     { category: 'Windows', label: 'Photos',     desc: 'Project screenshots', glyph: 'photos',    keywords: 'screenshots pictures gallery', action: openWin('photos') },
     { category: 'Windows', label: 'Weather',    desc: 'Ocala forecast',      glyph: 'weather',   keywords: 'temperature forecast rain', action: openWin('weather') },
+    { category: 'Windows', label: 'Sketch',     desc: 'Draw and paint canvas', glyph: 'sketch',  keywords: 'paint draw canvas brush art freeform', action: openWin('sketch') },
+    { category: 'Windows', label: 'Terminal',   desc: 'Portfolio shell & SQL', glyph: 'terminal', keywords: 'cli sql console bash shell query', action: openWin('terminal') },
   ];
   const projectItems: SpotItem[] = projects.map(p => ({
     category: 'Projects', label: p.title, desc: p.tagline, glyph: 'projects' as Glyph, img: p.image ?? undefined,
@@ -220,15 +210,11 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
     ...Object.entries(skills).flatMap(([cat, items]) =>
       items.map(s => ({ category: 'Skills', label: s, desc: cat, glyph: 'skill' as Glyph, action: openWin('skills') }))
     ),
-    { category: 'Links', label: 'GitHub',   desc: ME.github,   glyph: 'github',   action: () => window.open(ME.github,  '_blank') },
-    { category: 'Links', label: 'LinkedIn', desc: ME.linkedin, glyph: 'linkedin', action: () => window.open(ME.linkedin, '_blank') },
-    { category: 'Links', label: 'Email',    desc: ME.email,    glyph: 'email',    action: () => window.open(`mailto:${ME.email}`) },
-    // Easter eggs
-    { category: 'Secret', label: 'Hello!',     desc: 'You found a secret! Thanks for exploring ✨',     glyph: 'spark', action: () => { showToast('🎉 You found an easter egg!'); done(); } },
-    { category: 'Secret', label: 'Coffee',     desc: 'Fueled by coffee and curiosity ☕',               glyph: 'cup',   action: () => { showToast('☕ Cheers!'); done(); } },
-    { category: 'Secret', label: 'Hire Me',    desc: 'I\'d love to work with you!',                     glyph: 'send',  action: openWin('contact') },
-    { category: 'Secret', label: 'Dark Mode',  desc: 'Toggle the lights',                               glyph: 'moon',  action: () => { setDark(d => !d); done(); } },
-    { category: 'Secret', label: 'Open All',   desc: 'Show everything at once',                         glyph: 'grid',  action: () => { dispatch({ type: 'OPEN_ALL' }); done(); } },
+    { category: 'Links', label: 'GitHub',   desc: ME.github,   glyph: 'github',   action: () => { window.open(ME.github, '_blank', 'noopener,noreferrer'); done(); } },
+    { category: 'Links', label: 'LinkedIn', desc: ME.linkedin, glyph: 'linkedin', action: () => { window.open(ME.linkedin, '_blank', 'noopener,noreferrer'); done(); } },
+    { category: 'Links', label: 'Email',    desc: ME.email,    glyph: 'email',    action: () => { window.location.href = `mailto:${ME.email}`; done(); } },
+    { category: 'Actions', label: dark ? 'Light Mode' : 'Dark Mode', desc: 'Toggle light and dark mode', glyph: 'moon', keywords: 'dark light theme appearance', action: () => { setDark(d => !d); done(); } },
+    { category: 'Actions', label: 'Open All', desc: 'Open all windows', glyph: 'grid', action: () => { dispatch({ type: 'OPEN_ALL' }); done(); } },
   ];
 
   // Shown before typing
@@ -298,11 +284,15 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
       document.removeEventListener('mousedown', handler, true);
       document.removeEventListener('touchstart', handler, true);
     };
-  }, [active, wifiPop, batPop, calPop]);
+  }, [active, wifiPop, batPop, calPop, setCalPop]);
 
-  const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(null), 2500); };
-  const copy = (txt: string, lbl: string) =>
-    copyText(txt).then(ok => { if (ok) showToast(`✓ ${lbl} copied`); });
+  const showToast = useCallback((msg: string) => {
+    clearTimeout(toastTimer.current);
+    setToast(msg);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2500);
+  }, []);
+  const copy = useCallback((txt: string, lbl: string) =>
+    copyText(txt).then(ok => { if (ok) showToast(`✓ ${lbl} copied`); }), [showToast]);
   const close = () => { setActive(null); setWifiPop(false); setBatPop(false); setCalPop(false); };
 
   // Edit menu shortcuts (only ones browsers don't reserve)
@@ -316,8 +306,7 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [copy]);
 
   const toggleFS = () => {
     if (isFS) { document.exitFullscreen?.(); }
@@ -336,8 +325,9 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
           action: () => { setDark(d => !d); close(); } },
         { div: true },
         { label: 'Wallpaper', disabled: true },
+        ...(hasCustomWallpaper ? [{ label: '✓ Sketch Canvas', disabled: true }] : []),
         ...WALLPAPERS.map(w => ({
-          label: `${wallpaper === w.id ? '✓' : ' '} ${w.label}`,
+          label: `${!hasCustomWallpaper && wallpaper === w.id ? '✓' : ' '} ${w.label}`,
           action: () => { setWallpaper(w.id); close(); },
         })),
         { div: true },
@@ -373,6 +363,11 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
           action: () => { close(); dispatch({ type: 'OPEN', id: 'skills' }); } },
         { label: 'Open Contact…',
           action: () => { close(); dispatch({ type: 'OPEN', id: 'contact' }); } },
+        { div: true },
+        { label: 'Open Sketch…',
+          action: () => { close(); dispatch({ type: 'OPEN', id: 'sketch' }); } },
+        { label: 'Open Terminal…',
+          action: () => { close(); dispatch({ type: 'OPEN', id: 'terminal' }); } },
         { div: true },
         { label: 'Print Portfolio',  shortcut: '⌘P',
           action: () => { close(); window.print(); } },
@@ -435,7 +430,7 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
           action: () => showToast('Drag the bottom-right corner of any window to resize') },
         { div: true },
         { label: 'Email Tomy ↗',
-          action: () => window.open(`mailto:${ME.email}?subject=Portfolio+Hello`) },
+          action: () => { window.location.href = `mailto:${ME.email}?subject=Portfolio+Hello`; } },
       ],
     },
   ];
@@ -457,6 +452,9 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
           onClick={() => { setSpotlight(false); setSpotQ(''); setSpotSel(0); }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Spotlight search"
             style={{
               width: 620, background: tk.dropBg, borderRadius: 16,
               border: `1px solid ${tk.border}`,
@@ -494,6 +492,8 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
               />
               {spotQ && (
                 <button
+                  type="button"
+                  aria-label="Clear search"
                   onClick={() => { setSpotQ(''); setSpotSel(0); }}
                   style={{
                     border: 'none', background: dark ? 'rgba(255,255,255,.14)' : 'rgba(0,0,0,.10)',
@@ -574,7 +574,7 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
               </div>
             ) : (
               <div style={{ padding: '28px 18px', textAlign: 'center', color: tk.textMuted, fontSize: 14 }}>
-                No results for <strong style={{ color: tk.text }}>"{spotQ}"</strong>
+                No results for <strong style={{ color: tk.text }}>&ldquo;{spotQ}&rdquo;</strong>
               </div>
             )}
           </div>
@@ -873,7 +873,7 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
             </button>
 
             {calPop && (() => {
-              const now    = new Date();
+              const now    = calNow ?? new Date();
               const todayY = now.getFullYear();
               const todayM = now.getMonth();
               const todayD = now.getDate();

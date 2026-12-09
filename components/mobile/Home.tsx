@@ -9,7 +9,7 @@ import { APP_BG, appGlyph } from '@/components/mac/appIcons';
 import { Link } from '@/components/nav';
 
 export type AppId = 'about' | 'work' | 'experience' | 'contact' | 'skills' | 'photos' | 'weather';
-export type Open = (id: AppId, from: HTMLElement | null) => void;
+type Open = (id: AppId, from: HTMLElement | null) => void;
 
 // Live widgets load after the page; their tiles hold the space until then
 const WeatherWidget = dynamic(() => import('@/components/mac/Widgets').then(m => m.WeatherWidget), { ssr: false });
@@ -82,9 +82,9 @@ export default function Home({ dark, setDark, open, homeRef }: {
           display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', columnGap: 'var(--m-gap)', rowGap: 18, alignItems: 'start',
         }}>
           <div style={{ ...cell, gridColumn: '1 / -1' }}>
-            <div data-app="about" className="m-press" style={{ ...glass, position: 'relative', width: '100%', aspectRatio: '336 / 157', borderRadius: 22 }}>
-              <div aria-hidden="true" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', gap: '4.8%', padding: '0 5%' }}>
-                <span style={{ position: 'relative', width: '28%', aspectRatio: '1', flexShrink: 0, borderRadius: '50%', overflow: 'hidden', boxShadow: '0 0 0 3px rgba(255,255,255,.75)' }}>
+            <div data-app="about" className="m-press" style={{ ...glass, position: 'relative', width: '100%', minHeight: 156, borderRadius: 22, display: 'flex', alignItems: 'center' }}>
+              <div aria-hidden="true" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '4.8%', padding: '18px 46px 18px 18px', boxSizing: 'border-box' }}>
+                <span style={{ position: 'relative', width: '28%', maxWidth: 96, aspectRatio: '1', flexShrink: 0, borderRadius: '50%', overflow: 'hidden', boxShadow: '0 0 0 3px rgba(255,255,255,.75)' }}>
                   <Image src={profilePhoto} alt="" fill sizes="104px" priority style={{ objectFit: 'cover' }} />
                 </span>
                 <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, color: ink }}>

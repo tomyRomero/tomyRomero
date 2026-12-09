@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FULL_VS, afterLoad, fitCanvas, fullscreen, getGL, makeProgram, nextIdle, prefersStill, runLoop, whenLinked } from './gl';
 
-export type Uniforms = Record<string, number | number[]>;
+type Uniforms = Record<string, number | number[]>;
 
 // Full-screen fragment shader layer. Fades in after its first frame; onFail
 // lets the caller keep its static version.
@@ -34,15 +34,22 @@ export default function ShaderWallpaper({ frag, uniforms, fps = 30, maxDpr = 1.5
     let dead = false;
     let gl: WebGL2RenderingContext | null = null;
 
+    const release = (ctx: WebGL2RenderingContext | null) => {
+      ctx?.getExtension('WEBGL_lose_context')?.loseContext();
+    };
+
     const cancel = afterLoad(async () => {
-      gl = await getGL(canvas);
-      if (!gl || dead) { if (!dead) failRef.current?.(); return; }
-      const g = gl;
+      const ctx = await getGL(canvas);
+      if (dead) { release(ctx); return; }
+      if (!ctx) { failRef.current?.(); return; }
+      gl = ctx;
+      const g = ctx;
       const prog = makeProgram(g, FULL_VS, frag);
-      if (!(await whenLinked(g, prog))) { if (!dead) failRef.current?.(); return; }
+      const linked = await whenLinked(g, prog);
+      if (dead) { release(gl); gl = null; return; }
+      if (!linked) { release(gl); gl = null; failRef.current?.(); return; }
       await nextIdle();
-      if (dead) return;
-      if (dead) return;
+      if (dead) { release(gl); gl = null; return; }
       const vao = fullscreen(g, prog);
       const locs = new Map<string, WebGLUniformLocation | null>();
       const loc = (n: string) => {

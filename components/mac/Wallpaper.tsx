@@ -410,7 +410,7 @@ const SCENES: Record<WallpaperVariant, (p: { dark: boolean }) => React.ReactNode
   splash: Splash, bubbles: Bubbles, mesh: Mesh, dynamic: DynamicScene,
 };
 
-export default function Wallpaper({ dark, variant }: { dark: boolean; variant: WallpaperVariant }) {
+export default function Wallpaper({ dark, variant, customBg }: { dark: boolean; variant: WallpaperVariant; customBg?: string | null }) {
   const Scene = SCENES[variant];
   return (
     <div style={{
@@ -418,7 +418,9 @@ export default function Wallpaper({ dark, variant }: { dark: boolean; variant: W
       background: BASES[variant][dark ? 'dark' : 'light'],
       animation: 'introFade .6s ease both',
     }}>
-      <Scene dark={dark} />
+      {customBg
+        ? <div style={{ position: 'absolute', inset: 0, backgroundImage: `url(${customBg})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />
+        : <Scene dark={dark} />}
 
       <div style={{
         position: 'absolute', inset: 0,

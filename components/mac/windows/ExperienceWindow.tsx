@@ -21,7 +21,7 @@ const SECTIONS: { id: Section; label: string; icon: React.ReactNode; count: numb
 
 const firstYear = Math.min(...experiences.map(e => Number(e.start.slice(0, 4))));
 const SUBTITLE: Record<Section, string> = {
-  work:      `${experiences.length} roles · ${firstYear} – today`,
+  work:      `${experiences.length} roles · ${firstYear} - today`,
   education: education.map(e => e.years).join(', '),
   certs:     `${certifications.length} credentials`,
 };
@@ -263,7 +263,6 @@ function RoleDetail({ i, dark, onSelect }: { i: number; dark: boolean; onSelect:
 }
 
 function SchoolDetail({ i, dark }: { i: number; dark: boolean }) {
-  const tk = T(dark);
   const e = education[i];
   return (
     <>

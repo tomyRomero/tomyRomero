@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { T } from '../tokens';
 import { projects, projectDetails, shotsFor, isTallShot, ME } from '@/constants';
 import ProjectCover from '@/components/ProjectCover';
+import { albumTint } from '@/components/projectColors';
 import { Browser, Phone } from '@/components/DeviceFrames';
 import Showcase, { hasLiveDemo, stackOf, PLATFORM } from '@/components/ProjectShowcase';
 import { GitHubIcon } from '../Icons';
@@ -11,14 +12,7 @@ import {
   Sidebar, SidebarHeading, SidebarItem, Toolbar, ToolbarButton, useWidthClass,
   ChevronLeft, ChevronRight, ArrowUpRight, CheckIcon, ShareIcon, SearchLine,
 } from '../Native';
-
-// Deep link (Spotlight, Photos): pending is read on mount; the event covers an
-// open window.
-let pendingDetail: string | null = null;
-export function requestProjectDetail(title: string) {
-  pendingDetail = title;
-  window.dispatchEvent(new CustomEvent('openProjectDetail', { detail: { title } }));
-}
+import { consumePendingProjectDetail } from './windowBus';
 
 // Library data
 type Filter = 'all' | 'web' | 'mobile';
@@ -56,9 +50,13 @@ function PhoneFan({ p, dark, width, sizes }: { p: Project; dark: boolean; width:
 
 function CardCover({ p, dark }: { p: Project; dark: boolean }) {
   const tk = T(dark);
+  const mat = albumTint(p.title, dark);
   if (p.platform === 'mobile') {
     return (
-      <div style={{ position: 'relative', aspectRatio: '16 / 10', borderRadius: 10, overflow: 'hidden', background: dark ? '#2b2520' : '#f4ede6' }}>
+      <div style={{
+        position: 'relative', aspectRatio: '16 / 10', borderRadius: 12, overflow: 'hidden',
+        background: mat, boxShadow: `inset 0 0 0 .5px ${tk.sep}`,
+      }}>
         <div style={{ position: 'absolute', left: 0, right: 0, top: '10%' }}>
           <PhoneFan p={p} dark={dark} width={86} sizes="90px" />
         </div>
@@ -66,33 +64,45 @@ function CardCover({ p, dark }: { p: Project; dark: boolean }) {
     );
   }
   return p.cover
-    ? <Browser shot={p.cover} label={p.title} dark={dark} aspect="16 / 10" sizes="(max-width: 1400px) 300px, 380px" />
-    : <div style={{ position: 'relative', aspectRatio: '16 / 10', borderRadius: 10, overflow: 'hidden', boxShadow: `0 0 0 .5px ${tk.sep}` }}>
+    ? (
+      <div style={{
+        position: 'relative', aspectRatio: '16 / 10', borderRadius: 12, overflow: 'hidden',
+        background: mat, padding: '14px 14px 0', boxSizing: 'border-box',
+        display: 'flex', alignItems: 'flex-end', boxShadow: `inset 0 0 0 .5px ${tk.sep}`,
+      }}>
+        <div style={{ width: '100%', boxShadow: dark ? '0 10px 26px rgba(0,0,0,.45)' : '0 10px 24px rgba(0,0,0,.16)', borderRadius: '8px 8px 0 0', overflow: 'hidden' }}>
+          <Browser shot={p.cover} label={p.title} dark={dark} aspect="16 / 10" sizes="(max-width: 1400px) 300px, 380px" />
+        </div>
+      </div>
+    )
+    : <div style={{ position: 'relative', aspectRatio: '16 / 10', borderRadius: 12, overflow: 'hidden', boxShadow: `0 0 0 .5px ${tk.sep}` }}>
         <ProjectCover title={p.title} shot={null} sizes="300px" dark={dark} />
       </div>;
 }
 
 // Featured banner
 function Featured({ dark, onOpen, roomy, hidden, animate }: { dark: boolean; onOpen: () => void; roomy: boolean; hidden: boolean; animate: boolean }) {
+  const tk = T(dark);
   const p = featured;
   const detail = projectDetails.find(d => d.title === p.title);
   const ink = dark ? '#f5f5f7' : '#1d1d1f';
   return (
     <div style={{
       position: 'relative', height: 300, borderRadius: 18, overflow: 'hidden',
-      background: dark ? '#2b2520' : '#f4ede6', color: ink,
+      background: albumTint(p.title, dark), color: ink,
+      boxShadow: `inset 0 0 0 .5px ${tk.sep}`,
       display: hidden ? 'none' : undefined, animation: animate ? 'contentFadeIn .4s ease both' : undefined,
     }}>
-      <div style={{ position: 'absolute', inset: 0, backgroundImage: `radial-gradient(${dark ? 'rgba(255,220,180,.07)' : 'rgba(120,80,40,.11)'} 1px, transparent 1px)`, backgroundSize: '14px 14px' }} />
+      <div style={{ position: 'absolute', inset: 0, backgroundImage: `radial-gradient(${dark ? 'rgba(255,220,200,.06)' : 'rgba(120,80,40,.09)'} 1px, transparent 1px)`, backgroundSize: '14px 14px' }} />
       <div style={{ position: 'relative', height: '100%', maxWidth: roomy ? '56%' : '100%', padding: '30px 32px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-        <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.9px', textTransform: 'uppercase', color: dark ? '#e3a56f' : '#93511e' }}>
+        <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.9px', textTransform: 'uppercase', color: dark ? '#f0b37e' : '#93511e' }}>
           Featured · {PLATFORM[p.platform]} · {p.year}
         </div>
         <h3 style={{ marginTop: 6, fontSize: 42, fontWeight: 700, letterSpacing: '-1.4px', lineHeight: 1 }}>{p.title}</h3>
-        <p style={{ marginTop: 10, fontSize: 16, lineHeight: 1.4, color: dark ? '#d6cfc8' : '#4a4038', maxWidth: 360 }}>{p.tagline}</p>
+        <p style={{ marginTop: 10, fontSize: 16, lineHeight: 1.4, color: dark ? '#d8d2d6' : '#4a4038', maxWidth: 360 }}>{p.tagline}</p>
         <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {stackOf(p).map(t => (
-            <span key={t} style={{ padding: '4px 10px', borderRadius: 7, fontSize: 12.5, fontWeight: 500, background: dark ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.8)' }}>{t}</span>
+            <span key={t} style={{ padding: '4px 10px', borderRadius: 7, fontSize: 12.5, fontWeight: 500, background: dark ? 'rgba(255,255,255,.11)' : 'rgba(255,255,255,.74)', boxShadow: dark ? 'inset 0 0 0 .5px rgba(255,255,255,.08)' : 'inset 0 0 0 .5px rgba(0,0,0,.06)' }}>{t}</span>
           ))}
         </div>
         <div style={{ marginTop: 18, display: 'flex', gap: 8 }}>
@@ -164,7 +174,7 @@ function LiveBadge({ dark }: { dark: boolean }) {
   );
 }
 
-function Row({ p, dark, onOpen, last, hidden }: { p: Project; dark: boolean; onOpen: () => void; last: boolean; hidden: boolean }) {
+function Row({ p, dark, onOpen, hidden }: { p: Project; dark: boolean; onOpen: () => void; hidden: boolean }) {
   const tk = T(dark);
   return (
     <button
@@ -183,7 +193,6 @@ function Row({ p, dark, onOpen, last, hidden }: { p: Project; dark: boolean; onO
       <span style={{ fontSize: 12.5, color: tk.label2, flexShrink: 0 }}>{PLATFORM[p.platform]}</span>
       <span style={{ fontSize: 12.5, color: tk.label2, flexShrink: 0, width: 36, textAlign: 'right' }}>{p.year}</span>
       <span style={{ color: tk.label3, display: 'inline-flex' }}><ChevronRight s={14} /></span>
-      {!last && <span />}
     </button>
   );
 }
@@ -207,11 +216,11 @@ export default function ProjectsWindow({ dark }: { dark: boolean }) {
   }, []);
 
   useEffect(() => {
-    if (pendingDetail && projects.some(p => p.title === pendingDetail)) setDetail(pendingDetail);
-    pendingDetail = null;
+    const pending = consumePendingProjectDetail();
+    if (pending && projects.some(p => p.title === pending)) setDetail(pending);
     const h = (e: Event) => {
       const t = (e as CustomEvent<{ title: string }>).detail?.title;
-      if (t && projects.some(p => p.title === t)) { pendingDetail = null; setDetail(t); }
+      if (t && projects.some(p => p.title === t)) { consumePendingProjectDetail(); setDetail(t); }
     };
     window.addEventListener('openProjectDetail', h);
     return () => window.removeEventListener('openProjectDetail', h);
@@ -379,7 +388,7 @@ export default function ProjectsWindow({ dark }: { dark: boolean }) {
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                   {projects.map(p => (
-                    <Row key={p.title} p={p} dark={dark} last={p === listed[listed.length - 1]} onOpen={() => setDetail(p.title)} hidden={!listed.includes(p)} />
+                    <Row key={p.title} p={p} dark={dark} onOpen={() => setDetail(p.title)} hidden={!listed.includes(p)} />
                   ))}
                 </div>
               )}

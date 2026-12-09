@@ -3,7 +3,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { T, thumbVars } from '@/components/mac/tokens';
-import { projects, projectDetails, shotsFor, isTallShot, shotLabel } from '@/constants';
+import { projects, projectDetails, shotsFor, isTallShot, shotLabel, type Shot } from '@/constants';
 import ProjectCover from '@/components/ProjectCover';
 import { Browser, Phone } from '@/components/DeviceFrames';
 import { CheckIcon } from '@/components/mac/Native';
@@ -19,29 +19,50 @@ export function hasLiveDemo(title: string) {
 }
 
 // Lightbox
-function Lightbox({ imgs, startIdx, onClose }: {
-  imgs: string[]; startIdx: number; onClose: () => void;
+function Lightbox({ title, shots, startIdx, onClose }: {
+  title: string; shots: Shot[]; startIdx: number; onClose: () => void;
 }) {
   const [idx, setIdx] = useState(startIdx);
-  const closeRef = useRef(onClose); closeRef.current = onClose;
-  const prev = useCallback(() => setIdx(i => (i - 1 + imgs.length) % imgs.length), [imgs.length]);
-  const next = useCallback(() => setIdx(i => (i + 1) % imgs.length), [imgs.length]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef  = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const closeRefFn = useRef(onClose); closeRefFn.current = onClose;
+  const prev = useCallback(() => setIdx(i => (i - 1 + shots.length) % shots.length), [shots.length]);
+  const next = useCallback(() => setIdx(i => (i + 1) % shots.length), [shots.length]);
   const prevRef = useRef(prev); prevRef.current = prev;
   const nextRef = useRef(next); nextRef.current = next;
+  const cur = shots[idx];
+  const label = `${title}: ${shotLabel(cur)}`;
 
   useEffect(() => {
+    openerRef.current = document.activeElement as HTMLElement | null;
     document.body.classList.add('lb-open');
+    closeRef.current?.focus();
     const h = (e: KeyboardEvent) => {
-      if (e.key === 'Escape')     closeRef.current();
+      if (e.key === 'Escape')     { e.preventDefault(); closeRefFn.current(); }
       if (e.key === 'ArrowRight') nextRef.current();
       if (e.key === 'ArrowLeft')  prevRef.current();
+      if (e.key === 'Tab' && dialogRef.current) {
+        const btns = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button'));
+        const i = btns.indexOf(document.activeElement as HTMLElement);
+        e.preventDefault();
+        btns[(i + (e.shiftKey ? btns.length - 1 : 1)) % btns.length]?.focus();
+      }
     };
     window.addEventListener('keydown', h);
-    return () => { document.body.classList.remove('lb-open'); window.removeEventListener('keydown', h); };
+    return () => {
+      document.body.classList.remove('lb-open');
+      window.removeEventListener('keydown', h);
+      openerRef.current?.focus?.();
+    };
   }, []);
 
   return createPortal(
     <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Screenshot viewer: ${label}`}
       onClick={onClose}
       onMouseDown={e => e.stopPropagation()}
       style={{
@@ -57,7 +78,7 @@ function Lightbox({ imgs, startIdx, onClose }: {
         onClick={e => e.stopPropagation()}
       >
         <Image
-          src={imgs[idx]} alt={`screenshot ${idx + 1}`}
+          src={cur.src} alt={label}
           fill style={{ objectFit: 'contain', borderRadius: 10 }} sizes="82vw"
         />
       </div>
@@ -69,10 +90,13 @@ function Lightbox({ imgs, startIdx, onClose }: {
         borderRadius: 20, fontFamily: 'var(--font-mono),monospace',
         border: '1px solid rgba(255,255,255,.12)',
       }}>
-        {idx + 1} / {imgs.length}
+        {idx + 1} / {shots.length}
       </div>
 
       <button
+        ref={closeRef}
+        type="button"
+        aria-label="Close screenshot viewer"
         onClick={onClose}
         style={{
           position: 'absolute', top: 20, right: 24,
@@ -88,14 +112,16 @@ function Lightbox({ imgs, startIdx, onClose }: {
         ✕
       </button>
 
-      {imgs.length > 1 && (
+      {shots.length > 1 && (
         <>
           {[
-            { label: '‹', pos: { left: 20 }, action: prev },
-            { label: '›', pos: { right: 20 }, action: next },
-          ].map(({ label, pos, action }) => (
+            { label: '‹', aria: 'Previous screenshot', pos: { left: 20 }, action: prev },
+            { label: '›', aria: 'Next screenshot',     pos: { right: 20 }, action: next },
+          ].map(({ label: glyph, aria, pos, action }) => (
             <button
-              key={label}
+              key={glyph}
+              type="button"
+              aria-label={aria}
               onClick={e => { e.stopPropagation(); action(); }}
               style={{
                 position: 'absolute', top: '50%', transform: 'translateY(-50%)',
@@ -109,7 +135,7 @@ function Lightbox({ imgs, startIdx, onClose }: {
               onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,.28)')}
               onMouseLeave={e => (e.currentTarget.style.background = 'rgba(255,255,255,.14)')}
             >
-              {label}
+              {glyph}
             </button>
           ))}
         </>
@@ -154,7 +180,7 @@ export default function Showcase({ title, dark, stacked = false, level = 3, anim
 
   return (
     <div className="showcase" style={{ padding: '0 24px 30px', animation: animate ? 'slideRight .22s ease' : undefined }}>
-      {lightbox !== null && <Lightbox imgs={d.images} startIdx={lightbox} onClose={() => setLightbox(null)} />}
+      {lightbox !== null && <Lightbox title={title} shots={shots} startIdx={lightbox} onClose={() => setLightbox(null)} />}
 
       {cur ? (
         <div
@@ -260,6 +286,26 @@ export default function Showcase({ title, dark, stacked = false, level = 3, anim
                   </li>
                 ))}
               </ul>
+            </>
+          )}
+          {d.decisions.length > 0 && (
+            <>
+              <H2 style={{ marginTop: 22, fontSize: 14, fontWeight: 600 }}>Architecture &amp; decisions</H2>
+              <div style={{
+                marginTop: 10, borderRadius: 14, background: tk.paneAlt, overflow: 'hidden',
+                boxShadow: `inset 0 0 0 .5px ${tk.sep}`,
+              }}>
+                {d.decisions.map((item, i) => (
+                  <div key={item.title} style={{
+                    padding: '12px 15px',
+                    borderTop: i > 0 ? `1px solid ${tk.sep}` : 'none',
+                    display: 'flex', flexDirection: 'column', gap: 3,
+                  }}>
+                    <div style={{ fontSize: 13.5, fontWeight: 600, color: tk.label }}>{item.title}</div>
+                    <p className="text-pretty" style={{ fontSize: 13.5, lineHeight: 1.5, color: tk.label2 }}>{item.body}</p>
+                  </div>
+                ))}
+              </div>
             </>
           )}
         </div>

@@ -1,10 +1,20 @@
 import { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { projectDetails, projects } from '@/constants';
 
 const BASE = 'https://tomyromero.vercel.app';
 
 export async function generateStaticParams() {
   return projectDetails.map(p => ({ title: encodeURIComponent(p.title) }));
+}
+
+function metaSnippet(text: string, max = 155): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const sentenceEnd = cut.lastIndexOf('. ');
+  if (sentenceEnd >= 90) return cut.slice(0, sentenceEnd + 1);
+  const wordEnd = cut.lastIndexOf(' ');
+  return `${(wordEnd > 80 ? cut.slice(0, wordEnd) : cut).trimEnd()}...`;
 }
 
 export async function generateMetadata(
@@ -17,7 +27,7 @@ export async function generateMetadata(
   // Unknown project: keep it out of search
   if (!detail && !proj) return { title: 'Project not found', robots: { index: false, follow: true } };
 
-  const description = (detail?.description || proj?.description || '').slice(0, 155);
+  const description = metaSnippet(detail?.description || proj?.description || '');
   const cover       = proj?.cover;
   const heroImg     = cover ? `${BASE}${cover.src}` : undefined;
   const pageUrl     = `${BASE}/project/${encodeURIComponent(name)}`;
@@ -80,12 +90,15 @@ function projectJsonLd(name: string) {
 export default function ProjectLayout(
   { children, params }: { children: React.ReactNode; params: { title: string } },
 ) {
-  const ld = projectJsonLd(decodeURIComponent(params.title));
+  const name = decodeURIComponent(params.title);
+  const ld = projectJsonLd(name);
+  if (!ld) notFound();
   return (
     <>
-      {ld && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
-      )}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }}
+      />
       {children}
     </>
   );

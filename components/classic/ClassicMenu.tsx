@@ -45,7 +45,7 @@ export default function ClassicMenu({ base, resume }: { base: string; resume: { 
               {x.label}
             </Link>
           ))}
-          <a href={resume.href} download={resume.filename} onClick={close}>
+          <a href={resume.href} target="_blank" rel="noopener noreferrer" onClick={close}>
             <span aria-hidden="true" className={s.menuIcon} style={{ background: APP_BG.resume }}>{appGlyph('resume', 'cm', .5)}</span>
             Resume
           </a>
