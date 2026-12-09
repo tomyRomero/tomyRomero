@@ -8,7 +8,7 @@ import ClassicMenu from './ClassicMenu';
 import { Link } from '@/components/nav';
 import s from './classic.module.css';
 
-export type Vars = React.CSSProperties & Record<`--${string}`, string>;
+type Vars = React.CSSProperties & Record<`--${string}`, string>;
 
 const WindowGlyph = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
@@ -34,7 +34,7 @@ export function ClassicBar({ base }: { base: '' | '/classic' }) {
           <ThemeToggle />
           {/* In the menu on phones */}
           <Link href="/" className={`${s.pill} ${s.deskOnly}`}><WindowGlyph />Mac view</Link>
-          <a href={resumeFile.href} download={resumeFile.filename} className={`${s.pill} ${s.primary} ${s.deskOnly}`}>Resume</a>
+          <a href={resumeFile.href} target="_blank" rel="noopener noreferrer" className={`${s.pill} ${s.primary} ${s.deskOnly}`}>Resume</a>
           <ClassicMenu base={base} resume={{ href: resumeFile.href, filename: resumeFile.filename }} />
         </div>
       </div>
@@ -70,23 +70,38 @@ export function Monogram({ text, t }: { text: string; t: Tint }) {
 }
 
 // The mat's height is --mat-h, so wide shots scale with it
-export function Mat({ title, shot, sizes }: { title: string; shot: Shot | null; sizes: { tall: string; wide: string } }) {
+export function Mat({
+  title,
+  shot,
+  sizes,
+  href,
+}: {
+  title: string;
+  shot: Shot | null;
+  sizes: { tall: string; wide: string };
+  href?: string;
+}) {
   const [a, b, c, d] = matColors(title);
   const mat: Vars = { '--mat': `linear-gradient(135deg, ${a}, ${b})`, '--mat-d': `linear-gradient(135deg, ${c}, ${d})` };
   const tall = isTallShot(shot ?? undefined);
-  return (
-    <div className={s.mat} style={mat}>
-      {shot && (
-        <span className={`${s.shot} ${shot.framed ? s.shotFramed : s.shotFlat}`} style={{
-          aspectRatio: `${shot.w} / ${shot.h}`,
-          ...(tall ? { height: '86%' } : { width: `min(84%, calc(var(--mat-h) * .86 * ${(shot.w / shot.h).toFixed(3)}))` }),
-        }}>
-          <Image
-            src={shot.src} alt={`${title} screenshot`} fill sizes={tall ? sizes.tall : sizes.wide}
-            style={{ objectFit: 'cover', objectPosition: 'top' }}
-          />
-        </span>
-      )}
-    </div>
+  const inner = shot && (
+    <span className={`${s.shot} ${shot.framed ? s.shotFramed : s.shotFlat}`} style={{
+      aspectRatio: `${shot.w} / ${shot.h}`,
+      ...(tall ? { height: '86%' } : { width: `min(84%, calc(var(--mat-h) * .86 * ${(shot.w / shot.h).toFixed(3)}))` }),
+    }}>
+      <Image
+        src={shot.src} alt={`${title} screenshot`} fill sizes={tall ? sizes.tall : sizes.wide}
+        style={{ objectFit: 'cover', objectPosition: 'top' }}
+      />
+    </span>
   );
+
+  if (href) {
+    return (
+      <Link href={href} className={`${s.mat} ${s.matLink}`} style={mat} aria-label={`View ${title} project`}>
+        {inner}
+      </Link>
+    );
+  }
+  return <div className={s.mat} style={mat}>{inner}</div>;
 }

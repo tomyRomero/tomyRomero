@@ -33,7 +33,7 @@ function transition(update: () => void) {
 
 // Every page scrolls inside its own fixed container and places itself, so
 // Next's window scrolling has nothing to do
-export function navigate(router: Router, href: string) {
+function navigate(router: Router, href: string) {
   const go = () => router.push(href, { scroll: false });
   if (new URL(href, location.href).pathname === location.pathname || !canAnimate()) go();
   else transition(go);

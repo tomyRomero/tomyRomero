@@ -1,27 +1,21 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { T } from '../tokens';
 import { skills, coreStack } from '@/constants';
 import { Toolbar, ToolbarButton, TOOLBAR_H, useWidthClass, ChevronLeft, ChevronRight, SearchLine } from '../Native';
 import { CATS, CatIcon } from '@/components/SkillIcon';
+import { consumePendingSkillCategory } from './windowBus';
 
 // Styled after System Settings
 
 const NAMES = Object.keys(skills);
 
-// Opens on a category, as Projects does with requestProjectDetail
-let pendingCat: string | null = null;
-export function requestSkillCategory(cat: string) {
-  pendingCat = cat;
-  window.dispatchEvent(new CustomEvent('openSkillCategory', { detail: { cat } }));
-}
-
 export default function SkillsWindow({ dark }: { dark: boolean }) {
   const tk = T(dark);
   const [ref, wide] = useWidthClass<HTMLDivElement>([720]);
   const [history, setHistory] = useState<string[]>(() => {
-    const c = pendingCat && NAMES.includes(pendingCat) ? pendingCat : NAMES[0];
-    pendingCat = null;
+    const pending = consumePendingSkillCategory();
+    const c = pending && NAMES.includes(pending) ? pending : NAMES[0];
     return [c];
   });
   const [at, setAt] = useState(0);
@@ -34,14 +28,17 @@ export default function SkillsWindow({ dark }: { dark: boolean }) {
     setQuery('');
   };
 
+  const goRef = useRef(go);
+  goRef.current = go;
+
   useEffect(() => {
     const h = (e: Event) => {
       const c = (e as CustomEvent<{ cat: string }>).detail?.cat;
-      if (c && NAMES.includes(c)) { pendingCat = null; go(c); }
+      if (c && NAMES.includes(c)) { consumePendingSkillCategory(); goRef.current(c); }
     };
     window.addEventListener('openSkillCategory', h);
     return () => window.removeEventListener('openSkillCategory', h);
-  });
+  }, []);
 
   const q = query.trim().toLowerCase();
   const hits = q ? Object.entries(skills).flatMap(([c, items]) => items.filter(s => s.toLowerCase().includes(q)).map(s => ({ s, c }))) : [];

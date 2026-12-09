@@ -1,76 +1,76 @@
-# Hi, I'm Tomy Romero 👋  
+# Hi, I'm Tomy Romero
 
 Full-Stack Software Engineer specializing in .NET, React and SQL Server.  
-Currently building homecare software at MEDsys Software Solutions.  
+Currently building home care software at MEDsys Software Solutions.
 
 I like building the unglamorous parts well: backend architecture, database design,  
 and the glue that makes a feature actually ship.
 
 ---
 
-## 📋 Table of Contents
+## Table of Contents
 
-1. 🧑‍💼 [Experience](#experience)
-2. 🎓 [Education](#education)
-3. 🌐 [Portfolio](#portfolio)
-4. 🔧 [Technologies & Tools](#technologies)
-5. 🚀 [Projects](#projects)
-6. 📫 [Connect with me](#connect)
-7. 🌱 [Currently Learning](#currently-learning)
-8. 🎉 [Fun Fact](#fun-fact)
+1. [Experience](#experience)
+2. [Education](#education)
+3. [Portfolio](#portfolio)
+4. [Technologies & Tools](#technologies--tools)
+5. [Projects](#projects)
+6. [Connect with me](#connect-with-me)
+7. [Currently Learning](#currently-learning)
+8. [Fun Fact](#fun-fact)
 
 ---
 
-## <a name="experience">🧑‍💼 Experience</a>
+## Experience
 
-### **Software Engineer 1 at MEDsys Software Solutions**  
-📍 Remote | April 2025 – Present  
+### **Software Engineer I at MEDsys Software Solutions**  
+Remote | April 2025 - Present  
 - Develop and maintain full-stack features for a HIPAA-compliant platform serving multiple home care agencies, using C#, ASP.NET, JavaScript, and SQL Server  
 - Build and enhance reporting tools, data entry forms, and billing and invoicing workflows for operational teams  
 - Resolve production support tickets and bugs, working with QA to find root causes and propose solutions  
 - Work with business stakeholders to turn operational needs into features, in an Agile environment using Jira and Confluence  
 
 ### **Software Developer Intern at LocalChef**  
-📍 Remote | January 2025 – April 2025  
+Remote | January 2025 - April 2025  
 - Developed features for a startup product as part of a small, fast-paced engineering team  
 - Helped build user authentication and payment integration for the platform  
 
 ### **Software Developer Trainee at Revature**  
-📍 June 2024 – September 2024  
+Remote | June 2024 - September 2024  
 - Completed a structured Agile software development training program covering the full development lifecycle  
 - Applied code quality practices including testing, continuous integration, and version control  
 
 ---
 
-## <a name="education">🎓 Education</a>
+## Education
 
-### **University of the Virgin Islands 🎓**  
+### **University of the Virgin Islands**  
 Bachelor of Science in Computer Science  
 
-### 📜 Licenses & Certifications
+### Licenses & Certifications
 
 **AWS Cloud Quest: Cloud Practitioner**  
 Issued: April 2026 by Amazon Web Services (AWS)  
-🔗 https://www.credly.com/badges/a3e1cf34-d475-4f11-a3a9-fd19e0038af7/public_url  
+https://www.credly.com/badges/a3e1cf34-d475-4f11-a3a9-fd19e0038af7/public_url  
 
 **Microsoft SQL Server Specialization**  
 Issued: February 2026  
 Credential ID: 7SIMAY3OEGQN  
-🔗 https://www.coursera.org/account/accomplishments/specialization/7SIMAY3OEGQN  
+https://www.coursera.org/account/accomplishments/specialization/7SIMAY3OEGQN  
 
 **AWS Academy Cloud Foundations**  
 Issued: September 2022 by Amazon Web Services (AWS) Academy  
-🔗 https://www.credly.com/badges/49f35d3b-7ea8-40ee-afde-77c8e7725827  
+https://www.credly.com/badges/49f35d3b-7ea8-40ee-afde-77c8e7725827  
 
 ---
 
-## <a name="portfolio">🌐 Portfolio</a>
+## Portfolio
 
 Check out my [**Live Portfolio Site**](https://tomyromero.vercel.app/) to explore more.
 
 ---
 
-## <a name="technologies">🔧 Technologies & Tools</a>
+## Technologies & Tools
 
 ![C#](https://img.shields.io/badge/-C%23-239120?style=flat&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48cGF0aCBkPSJNMTE3LjUgMzMuNWwuMy0uMmMtLjYtMS4xLTEuNS0yLjEtMi40LTIuNkw2Ny4xIDIuOWMtLjgtLjUtMS45LS43LTMuMS0uNy0xLjIgMC0yLjMuMy0zLjEuN2wtNDggMjcuOWMtMS43IDEtMi45IDMuNS0yLjkgNS40djU1LjdjMCAxLjEuMiAyLjMuOSAzLjRsLS4yLjFjLjUuOCAxLjIgMS41IDEuOSAxLjlsNDguMiAyNy45Yy44LjUgMS45LjcgMy4xLjcgMS4yIDAgMi4zLS4zIDMuMS0uN2w0OC0yNy45YzEuNy0xIDIuOS0zLjUgMi45LTUuNFYzNi4xYy4xLS44IDAtMS43LS40LTIuNnptLTUzLjUgNzBjLTIxLjggMC0zOS41LTE3LjctMzkuNS0zOS41UzQyLjIgMjQuNSA2NCAyNC41YzE0LjcgMCAyNy41IDguMSAzNC4zIDIwbC0xMyA3LjVDODEuMSA0NC41IDczLjEgMzkuNSA2NCAzOS41Yy0xMy41IDAtMjQuNSAxMS0yNC41IDI0LjVzMTEgMjQuNSAyNC41IDI0LjVjOS4xIDAgMTcuMS01IDIxLjMtMTIuNGwxMi45IDcuNmMtNi44IDExLjgtMTkuNiAxOS44LTM0LjIgMTkuOHpNMTE1IDYyaC0zLjJsLS45IDRoNC4xdjVoLTVsLTEuMiA2aC00LjlsMS4yLTZoLTMuOGwtMS4yIDZoLTQuOGwxLjItNkg5NHYtNWgzLjVsLjktNEg5NHYtNWg1LjNsMS4yLTZoNC45bC0xLjIgNmgzLjhsMS4yLTZoNC44bC0xLjIgNmgyLjJ2NXptLTEyLjcgNGgzLjhsLjktNGgtMy44eiIgZmlsbD0iI2ZmZiIvPjwvc3ZnPg==)
 ![TypeScript](https://img.shields.io/badge/-TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
@@ -94,33 +94,33 @@ Check out my [**Live Portfolio Site**](https://tomyromero.vercel.app/) to explor
 
 ---
 
-## <a name="projects">🚀 Projects</a>
+## Projects
 
-### 🎨 ArtifyMe
+### ArtifyMe
 Draw a sketch, say what it is, and watch it painted live by Stable Diffusion and ControlNet. An Expo and React Native app, an ASP.NET Core API with SQL Server, and a Python image service on a cloud GPU.  
 [ReadMe](https://github.com/tomyRomero/artifyme/blob/main/README.md)  
-![Stars](https://img.shields.io/github/stars/tomyRomero/artifyMe?style=social)
+![Stars](https://img.shields.io/github/stars/tomyRomero/artifyme?style=social)
 
-### 📦 StoreOperations
+### StoreOperations
 An online store platform: a storefront with Stripe checkout and sales tax, guest orders and order tracking, and a console to run the store and change its theme and brand with a live preview. Next.js and React on an ASP.NET Core API with SQL Server.  
 [ReadMe](https://github.com/tomyRomero/StoreOperations/blob/main/README.md)  
 ![Stars](https://img.shields.io/github/stars/tomyRomero/StoreOperations?style=social)
 
-### ⚡ Sparks
+### Sparks
 A social network for creative ideas: draft a movie pitch, book plot or haiku with AI, talk it over in threaded comments, and message other members live. A Next.js web app on an ASP.NET Core API with SQL Server and SignalR.  
 [ReadMe](https://github.com/tomyRomero/sparks/blob/main/README.md)  
 ![Stars](https://img.shields.io/github/stars/tomyRomero/sparks?style=social)
 
 ---
 
-## <a name="connect">📫 Connect with me</a>
+## Connect with me
 
-💼 LinkedIn: https://www.linkedin.com/in/tomyromero/  
-📧 tomyfletcher99@hotmail.com  
+LinkedIn: https://www.linkedin.com/in/tomyromero/  
+Email: tomyfletcher99@hotmail.com  
 
 ---
 
-## <a name="currently-learning">🌱 Currently Learning</a>
+## Currently Learning
 
 - **Microservices Architecture**  
 - **Serverless Functions (AWS Lambda, Azure Functions)**  
@@ -128,6 +128,6 @@ A social network for creative ideas: draft a movie pitch, book plot or haiku wit
 
 ---
 
-## <a name="fun-fact">🎉 Fun Fact</a>
+## Fun Fact
 
-I'm bilingual, fluent in both English and Spanish! 🌐
+I'm bilingual, fluent in both English and Spanish!

@@ -36,6 +36,7 @@ export const metadata: Metadata = {
     'Next.js',
     '.NET developer',
     'Azure',
+    'AWS',
     'Ocala software engineer',
     'Florida software engineer',
     'portfolio',
@@ -118,8 +119,8 @@ const jsonLd = {
         'https://www.linkedin.com/in/tomyromero/',
       ],
       knowsAbout: [
-        'ASP.NET Core', 'C#', 'React', 'Next.js', 'TypeScript',
-        'SQL Server', 'Azure', 'Docker',
+        'ASP.NET Core', 'C#', 'React', 'React Native', 'Next.js', 'TypeScript',
+        'SQL Server', 'AWS', 'Azure', 'Docker',
       ],
     },
     {
@@ -161,7 +162,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main-content" className="skip-to-content">Skip to content</a>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
         />
         <main id="main-content">
           {children}

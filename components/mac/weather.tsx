@@ -12,7 +12,7 @@ export type Wx = {
   days: Day[];
 };
 
-export const TZ = 'America/New_York';
+const TZ = 'America/New_York';
 export const FORECAST_URL = 'https://forecast.weather.gov/MapClick.php?lat=29.1872&lon=-82.1401';
 
 // Store

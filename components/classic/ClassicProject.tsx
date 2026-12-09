@@ -19,7 +19,7 @@ export default function ClassicProject({ title }: { title: string }) {
 
       <ClassicBar base="/classic" />
 
-      <main className={`${s.wrap} ${s.projectWrap}`}>
+      <div className={`${s.wrap} ${s.projectWrap}`}>
         <div className={s.projectTop}>
           <nav aria-label="Breadcrumb" className={s.crumbs}>
             <Link href={`/classic#${anchorOf(title)}`}>Projects</Link>
@@ -65,7 +65,7 @@ export default function ClassicProject({ title }: { title: string }) {
         </section>
 
         <ClassicFooter />
-      </main>
+      </div>
     </ClassicScroll>
   );
 }

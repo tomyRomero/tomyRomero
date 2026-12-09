@@ -122,7 +122,7 @@ export function runLoop(draw: (t: number) => void, fps: number) {
   const t0 = performance.now();
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
-    if (now - last < 1000 / fps - 3) return;
+    if (document.hidden || now - last < 1000 / fps - 3) return;
     last = now;
     draw((now - t0) / 1000);
   };

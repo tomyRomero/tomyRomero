@@ -9,10 +9,7 @@ function TrafficLights({ win, dispatch, focused, dark }: {
 }) {
   const [hov, setHov] = useState(false);
 
-  const doMin = () => {
-    dispatch({ type: 'MIN_START', id: win.id });
-    setTimeout(() => dispatch({ type: 'MIN_DONE', id: win.id }), 280);
-  };
+  const doMin = () => dispatch({ type: 'MIN_START', id: win.id });
 
   const sp = (e: React.MouseEvent) => { e.stopPropagation(); e.preventDefault(); };
 
@@ -186,8 +183,9 @@ export default function WinShell({ win, dark, dispatch, focused, away, onFocus, 
       { opacity: 0, transform: `translate(${tX - winCX}px, ${tY - winCY}px) scale(0.04)` },
     ], { duration: 280, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
 
+    a.onfinish = () => dispatch({ type: 'MIN_DONE', id: win.id });
     return () => a.cancel();
-  }, [win.minning, win.id]);
+  }, [win.minning, win.id, dispatch]);
 
   // Close: fly to the trash
   useEffect(() => {

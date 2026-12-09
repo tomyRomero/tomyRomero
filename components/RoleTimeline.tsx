@@ -1,4 +1,5 @@
 'use client';
+import { useEffect, useState } from 'react';
 import { experiences } from '@/constants';
 import { tint } from '@/components/mac/Native';
 
@@ -7,23 +8,25 @@ import { tint } from '@/components/mac/Native';
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const ym = (s: string) => { const [y, m] = s.split('-').map(Number); return { y, m }; };
 
-// "Jan – Apr 2025", "Dec 2024 – Feb 2025", "2025 – now"
+// "Jan - Apr 2025", "Dec 2024 - Feb 2025", "2025 - now"
 export function shortSpan(start: string, end: string | null) {
   const s = ym(start);
-  if (!end) return `${s.y} – now`;
+  if (!end) return `${s.y} - now`;
   const e = ym(end);
   return s.y === e.y
-    ? `${MON[s.m - 1]} – ${MON[e.m - 1]} ${e.y}`
-    : `${MON[s.m - 1]} ${s.y} – ${MON[e.m - 1]} ${e.y}`;
+    ? `${MON[s.m - 1]} - ${MON[e.m - 1]} ${e.y}`
+    : `${MON[s.m - 1]} ${s.y} - ${MON[e.m - 1]} ${e.y}`;
 }
 
 // Months since January of the first role's year, oldest first
-export function timeline() {
-  const now = new Date();
+function timeline(now: Date | null) {
   const first = Math.min(...experiences.map(e => ym(e.start).y));
-  const last = now.getFullYear();
+  const latestStart = Math.max(...experiences.map(e => ym(e.start).y));
+  const last = now ? now.getFullYear() : latestStart;
   const total = (last - first + 1) * 12;
-  const nowAt = (last - first) * 12 + now.getMonth() + now.getDate() / 31;
+  const nowAt = now
+    ? (last - first) * 12 + now.getMonth() + now.getDate() / 31
+    : (last - first) * 12 + 6;
   const at = (s: string) => { const d = ym(s); return (d.y - first) * 12 + d.m - 1; };
   const roles = [...experiences].sort((a, b) => at(a.start) - at(b.start));
   const bars = roles.map((r, i) => {
@@ -42,7 +45,10 @@ export default function RoleTimeline({ dark, selected, onSelect, muted }: {
   onSelect?: (company: string) => void;
   muted: { text: string; track: string; tick: string; knob: string };
 }) {
-  const { total, nowAt, bars, years } = timeline();
+  // Set after mount so server UTC and visitor local time never mismatch during hydration
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => { setNow(new Date()); }, []);
+  const { total, nowAt, bars, years } = timeline(now);
   const pct = (months: number) => `${(months / total) * 100}%`;
   const current = bars.find(b => !b.r.end);
 
