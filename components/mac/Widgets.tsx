@@ -2,7 +2,7 @@
 import { useState, useEffect, useSyncExternalStore } from 'react';
 import { T } from './tokens';
 import { WidgetFrame, S, GAP, M } from './widgets/WidgetFrame';
-import { WIDGET_ROW } from './winTypes';
+import { WIDGET_ROW, aboutPlacement } from './winTypes';
 import CalendarWidget from './widgets/CalendarWidget';
 import WeatherWidget from './widgets/WeatherWidget';
 import PhotosWidget from './widgets/PhotosWidget';
@@ -126,7 +126,8 @@ const viewport  = () => `${window.innerWidth}x${window.innerHeight}`;
 
 function scaleFor(vw: number, vh: number) {
   const room = vh - 183;                  // under the menu bar, above the dock
-  const side = (vw / 2 - 222) / M;        // clear of the centered About window
+  const { x, width } = aboutPlacement(vw);
+  const side = (vw - x - width - 32) / M;        // clear of the centered About window
   return Math.max(MIN_K, Math.min(1, room / GRID_H, side));
 }
 

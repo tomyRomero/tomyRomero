@@ -8,7 +8,7 @@ export const T = (dark: boolean) => ({
   cardHover:    dark ? 'rgba(255,255,255,0.075)'  : 'rgba(0,104,214,0.04)',
   text:         dark ? '#eef0f4'                  : '#1a1c20',
   textSub:      dark ? 'rgba(238,240,244,.72)'    : 'rgba(26,28,32,.70)',
-  textMuted:    dark ? 'rgba(238,240,244,.55)'    : 'rgba(26,28,32,.62)',
+  textMuted:    dark ? 'rgba(238,240,244,.73)'    : 'rgba(26,28,32,.74)',
   border:       dark ? 'rgba(255,255,255,0.08)'   : 'rgba(0,0,0,0.07)',
   borderFoc:    dark ? 'rgba(255,255,255,0.18)'   : 'rgba(0,0,0,0.16)',
   cardBorder:   dark ? 'rgba(255,255,255,0.07)'   : 'rgba(0,0,0,0.06)',
@@ -20,9 +20,9 @@ export const T = (dark: boolean) => ({
   accentBg:     dark ? 'rgba(64,140,255,.12)'     : 'rgba(0,104,214,.07)',
   accentBorder: dark ? 'rgba(100,160,255,.30)'    : 'rgba(0,104,214,.22)',
   // Solid fill for primary buttons / filled UI
-  accentGrad2:  dark ? '#0A84FF'                  : '#0071E3',
+  accentGrad2:  '#075fc8',
   // Menu and selection highlight
-  hlColor:      dark ? '#0A84FF' : '#007AFF',
+  hlColor:      '#075fc8',
   dockBorder:   dark ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.10)',
   // Native app surfaces: opaque content panes beside translucent sidebars
   pane:         dark ? '#1c1c1f'                  : '#ffffff',
@@ -33,10 +33,10 @@ export const T = (dark: boolean) => ({
   sidebarSel:   dark ? 'rgba(255,255,255,.1)'     : 'rgba(0,0,0,.08)',
   sep:          dark ? 'rgba(255,255,255,.08)'    : '#e8e8ed',
   label:        dark ? '#f5f5f7'                  : '#1d1d1f',
-  label2:       dark ? '#a1a1a6'                  : '#6e6e73',
+  label2:       dark ? '#b9bbc5'                  : '#585c68',
   label3:       dark ? '#5d5d62'                  : '#b8b8bf',
   // Filled system blue for selections and primary buttons
-  select:       dark ? '#0a84ff'                  : '#0062cc',
+  select:       '#075fc8',
   shadow: dark
     ? '0 24px 64px rgba(0,0,0,.65), 0 4px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.09), 0 0 0 0.5px rgba(255,255,255,.05)'
     : '0 24px 60px rgba(0,0,0,.14), 0 4px 16px rgba(0,0,0,.07), inset 0 1px 0 rgba(255,255,255,.65)',

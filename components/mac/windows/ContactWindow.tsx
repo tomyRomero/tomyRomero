@@ -1,8 +1,8 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Image from 'next/image';
 import { T } from '../tokens';
-import { contactDetails, contactBlurb, ME, profilePhoto } from '@/constants';
+import { contactDetails, ME, profilePhoto } from '@/constants';
 import { MailIcon, LinkedInIcon, GitHubIcon, PinIcon } from '../Icons';
 import { requestResume } from '../ResumeDialog';
 import { copyText } from '@/components/copyText';
@@ -26,8 +26,9 @@ export default function ContactWindow({ dark }: { dark: boolean }) {
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
 
+  const emailRef = useRef<HTMLSpanElement>(null);
   const copyEmail = () => {
-    copyText(ME.email).then(ok => {
+    copyText(ME.email, emailRef.current).then(ok => {
       if (!ok) return;
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
@@ -45,7 +46,7 @@ export default function ContactWindow({ dark }: { dark: boolean }) {
   return (
     <div ref={ref} style={{ flex: 1, minWidth: 0, display: 'flex', color: tk.label }}>
       <aside aria-label="Contact card" style={{
-        width: wide ? 340 : 290, flexShrink: 0, display: 'flex', flexDirection: 'column',
+        width: wide ? 360 : 310, flexShrink: 0, display: 'flex', flexDirection: 'column',
         background: tk.sidebar, borderRight: `1px solid ${tk.sidebarLine}`,
       }}>
         <div data-drag="" style={{ height: TOOLBAR_H, flexShrink: 0 }} />
@@ -77,7 +78,7 @@ export default function ContactWindow({ dark }: { dark: boolean }) {
                   }}>{m.icon}</span>
                   <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1, textAlign: 'left' }}>
                     <span style={{ fontSize: 12, color: tk.label2 }}>{c.type}</span>
-                    <span style={{ fontSize: 14, color: tk.label, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.value}</span>
+                    <span ref={c.type === 'Email' ? emailRef : null} style={{ userSelect: 'text', fontSize: 14, color: tk.label, overflowWrap: 'anywhere' }}>{c.value}</span>
                   </span>
                 </>
               );
@@ -102,7 +103,7 @@ export default function ContactWindow({ dark }: { dark: boolean }) {
                       aria-label={copied ? 'Email copied' : 'Copy email address'}
                       title={copied ? 'Copied' : 'Copy'}
                       style={{
-                        width: 30, height: 30, flexShrink: 0, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                        width: 44, height: 44, flexShrink: 0, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                         background: tk.fill, color: copied ? (dark ? '#4ade80' : '#166534') : tk.label2,
                       }}
                     >
@@ -118,7 +119,7 @@ export default function ContactWindow({ dark }: { dark: boolean }) {
           <button
             onClick={requestResume}
             style={{
-              width: '100%', height: 38, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+              width: '100%', height: 44, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               fontSize: 14, fontWeight: 600, color: tk.label,
               background: dark ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.7)',
               boxShadow: `0 0 0 .5px ${dark ? 'rgba(255,255,255,.14)' : 'rgba(0,0,0,.1)'}`, transition: 'background .15s',
@@ -138,8 +139,8 @@ export default function ContactWindow({ dark }: { dark: boolean }) {
       >
         <Toolbar style={{ padding: '0 18px 0 26px', borderBottom: `1px solid ${tk.sep}` }}>
           <h2 style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>New Message</h2>
-          <button type="submit" aria-label="Send" title="Send" style={{
-            width: 30, height: 30, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: tk.accent,
+          <button type="submit" aria-label="Open email draft" title="Open email draft" style={{
+            width: 44, height: 44, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: tk.accent,
           }}
             onMouseEnter={e => (e.currentTarget.style.background = tk.fill)}
             onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
@@ -169,7 +170,7 @@ export default function ContactWindow({ dark }: { dark: boolean }) {
           </label>
         </div>
         <textarea
-          value={body} onChange={e => setBody(e.target.value)} placeholder={contactBlurb} aria-label="Message"
+          value={body} onChange={e => setBody(e.target.value)} placeholder="Write your message" aria-label="Message"
           style={{
             flex: 1, minHeight: 0, resize: 'none', border: 'none', outline: 'none', background: 'transparent',
             // Lines stay a readable length in a zoomed window
@@ -180,16 +181,16 @@ export default function ContactWindow({ dark }: { dark: boolean }) {
         <div style={{
           display: 'flex', alignItems: 'center', gap: 14, padding: '14px 18px 14px 26px', borderTop: `1px solid ${tk.sep}`,
         }}>
-          <span style={{ flex: 1, fontSize: 13, color: tk.label2 }}>Opens in your mail app, ready to send</span>
+          {wide && <span style={{ flex: 1, fontSize: 13, color: tk.label2 }}>Opens in your mail app, ready to send</span>}
           <button type="submit" style={{
-            display: 'inline-flex', alignItems: 'center', gap: 8, height: 36, padding: '0 18px', borderRadius: 10,
+            display: 'inline-flex', alignItems: 'center', gap: 8, marginLeft: 'auto', height: 44, padding: '0 18px', borderRadius: 10,
             background: tk.select, color: '#fff', fontSize: 14, fontWeight: 600,
             boxShadow: `0 6px 16px ${dark ? 'rgba(10,132,255,.35)' : 'rgba(0,98,204,.28)'}`, transition: 'filter .15s, transform .15s',
           }}
             onMouseEnter={e => { e.currentTarget.style.filter = 'brightness(1.08)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
             onMouseLeave={e => { e.currentTarget.style.filter = 'none'; e.currentTarget.style.transform = 'none'; }}
           >
-            <SendIcon s={15} />Send
+            <SendIcon s={15} />Open email draft
           </button>
         </div>
       </form>

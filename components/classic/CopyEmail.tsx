@@ -9,22 +9,15 @@ import s from './classic.module.css';
 export default function CopyEmail({ email }: { email: string }) {
   const [done, setDone] = useState(false);
   const text = useRef<HTMLSpanElement>(null);
-  const select = () => {
-    const r = document.createRange();
-    r.selectNodeContents(text.current!);
-    const sel = window.getSelection();
-    sel?.removeAllRanges();
-    sel?.addRange(r);
-  };
   const copy = () => {
-    copyText(email).then(ok => {
-      if (!ok) { select(); return; }
+    copyText(email, text.current).then(ok => {
+      if (!ok) return;
       setDone(true);
       setTimeout(() => setDone(false), 1800);
     });
   };
   return (
-    <button type="button" className={s.copy} onClick={copy} aria-label={done ? 'Email address copied' : `Copy ${email}`}>
+    <button type="button" className={s.copy} onClick={copy} aria-label={done ? 'Copied ' + email : `Copy ${email}`}>
       <MailIcon s={15} /><span ref={text}>{email}</span>
       <span className={s.copyMark} aria-hidden="true">{done ? <CheckIcon s={13} /> : <CopyIcon s={13} />}</span>
     </button>

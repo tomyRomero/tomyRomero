@@ -71,11 +71,11 @@ export function condition(code: number, day: boolean): { name: string; kind: Kin
 
 // The sky behind the widget and the app: [day, night]
 const SKY: Record<'clear' | 'partly' | 'cloudy' | 'wet' | 'snow', [string, string]> = {
-  clear:  ['linear-gradient(180deg,#2d7cd6 0%,#5ba6ec 100%)', 'linear-gradient(180deg,#0a1633 0%,#23385f 100%)'],
-  partly: ['linear-gradient(180deg,#4284c8 0%,#7aafe0 100%)', 'linear-gradient(180deg,#131d36 0%,#2e3e60 100%)'],
-  cloudy: ['linear-gradient(180deg,#687e93 0%,#95a8b9 100%)', 'linear-gradient(180deg,#1b222d 0%,#38424e 100%)'],
-  wet:    ['linear-gradient(180deg,#4b5b6d 0%,#738699 100%)', 'linear-gradient(180deg,#151b25 0%,#2e3846 100%)'],
-  snow:   ['linear-gradient(180deg,#7a90a8 0%,#b0c0d2 100%)', 'linear-gradient(180deg,#1c2432 0%,#3a4557 100%)'],
+  clear:  ['linear-gradient(180deg,#134c9d 0%,#1768ad 100%)', 'linear-gradient(180deg,#0a1633 0%,#23385f 100%)'],
+  partly: ['linear-gradient(180deg,#224c92 0%,#306294 100%)', 'linear-gradient(180deg,#131d36 0%,#2e3e60 100%)'],
+  cloudy: ['linear-gradient(180deg,#354c65 0%,#54667a 100%)', 'linear-gradient(180deg,#1b222d 0%,#38424e 100%)'],
+  wet:    ['linear-gradient(180deg,#29394b 0%,#506478 100%)', 'linear-gradient(180deg,#151b25 0%,#2e3846 100%)'],
+  snow:   ['linear-gradient(180deg,#334c6b 0%,#53687d 100%)', 'linear-gradient(180deg,#1c2432 0%,#3a4557 100%)'],
 };
 export function skyOf(kind: Kind, day: boolean) {
   const k = kind === 'fog' ? 'cloudy' : kind === 'drizzle' || kind === 'rain' || kind === 'storm' ? 'wet' : kind;

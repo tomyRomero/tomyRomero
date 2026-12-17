@@ -1,0 +1,19 @@
+Portfolio icons
+
+WhiteSur icon theme by Vince Liu and contributors
+https://github.com/vinceliuice/WhiteSur-icon-theme
+GNU General Public License version 3. See WhiteSur-COPYING.txt in this directory.
+The following files are the unmodified SVG sources, renamed for the portfolio.
+
+about.svg       alternative/apps/scalable/addressbook.svg
+projects.svg    alternative/apps/scalable/file-manager.svg
+skills.svg      alternative/apps/scalable/terminal.svg
+contact.svg     alternative/apps/scalable/internet-mail.svg
+resume.svg      src/apps/scalable/folio.svg
+apps.svg        src/apps/scalable/view-app-grid.svg
+trash.svg       alternative/places/scalable/user-trash.svg
+
+Microsoft Fluent Emoji, Copyright (c) Microsoft Corporation.
+MIT License. See fluentui-emoji.txt in this directory.
+experience.png is the unmodified Briefcase 3D image.
+https://github.com/microsoft/fluentui-emoji/blob/main/assets/Briefcase/3D/briefcase_3d.png

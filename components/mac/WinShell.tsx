@@ -17,9 +17,9 @@ function TrafficLights({ win, dispatch, focused, dark }: {
   const lit  = focused || hov;
   const gray = dark ? '#58585d' : '#d3d3d8';
 
-  // 20px hit area around the 12px light (same 20px spacing as macOS)
+  // Keep the 12px lights inside separate 24px hit areas.
   const btn = (bg: string): React.CSSProperties => ({
-    width: 20, height: 20, padding: 0, flexShrink: 0,
+    width: 24, height: 24, padding: 0, flexShrink: 0,
     background: 'transparent', border: 'none', cursor: 'pointer',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     ['--light' as string]: lit ? bg : gray,
@@ -92,6 +92,7 @@ interface Props {
   dark: boolean;
   dispatch: React.Dispatch<WinAction>;
   focused: boolean;
+  suspended: boolean;
   away: boolean;
   onFocus: (id: string) => void;
   children: React.ReactNode;
@@ -131,7 +132,7 @@ const DOCK_SPACE = 110;
 // How much of a window stays on screen while the desktop is revealed
 const PEEK = 28;
 
-export default function WinShell({ win, dark, dispatch, focused, away, onFocus, children }: Props) {
+export default function WinShell({ win, dark, dispatch, focused, suspended, away, onFocus, children }: Props) {
   const tk = T(dark);
   const el         = useRef<HTMLDivElement>(null);
   const drag       = useRef(false);
@@ -165,6 +166,10 @@ export default function WinShell({ win, dark, dispatch, focused, away, onFocus, 
   // Minimize: fly to the dock icon
   useEffect(() => {
     if (!win.minning || !el.current) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      dispatch({ type: 'MIN_DONE', id: win.id });
+      return;
+    }
     const el$ = el.current;
     const wr  = el$.getBoundingClientRect();
     const winCX = wr.left + wr.width  / 2;
@@ -190,6 +195,10 @@ export default function WinShell({ win, dark, dispatch, focused, away, onFocus, 
   // Close: fly to the trash
   useEffect(() => {
     if (!win.closing || !el.current) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      dispatch({ type: 'CLOSE', id: win.id });
+      return;
+    }
     const el$ = el.current;
     const wr  = el$.getBoundingClientRect();
     const winCX = wr.left + wr.width  / 2;
@@ -216,6 +225,7 @@ export default function WinShell({ win, dark, dispatch, focused, away, onFocus, 
   const minW = win.minSz?.w ?? 320;
   const minH = win.minSz?.h ?? 200;
   useEffect(() => {
+    if (suspended || win.isMin || !win.isOpen) return;
     const moving = (on: boolean, grab: boolean) => {
       el.current?.classList.toggle('win-moving', on);
       if (grab) document.documentElement.classList.toggle('win-grabbing', on);
@@ -333,15 +343,20 @@ export default function WinShell({ win, dark, dispatch, focused, away, onFocus, 
     window.addEventListener('touchmove',     mvTouch, { passive: false } as AddEventListenerOptions);
     window.addEventListener('touchend',      upTouch);
     return () => {
+      if (drag.current) moving(false, true);
+      pendingUnzoom.current = null;
+      drag.current = rzLeft.current = rzRight.current = rzTop.current = rzBottom.current = false;
       window.removeEventListener('mousemove',     mv);
       window.removeEventListener('mouseup',       up);
       window.removeEventListener('touchmove',     mvTouch);
       window.removeEventListener('touchend',      upTouch);
     };
-  }, [win.id, dispatch, minW, minH]);
+  }, [win.id, win.isOpen, win.isMin, suspended, dispatch, minW, minH]);
 
   if (!win.isOpen && !win.minning && !win.closing) return null;
-  if (win.isMin && !win.minning) return null;
+  // Unmounting Contact or Sketch would discard the draft or drawing.
+  const minimized = suspended || (win.isMin && !win.minning);
+  if (minimized && win.id !== 'contact' && win.id !== 'sketch') return null;
 
   const startRz = (e: React.MouseEvent) => {
     if (document.body.classList.contains('lb-open')) return;
@@ -422,13 +437,14 @@ export default function WinShell({ win, dark, dispatch, focused, away, onFocus, 
         width:  win.isMax ? `calc(100vw - ${ZOOM_GAP * 2}px)` : win.sz.w,
         height: win.isMax ? `calc(100vh - 28px - ${ZOOM_GAP + DOCK_SPACE}px)` : win.sz.h,
         zIndex: win.z,
-        display: 'flex', flexDirection: 'column',
+        display: minimized ? 'none' : 'flex', flexDirection: 'column',
         // Each app paints its own panes; the blur shows through its sidebar
         background: dark ? 'rgba(28,28,31,.5)' : 'rgba(250,250,252,.5)',
         backdropFilter: 'blur(50px) saturate(1.9)',
         WebkitBackdropFilter: 'blur(50px) saturate(1.9)',
-        border: `1px solid ${focused ? tk.borderFoc : tk.border}`,
-        borderRadius: 12,
+        border: win.id === 'about' ? undefined : `1px solid ${focused ? tk.borderFoc : tk.border}`,
+        outline: win.id === 'about' ? `1px solid ${focused ? tk.borderFoc : tk.border}` : undefined,
+        borderRadius: win.id === 'about' ? 14 : 12,
         boxShadow: focused ? tk.shadowFoc : tk.shadow,
         overflow: 'hidden',
         transform: slide ? `translateX(${slide}px)` : undefined,
@@ -447,7 +463,7 @@ export default function WinShell({ win, dark, dispatch, focused, away, onFocus, 
       {/* While the desktop is revealed, a press anywhere just brings windows back */}
       {away && <div onMouseDown={() => onFocus(win.id)} style={{ position: 'absolute', inset: 0, zIndex: 40, cursor: 'pointer' }} />}
 
-      <div data-tl="" style={{ position: 'absolute', left: 14, top: 16, zIndex: 20 }}>
+      <div data-tl="" style={{ position: 'absolute', left: 12, top: 14, zIndex: 20 }}>
         <TrafficLights win={win} dispatch={dispatch} focused={focused} dark={dark} />
       </div>
 

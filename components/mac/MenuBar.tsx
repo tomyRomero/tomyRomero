@@ -124,6 +124,7 @@ interface Props {
 }
 
 interface MenuItem {
+  href?: string;
   label?: string;
   div?: boolean;
   action?: () => void;
@@ -429,6 +430,7 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
         { label: 'Drag Corner to Resize',
           action: () => showToast('Drag the bottom-right corner of any window to resize') },
         { div: true },
+        { label: 'Icon credits ↗', href: '/icons/portfolio/credits.txt' },
         { label: 'Email Tomy ↗',
           action: () => { window.location.href = `mailto:${ME.email}?subject=Portfolio+Hello`; } },
       ],
@@ -631,14 +633,15 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
                     animation: 'menuIn .14s ease',
                   }}
                 >
-                  {menu.items.map((item, i) =>
-                    item.div
+                  {menu.items.map((item, i) => {
+                    const Item = item.href ? 'a' : 'button';
+                    return item.div
                       ? <div key={i} style={{ height: 1, background: tk.divider, margin: '3px 0' }} />
                       : (
-                        <button
+                        <Item
                           key={i}
-                          disabled={item.disabled}
-                          onClick={() => { if (item.action) { item.action(); setActive(null); } }}
+                          {...(item.href ? { href: item.href, target: '_blank', rel: 'noopener noreferrer' } : { disabled: item.disabled })}
+                          onClick={() => { item.action?.(); setActive(null); }}
                           onMouseEnter={e => {
                             if (!item.disabled) {
                               e.currentTarget.style.background = tk.hlColor;
@@ -670,9 +673,9 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
                               {item.shortcut}
                             </span>
                           )}
-                        </button>
-                      )
-                  )}
+                        </Item>
+                      );
+                  })}
                 </div>
               )}
             </div>
@@ -1016,7 +1019,7 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
                           width: '100%', padding: '7px', borderRadius: 8,
                           border: `1px solid ${tk.divider}`,
                           background: 'transparent', cursor: 'pointer',
-                          fontSize: 12, color: tk.hlColor, fontWeight: 500,
+                          fontSize: 12, color: tk.accent, fontWeight: 500,
                           fontFamily: 'var(--font-sans), sans-serif',
                         }}
                         onMouseEnter={e => (e.currentTarget.style.background = tk.cardBg as string)}

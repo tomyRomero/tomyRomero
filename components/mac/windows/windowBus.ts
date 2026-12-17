@@ -11,13 +11,15 @@ export function consumePendingProjectDetail() {
   return value;
 }
 
-let pendingSkillCat: string | null = null;
-export function requestSkillCategory(cat: string) {
-  pendingSkillCat = cat;
-  window.dispatchEvent(new CustomEvent('openSkillCategory', { detail: { cat } }));
+export type ExperienceSection = 'work' | 'education' | 'certs';
+
+let pendingSection: ExperienceSection | null = null;
+export function requestExperienceSection(section: ExperienceSection) {
+  pendingSection = section;
+  window.dispatchEvent(new Event('openExperienceSection'));
 }
-export function consumePendingSkillCategory() {
-  const value = pendingSkillCat;
-  pendingSkillCat = null;
-  return value;
+export function consumeExperienceSection() {
+  const section = pendingSection;
+  pendingSection = null;
+  return section;
 }

@@ -22,8 +22,9 @@ export function ClassicBar({ base }: { base: '' | '/classic' }) {
     <header className={s.bar}>
       <div className={s.barInner}>
         <Link href={base || '#top'} className={s.brand}>
-          <span className={s.brandPhoto}><Image src={profilePhoto} alt="" fill sizes="30px" style={{ objectFit: 'cover' }} /></span>
-          {ME.name}
+          <span className={s.deskOnly}><span className={s.brandPhoto}><Image src={profilePhoto} alt="" fill sizes="30px" style={{ objectFit: 'cover' }} /></span></span>
+          <span className={s.deskOnly}>{ME.name}</span>
+          <span className={s.phoneOnly}>Classic view</span>
         </Link>
         <nav aria-label="Sections" className={s.links}>
           {SECTIONS.map(x => (

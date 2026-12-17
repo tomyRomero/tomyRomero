@@ -11,10 +11,10 @@ export default function ProfileDocument() {
         <p>{`${ME.location}.`}</p>
         <p>{ME.bio}</p>
         <ul>
-          <li><a href={resumeFile.href}>Resume (PDF)</a></li>
-          <li><a href={`mailto:${ME.email}`}>{`Email ${ME.email}`}</a></li>
-          <li><a href={ME.github}>GitHub</a></li>
-          <li><a href={ME.linkedin}>LinkedIn</a></li>
+          <li><a tabIndex={-1} href={resumeFile.href}>Resume (PDF)</a></li>
+          <li><a tabIndex={-1} href={`mailto:${ME.email}`}>{`Email ${ME.email}`}</a></li>
+          <li><a tabIndex={-1} href={ME.github}>GitHub</a></li>
+          <li><a tabIndex={-1} href={ME.linkedin}>LinkedIn</a></li>
         </ul>
       </header>
 
@@ -36,10 +36,10 @@ export default function ProfileDocument() {
           const d = projectDetails.find(x => x.title === p.title);
           return (
             <section key={p.title}>
-              <h3><a href={`/project/${encodeURIComponent(p.title)}`}>{p.title}</a>{` (${p.year})`}</h3>
+              <h3><a tabIndex={-1} href={`/project/${encodeURIComponent(p.title)}`}>{p.title}</a>{` (${p.year})`}</h3>
               <p>{`${p.tagline}. ${d?.description ?? p.description}`}</p>
               <p>{`Tech: ${p.techStack}`}</p>
-              {d?.githubrepo && <p><a href={d.githubrepo}>Source on GitHub</a></p>}
+              {d?.githubrepo && <p><a tabIndex={-1} href={d.githubrepo}>Source on GitHub</a></p>}
             </section>
           );
         })}
@@ -65,7 +65,7 @@ export default function ProfileDocument() {
         <h2>Certifications</h2>
         <ul>
           {certifications.map(c => (
-            <li key={c.name}><a href={c.url}>{c.name}</a>{`, ${c.issuer}, ${c.issued}`}</li>
+            <li key={c.name}><a tabIndex={-1} href={c.url}>{c.name}</a>{`, ${c.issuer}, ${c.issued}`}</li>
           ))}
         </ul>
       </section>

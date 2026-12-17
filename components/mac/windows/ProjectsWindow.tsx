@@ -66,9 +66,9 @@ function CardCover({ p, dark }: { p: Project; dark: boolean }) {
   return p.cover
     ? (
       <div style={{
-        position: 'relative', aspectRatio: '16 / 10', borderRadius: 12, overflow: 'hidden',
-        background: mat, padding: '14px 14px 0', boxSizing: 'border-box',
-        display: 'flex', alignItems: 'flex-end', boxShadow: `inset 0 0 0 .5px ${tk.sep}`,
+        position: 'relative', aspectRatio: '16 / 8.5', borderRadius: 12, overflow: 'hidden',
+        background: mat, padding: '10px 14px 0', boxSizing: 'border-box',
+        display: 'flex', alignItems: 'flex-start', boxShadow: `inset 0 0 0 .5px ${tk.sep}`,
       }}>
         <div style={{ width: '100%', boxShadow: dark ? '0 10px 26px rgba(0,0,0,.45)' : '0 10px 24px rgba(0,0,0,.16)', borderRadius: '8px 8px 0 0', overflow: 'hidden' }}>
           <Browser shot={p.cover} label={p.title} dark={dark} aspect="16 / 10" sizes="(max-width: 1400px) 300px, 380px" />
@@ -88,15 +88,15 @@ function Featured({ dark, onOpen, roomy, hidden, animate }: { dark: boolean; onO
   const ink = dark ? '#f5f5f7' : '#1d1d1f';
   return (
     <div style={{
-      position: 'relative', height: 300, borderRadius: 18, overflow: 'hidden',
+      position: 'relative', height: 274, borderRadius: 18, overflow: 'hidden',
       background: albumTint(p.title, dark), color: ink,
       boxShadow: `inset 0 0 0 .5px ${tk.sep}`,
       display: hidden ? 'none' : undefined, animation: animate ? 'contentFadeIn .4s ease both' : undefined,
     }}>
       <div style={{ position: 'absolute', inset: 0, backgroundImage: `radial-gradient(${dark ? 'rgba(255,220,200,.06)' : 'rgba(120,80,40,.09)'} 1px, transparent 1px)`, backgroundSize: '14px 14px' }} />
-      <div style={{ position: 'relative', height: '100%', maxWidth: roomy ? '56%' : '100%', padding: '30px 32px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+      <div style={{ position: 'relative', height: '100%', maxWidth: roomy ? '56%' : '100%', padding: '14px 26px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
         <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.9px', textTransform: 'uppercase', color: dark ? '#f0b37e' : '#93511e' }}>
-          Featured · {PLATFORM[p.platform]} · {p.year}
+          {PLATFORM[p.platform]} · {p.year}
         </div>
         <h3 style={{ marginTop: 6, fontSize: 42, fontWeight: 700, letterSpacing: '-1.4px', lineHeight: 1 }}>{p.title}</h3>
         <p style={{ marginTop: 10, fontSize: 16, lineHeight: 1.4, color: dark ? '#d8d2d6' : '#4a4038', maxWidth: 360 }}>{p.tagline}</p>
@@ -105,7 +105,7 @@ function Featured({ dark, onOpen, roomy, hidden, animate }: { dark: boolean; onO
             <span key={t} style={{ padding: '4px 10px', borderRadius: 7, fontSize: 12.5, fontWeight: 500, background: dark ? 'rgba(255,255,255,.11)' : 'rgba(255,255,255,.74)', boxShadow: dark ? 'inset 0 0 0 .5px rgba(255,255,255,.08)' : 'inset 0 0 0 .5px rgba(0,0,0,.06)' }}>{t}</span>
           ))}
         </div>
-        <div style={{ marginTop: 18, display: 'flex', gap: 8 }}>
+        <div style={{ marginTop: 12, display: 'flex', gap: 8 }}>
           <button onClick={onOpen} style={{
             padding: '9px 18px', borderRadius: 10, fontSize: 14, fontWeight: 600,
             background: ink, color: dark ? '#1d1d1f' : '#fff', transition: 'transform .15s',
@@ -142,7 +142,6 @@ function Card({ p, dark, onOpen, i, hidden, animate }: { p: Project; dark: boole
   return (
     <button
       onClick={onOpen}
-      aria-label={`Open ${p.title}`}
       style={{ textAlign: 'left', display: hidden ? 'none' : 'flex', flexDirection: 'column', gap: 12, animation: animate ? `contentFadeIn .4s ${i * 0.05}s ease both` : undefined }}
       onMouseEnter={e => { (e.currentTarget.firstChild as HTMLElement).style.transform = 'translateY(-3px)'; }}
       onMouseLeave={e => { (e.currentTarget.firstChild as HTMLElement).style.transform = 'none'; }}
@@ -372,7 +371,7 @@ export default function ProjectsWindow({ dark }: { dark: boolean }) {
               {/* Filters hide cards instead of unmounting them, so images don't reload */}
               {layout === 'grid' && <Featured dark={dark} roomy={size >= 1} onOpen={() => setDetail(featured.title)} hidden={!showFeatured} animate={!settled} />}
               {showFeatured && layout === 'grid' && (
-                <h3 style={{ margin: '26px 2px 12px', fontSize: 17, fontWeight: 600 }}>All projects</h3>
+                <h3 style={{ margin: '18px 2px 12px', fontSize: 17, fontWeight: 600 }}>More projects</h3>
               )}
               {listed.length === 0 ? (
                 <div style={{ padding: '60px 0', textAlign: 'center', color: tk.label2, fontSize: 14 }}>

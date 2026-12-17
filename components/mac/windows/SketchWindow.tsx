@@ -8,6 +8,13 @@ import { requestProjectDetail } from './windowBus';
 const CW = 1440;
 const CH = 900;
 const MAX_HIST = 25;
+const TILE_W = 180;
+const TILE_H = 150;
+const COLS = CW / TILE_W;
+const MAX_BRUSH = 44;
+// The widest spray radius including its dots is below twice the brush size.
+const MARGIN = MAX_BRUSH * 2 + 2;
+type Frame = (ImageData | undefined)[];
 
 type Tool = 'pen' | 'marker' | 'spray' | 'eraser';
 type Pt = { x: number; y: number; p: number };
@@ -119,7 +126,7 @@ export default function SketchWindow({
   const [hasInk, setHasInk] = useState(false);
   const [cursor, setCursor] = useState<{ x: number; y: number; d: number } | null>(null);
 
-  const histRef = useRef<{ img: ImageData; blank: boolean }[]>([]);
+  const histRef = useRef<Frame[]>([[]]);
   const atRef = useRef(0);
   const drawingRef = useRef(false);
   const ptsRef = useRef<Pt[]>([]);
@@ -129,25 +136,32 @@ export default function SketchWindow({
 
   useEffect(() => () => clearTimeout(appliedTimer.current), []);
 
-  // Seed initial blank snapshot so Undo always has a clean floor
+  // Immutable tiles outside the stroke bounds are shared across undo steps.
+  // An empty frame means transparent paper, including after Clear.
   useEffect(() => {
-    const c = mainRef.current;
-    const ctx = c?.getContext('2d', { willReadFrequently: true });
-    if (!c || !ctx) return;
-    const blank = ctx.getImageData(0, 0, CW, CH);
-    histRef.current = [{ img: blank, blank: true }];
-    atRef.current = 0;
-    setHistLen(1);
-    setHistAt(0);
+    mainRef.current?.getContext('2d', { willReadFrequently: true });
   }, []);
 
   const snapshot = useCallback((isBlank = false) => {
-    const c = mainRef.current;
-    const ctx = c?.getContext('2d', { willReadFrequently: true });
-    if (!c || !ctx) return;
-    const snap = ctx.getImageData(0, 0, CW, CH);
+    const ctx = mainRef.current?.getContext('2d');
+    if (!ctx) return;
     const next = histRef.current.slice(0, atRef.current + 1);
-    next.push({ img: snap, blank: isBlank });
+    const frame: Frame = isBlank ? [] : next[atRef.current].slice();
+    if (!isBlank) {
+      let left = CW, top = CH, right = 0, bottom = 0;
+      for (const p of ptsRef.current) {
+        left = Math.min(left, p.x - MARGIN);
+        right = Math.max(right, p.x + MARGIN);
+        top = Math.min(top, p.y - MARGIN);
+        bottom = Math.max(bottom, p.y + MARGIN);
+      }
+      for (let y = Math.max(0, Math.floor(top / TILE_H)); y * TILE_H < Math.min(CH, bottom); y++) {
+        for (let x = Math.max(0, Math.floor(left / TILE_W)); x * TILE_W < Math.min(CW, right); x++) {
+          frame[y * COLS + x] = ctx.getImageData(x * TILE_W, y * TILE_H, TILE_W, TILE_H);
+        }
+      }
+    }
+    next.push(frame);
     if (next.length > MAX_HIST) next.shift();
     histRef.current = next;
     atRef.current = next.length - 1;
@@ -161,10 +175,13 @@ export default function SketchWindow({
     const ctx = c?.getContext('2d', { willReadFrequently: true });
     const snap = histRef.current[target];
     if (!c || !ctx || !snap) return;
-    ctx.putImageData(snap.img, 0, 0);
+    ctx.clearRect(0, 0, CW, CH);
+    snap.forEach((tile, i) => {
+      if (tile) ctx.putImageData(tile, i % COLS * TILE_W, Math.floor(i / COLS) * TILE_H);
+    });
     atRef.current = target;
     setHistAt(target);
-    setHasInk(!snap.blank);
+    setHasInk(snap.length > 0);
   }, []);
 
   const undo = useCallback(() => { if (atRef.current > 0) restore(atRef.current - 1); }, [restore]);
@@ -294,8 +311,8 @@ export default function SketchWindow({
       mainCtx.restore();
       prevCtx.clearRect(0, 0, CW, CH);
     }
-    ptsRef.current = [];
     snapshot();
+    ptsRef.current = [];
   };
 
   const compositeDataUrl = () => {
@@ -344,7 +361,7 @@ export default function SketchWindow({
     } else if (e.key === '[') {
       setBrushSize(s => Math.max(2, s - 4));
     } else if (e.key === ']') {
-      setBrushSize(s => Math.min(44, s + 4));
+      setBrushSize(s => Math.min(MAX_BRUSH, s + 4));
     } else if (!mod && ['1', '2', '3', '4'].includes(e.key)) {
       const hit = TOOLS.find(t => t.key === e.key);
       if (hit) setTool(hit.id);
@@ -461,7 +478,7 @@ export default function SketchWindow({
           <input
             type="range"
             min={2}
-            max={44}
+            max={MAX_BRUSH}
             value={brushSize}
             aria-label="Brush size"
             onChange={e => setBrushSize(Number(e.target.value))}

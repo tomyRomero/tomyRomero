@@ -3,9 +3,9 @@ import {
   ME, projects, projectDetails, experiences, education, certifications, skills, contactBlurb, profilePhoto, resumeFile,
   coreStack, skillAnchor,
 } from '@/constants';
-import { APP_BG, appGlyph } from '@/components/mac/appIcons';
+import { appGlyph } from '@/components/mac/appIcons';
 import { GitHubIcon, LinkedInIcon, MailIcon, PinIcon } from '@/components/mac/Icons';
-import { ArrowUpRight } from '@/components/mac/Native';
+import { ArrowUpRight, Download } from '@/components/mac/Native';
 import { CatIcon } from '@/components/SkillIcon';
 import { ClassicBar, ClassicFooter, Head, Monogram, Mat } from './parts';
 import { THEME, PLATFORM, anchorOf, pageOf } from './shared';
@@ -39,29 +39,29 @@ export default function ClassicPage() {
             </div>
             <h1 className={s.name}>{ME.name}</h1>
             <p className={s.title}>{ME.title}</p>
-            <p className={s.bio}>{ME.bio}</p>
+            <p className={s.bio}>I build scheduling and billing tools for home care agencies at MEDsys with C#, React and SQL Server.</p>
             <div className={s.introLinks}>
+              <a className={[s.button, s.phoneOnly].join(' ')} href={resumeFile.href} target="_blank" rel="noopener noreferrer"><Download s={15} />Resume</a>
               <a className={`${s.button} ${s.primary}`} href="#contact"><MailIcon s={15} />Contact</a>
               <a className={s.button} href={ME.github} target="_blank" rel="noopener noreferrer"><GitHubIcon s={15} />GitHub</a>
               <a className={s.button} href={ME.linkedin} target="_blank" rel="noopener noreferrer"><LinkedInIcon s={14} />LinkedIn</a>
             </div>
           </div>
 
-          <ClassicGallery />
-
-          <ClassicWeather />
-
           <a href="#experience" className={`${s.tile} ${s.card} ${s.role}`}>
             <span className={s.roleTop}>
               <Monogram text={now.logo} t={now.tint} />
               <span style={{ display: 'flex', flexDirection: 'column' }}>
                 <span className={s.roleName}>{now.title}</span>
-                <span className={s.roleMeta}>{now.company} · {now.date}</span>
+                <span className={s.roleMeta}>{now.company}<span className={s.roleDate}>{now.date}</span></span>
               </span>
             </span>
             <span className={s.rolePoint}>{now.description[0]}</span>
             <span className={`${s.chips} ${s.roleTech}`}>{now.tech.map(t => <span key={t} className={s.mono}>{t}</span>)}</span>
           </a>
+
+          <ClassicGallery />
+          <ClassicWeather />
 
           {coreStack.map(c => {
             const count = skills[c.cat]?.length ?? 0;
@@ -73,7 +73,7 @@ export default function ClassicPage() {
               </a>
             );
           })}
-          <div className={`${s.tile} ${s.resume}`} style={{ background: APP_BG.resume }}>
+          <div className={`${s.tile} ${s.resume}`} style={{ background: 'linear-gradient(150deg, #c4361a, #9d2412)' }}>
             {appGlyph('resume', 'cl', 1.2)}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <span className={s.resumeName}>Resume</span>

@@ -1,4 +1,5 @@
 'use client';
+import { prefersDark, writePreference } from '@/components/preferences';
 
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
@@ -7,7 +8,7 @@ import { MoonIcon, SunIcon, SearchIcon, GitHubIcon } from '@/components/mac/Icon
 import { T } from '@/components/mac/tokens';
 import { ChevronLeft, ArrowUpRight } from '@/components/mac/Native';
 import Showcase, { PLATFORM } from '@/components/ProjectShowcase';
-import { hasAppHistory, useNavigate } from '@/components/nav';
+import { cameFromPortfolio, useNavigate } from '@/components/nav';
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -22,18 +23,16 @@ export default function ProjectPage({ params }: { params: { title: string } }) {
 
   // Before paint, so arriving in dark mode doesn't flash light
   useIsoLayoutEffect(() => {
-    const saved = localStorage.getItem('dark');
-    if (saved !== null) setDark(saved === 'true');
-    else setDark(window.matchMedia('(prefers-color-scheme: dark)').matches);
+    setDark(prefersDark());
     setPrefsReady(true);
   }, []);
-  useEffect(() => { if (prefsReady) localStorage.setItem('dark', String(dark)); }, [dark, prefsReady]);
+  useEffect(() => { if (prefsReady) writePreference('dark', String(dark)); }, [dark, prefsReady]);
 
   const name = decodeURIComponent(params.title);
   const detail = projectDetails.find(p => p.title === name);
   const summary = projects.find(p => p.title === name);
   const tk = T(dark);
-  const bg = dark ? '#000000' : '#f2f2f7';
+  const bg = dark ? '#141416' : '#f2f2f7';
 
   const toggleDark = () => {
     document.documentElement.classList.add('theme-transition');
@@ -41,7 +40,7 @@ export default function ProjectPage({ params }: { params: { title: string } }) {
     setTimeout(() => document.documentElement.classList.remove('theme-transition'), 350);
   };
   const back = () => {
-    if (hasAppHistory() || (document.referrer.startsWith(window.location.origin) && window.history.length > 1)) router.back();
+    if (cameFromPortfolio()) router.back();
     else go('/');
   };
 
@@ -78,7 +77,7 @@ export default function ProjectPage({ params }: { params: { title: string } }) {
         transition: 'border-color .18s',
       }}>
         <div style={{ maxWidth: 960, height: 48, margin: '0 auto', padding: '0 8px', display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center' }}>
-          <button onClick={back} style={{ justifySelf: 'start', display: 'inline-flex', alignItems: 'center', gap: 2, height: 36, padding: '0 8px', fontSize: 16, color: tk.accent }}>
+          <button onClick={back} style={{ justifySelf: 'start', display: 'inline-flex', alignItems: 'center', gap: 2, height: 44, padding: '0 8px', fontSize: 16, color: tk.accent }}>
             <ChevronLeft s={20} />Portfolio
           </button>
           <span style={{ fontSize: 16, fontWeight: 600, opacity: tucked ? 1 : 0, transition: 'opacity .18s' }}>{detail.title}</span>
@@ -86,7 +85,7 @@ export default function ProjectPage({ params }: { params: { title: string } }) {
             onClick={toggleDark}
             aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
             style={{
-              justifySelf: 'end', width: 36, height: 36, borderRadius: '50%', color: tk.label2,
+              justifySelf: 'end', width: 44, height: 44, borderRadius: '50%', color: tk.label2,
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
               background: dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.05)',
             }}

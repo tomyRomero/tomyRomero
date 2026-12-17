@@ -1,4 +1,5 @@
 'use client';
+import { prefersDark, readPreference, writePreference } from '@/components/preferences';
 import { useState, useEffect, useLayoutEffect, useReducer, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 import dynamic       from 'next/dynamic';
 import MobileView    from '@/components/MobileView';
@@ -9,8 +10,9 @@ import Dock          from '@/components/mac/Dock';
 import WelcomeToast  from '@/components/mac/WelcomeToast';
 import DesktopPhotos from '@/components/mac/DesktopPhotos';
 import ResumeDialog  from '@/components/mac/ResumeDialog';
-import AboutWindow      from '@/components/mac/windows/AboutWindow';
-import { ABOUT_W, WIDGET_ROW, isWidgetRow, type Win, type WinAction } from '@/components/mac/winTypes';
+import AboutWindow, { Lightbox } from '@/components/mac/windows/AboutWindow';
+import { usePhotoGallery } from '@/components/usePhotoGallery';
+import { aboutPlacement, ABOUT_H, ABOUT_W, WIDGET_ROW, isWidgetRow, type Win, type WinAction } from '@/components/mac/winTypes';
 
 // Desktop-only & closed-by-default chunks
 const Wallpaper        = dynamic(() => import('@/components/mac/Wallpaper'), { ssr: false });
@@ -29,7 +31,7 @@ const EXTRA_APP_IDS = new Set(['sketch', 'terminal', 'photos', 'weather']);
 
 // pos: first-open offset from the center of the free desktop area
 const WIN_DEFS = [
-  { id: 'about',      title: 'About Me',   sz: { w: ABOUT_W, h: 700 }, pos: { x: 0,  y: 0 },  minSz: { w: 420, h: 420 } },
+  { id: 'about',      title: 'About Me',   sz: { w: ABOUT_W, h: ABOUT_H }, pos: { x: 0,  y: 0 },  minSz: { w: 420, h: 420 } },
   { id: 'projects',   title: 'Projects',   sz: { w: 980, h: 660 },     pos: { x: -24, y: -12 }, minSz: { w: 620, h: 440 } },
   { id: 'experience', title: 'Experience', sz: { w: 980, h: 620 },     pos: { x: 0,  y: 6 },  minSz: { w: 640, h: 440 } },
   { id: 'skills',     title: 'Skills',     sz: { w: 860, h: 580 },     pos: { x: 24, y: 18 }, minSz: { w: 600, h: 420 } },
@@ -92,8 +94,11 @@ function initWins(): Win[] {
 function fitToViewport(w: Win): Pick<Win, 'pos' | 'sz' | 'defPos' | 'defSz' | 'placed'> {
   const vw = window.innerWidth;
   const maxW = vw - 24;
-  const maxH = window.innerHeight - 28 - 110;
-  const sz  = { w: Math.min(w.sz.w, maxW), h: Math.min(w.sz.h, maxH) };
+  const maxH = Math.max(1, window.innerHeight - 28 - 110);
+  const sz = {
+    w: Math.min(Math.max(w.sz.w, w.minSz?.w ?? 0), maxW),
+    h: Math.min(Math.max(w.sz.h, w.minSz?.h ?? 0), maxH),
+  };
   let { x, y } = w.pos;
   const first = !w.placed;
   if (first) {
@@ -114,7 +119,7 @@ function winReducer(s: Win[], a: WinAction): Win[] {
   switch (a.type) {
     case 'OPEN':
       return s.map(w => w.id === a.id
-        ? { ...w, ...(w.isOpen ? {} : fitToViewport(w)), isOpen: true, isMin: false, minning: false, closing: false, z: nz() }
+        ? { ...w, ...(w.isOpen && !w.isMin ? {} : fitToViewport(w)), isOpen: true, isMin: false, minning: false, closing: false, z: nz() }
         : w);
     case 'CLOSE':
       return s.map(w => w.id === a.id ? { ...w, isOpen: false, isMin: false, isMax: false, minning: false, closing: false } : w);
@@ -125,7 +130,7 @@ function winReducer(s: Win[], a: WinAction): Win[] {
     case 'MIN_DONE':
       return s.map(w => w.id === a.id ? { ...w, isMin: true, minning: false } : w);
     case 'RESTORE':
-      return s.map(w => w.id === a.id ? { ...w, isMin: false, minning: false, z: nz() } : w);
+      return s.map(w => w.id === a.id ? { ...w, ...fitToViewport(w), isMin: false, minning: false, z: nz() } : w);
     // pos and sz are kept so unzooming restores them
     case 'TOGGLE_MAX':
       return s.map(w => w.id === a.id ? { ...w, isMax: !w.isMax, z: nz() } : w);
@@ -139,7 +144,7 @@ function winReducer(s: Win[], a: WinAction): Win[] {
       return s.map(w => w.id === a.id ? { ...w, sz: { w: a.w, h: a.h } } : w);
     case 'OPEN_ALL':
       // nz() per window so the counter ends above all of them
-      return s.map(w => ({ ...w, ...(w.isOpen ? {} : fitToViewport(w)), isOpen: true, isMin: false, minning: false, z: nz() }));
+      return s.map(w => ({ ...w, ...(w.isOpen && !w.isMin ? {} : fitToViewport(w)), isOpen: true, isMin: false, minning: false, z: nz() }));
     case 'CLOSE_ALL':
       return s.map(w => ({ ...w, isOpen: false, isMin: false, isMax: false, minning: false, closing: false }));
     case 'MIN_ALL':
@@ -151,16 +156,34 @@ function winReducer(s: Win[], a: WinAction): Win[] {
         pos: { x: a.x, y: a.y }, sz: newSz, defPos: { x: a.x, y: a.y }, defSz: newSz, placed: true,
       } : w);
     }
+    case 'REFIT':
+      return s.map(w => w.isOpen && !w.isMin ? { ...w, ...fitToViewport(w) } : w);
     case 'ARRANGE': {
       const open = s.filter(w => w.isOpen && !w.isMin);
-      const cols = Math.ceil(Math.sqrt(open.length));
-      const rows = Math.ceil(open.length / cols);
-      const cW = Math.floor((window.innerWidth - 32) / cols);
-      const rH = Math.floor((window.innerHeight - 140) / rows);
+      if (!open.length) return s;
+      const width = window.innerWidth - 24;
+      const height = Math.max(1, window.innerHeight - 28 - 110);
+      const minW = Math.max(...open.map(w => w.minSz?.w ?? 320));
+      const minH = Math.max(...open.map(w => w.minSz?.h ?? 200));
+      const gap = 10;
+      // Prefer a square grid. If the windows cannot fit, cascade within
+      // each available cell so the contents retain their minimum size.
+      const maxCols = Math.max(1, Math.floor((width + gap) / (minW + gap)));
+      const maxRows = Math.max(1, Math.floor((height + gap) / (minH + gap)));
+      const cols = Math.min(maxCols, Math.max(Math.ceil(Math.sqrt(open.length)), Math.ceil(open.length / maxRows)));
+      const rows = Math.min(maxRows, Math.ceil(open.length / cols));
+      const cellW = Math.floor((width + gap) / cols);
+      const cellH = Math.floor((height + gap) / rows);
+      const layers = Math.ceil(open.length / (cols * rows));
+      const offsetX = Math.max(0, Math.min(28 * (layers - 1), cellW - gap - minW));
+      const offsetY = Math.max(0, Math.min(28 * (layers - 1), cellH - gap - minH));
       return s.map(w => {
-        const i = open.findIndex(o => o.id === w.id);
+        const i = open.indexOf(w);
         if (i < 0) return w;
-        return { ...w, isMax: false, pos: { x: 16 + (i % cols) * cW, y: 20 + Math.floor(i / cols) * rH }, sz: { w: cW - 10, h: rH - 10 } };
+        const depth = layers === 1 ? 0 : Math.floor(i / (cols * rows)) / (layers - 1);
+        const x = 12 + (i % cols) * cellW + Math.round(offsetX * depth);
+        const y = (Math.floor(i / cols) % rows) * cellH + Math.round(offsetY * depth);
+        return { ...w, isMax: false, pos: { x, y }, sz: { w: cellW - gap - offsetX, h: cellH - gap - offsetY } };
       });
     }
     default:
@@ -171,11 +194,19 @@ function winReducer(s: Win[], a: WinAction): Win[] {
 export default function Desktop() {
   const [dark, setDark]       = useState(false);
   const isMobile  = useSyncExternalStore<boolean | null>(subscribeResize, isMobileSnapshot, unknownSnapshot);
+  const gallery = usePhotoGallery(isMobile === true);
+  const openPhoto = gallery.show;
   const isCompact = useSyncExternalStore(subscribeResize, isCompactSnapshot, serverSnapshot);
   const isWide    = useSyncExternalStore(subscribeResize, isWideSnapshot,    serverSnapshot);
   const isRow     = useSyncExternalStore(subscribeResize, isRowSnapshot,     serverSnapshot);
   const [wins, dispatch] = useReducer(winReducer, undefined, () => (lastWins ? settled(lastWins) : initWins()));
   const [restored] = useState(lastWins !== null);
+  useIsoLayoutEffect(() => {
+    if (isMobile !== false) return;
+    const refit = () => { if (!isMobileSnapshot()) dispatch({ type: 'REFIT' }); };
+    refit();
+    return subscribeResize(refit);
+  }, [isMobile]);
   useEffect(() => { lastWins = wins; }, [wins]);
   const [focused, setFocused] = useState<string | null>(null);
   const [calPop, setCalPop]   = useState(false);
@@ -188,22 +219,20 @@ export default function Desktop() {
   // Restore saved settings, falling back to the system theme. Before paint,
   // so arriving from another page doesn't flash light or the default wallpaper
   useIsoLayoutEffect(() => {
-    const wp = localStorage.getItem('wallpaper');
+    const wp = readPreference('wallpaper');
     if (wp && WALLPAPERS.some(w => w.id === wp)) setWallpaper(wp as WallpaperVariant);
-    const d = localStorage.getItem('dark');
-    if (d !== null) setDark(d === 'true');
-    else setDark(window.matchMedia('(prefers-color-scheme: dark)').matches);
+    setDark(prefersDark());
     try {
-      const saved = JSON.parse(localStorage.getItem('recentApps') || '[]');
+      const saved = JSON.parse(readPreference('recentApps') || '[]');
       if (Array.isArray(saved)) {
         setRecentApps(saved.filter((id): id is string => typeof id === 'string' && EXTRA_APP_IDS.has(id)).slice(0, 3));
       }
     } catch {}
     setPrefsReady(true);
   }, []);
-  useEffect(() => { if (prefsReady) localStorage.setItem('wallpaper', wallpaper); }, [wallpaper, prefsReady]);
-  useEffect(() => { if (prefsReady) localStorage.setItem('dark', String(dark)); }, [dark, prefsReady]);
-  useEffect(() => { if (prefsReady) localStorage.setItem('recentApps', JSON.stringify(recentApps)); }, [recentApps, prefsReady]);
+  useEffect(() => { if (prefsReady) writePreference('wallpaper', wallpaper); }, [wallpaper, prefsReady]);
+  useEffect(() => { if (prefsReady) writePreference('dark', String(dark)); }, [dark, prefsReady]);
+  useEffect(() => { if (prefsReady) writePreference('recentApps', JSON.stringify(recentApps)); }, [recentApps, prefsReady]);
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; }, [dark]);
 
   // Record non-pinned apps in recency order whenever one opens or rises to the top
@@ -270,11 +299,9 @@ export default function Desktop() {
     if (restored) return;
     const raf = window.requestAnimationFrame(() => {
       const vw = window.innerWidth, vh = window.innerHeight;
-      const zone = vw >= 1000 ? vw - 200 : vw;   // stay clear of the widgets column
+      const { width: ww, x: cx } = aboutPlacement(vw);
       const under = isWidgetRow(vw, vh) ? WIDGET_ROW.bottom + 20 : 0;
-      const ww = Math.min(ABOUT_W, vw - 80);
-      const wh = Math.min(700, vh - 150 - under);
-      const cx = Math.max(40, Math.round((zone - ww) / 2));
+      const wh = Math.min(ABOUT_H, vh - 150 - under);
       // The canvas starts 28px down, under the menu bar
       const cy = under || Math.max(8, Math.round((vh - 28 - 100 - wh) / 2));
       dispatch({ type: 'OPEN_AT', id: 'about', x: cx, y: cy, w: ww, h: wh });
@@ -285,6 +312,7 @@ export default function Desktop() {
 
   // Shift chords only; ⌘W, ⌘M and ⌘Q belong to the browser
   useEffect(() => {
+    if (isMobile !== false) return;
     const handler = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || !e.shiftKey) return;
       // e.key is uppercase with Shift held
@@ -294,7 +322,7 @@ export default function Desktop() {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, []);
+  }, [isMobile]);
 
   const themeTimer = useRef(0);
   useEffect(() => () => clearTimeout(themeTimer.current), []);
@@ -322,7 +350,7 @@ export default function Desktop() {
 
   // Memoized so a theme change doesn't remount window content
   const CONTENT = useMemo(() => ({
-    about:      <AboutWindow      dark={dark} onOpen={openWin} />,
+    about:      <AboutWindow      dark={dark} onOpen={openWin} openPhoto={openPhoto} />,
     projects:   <ProjectsWindow   dark={dark} />,
     experience: <ExperienceWindow dark={dark} />,
     skills:     <SkillsWindow     dark={dark} />,
@@ -331,19 +359,19 @@ export default function Desktop() {
     weather:    <WeatherWindow />,
     sketch:     <SketchWindow     dark={dark} onOpen={openWin} onSetWallpaper={setCustomWallpaper} hasCustomWallpaper={!!customWallpaper} />,
     terminal:   <TerminalWindow   dark={dark} setDark={toggleDark} setWallpaper={selectWallpaper} onOpen={openWin} />,
-  }), [dark, openWin, customWallpaper, toggleDark, selectWallpaper]);
+  }), [dark, openWin, openPhoto, customWallpaper, toggleDark, selectWallpaper]);
 
   const desktop = (
     <div style={{ position: 'fixed', inset: 0, overflow: 'hidden' }}>
       {/* Desktop only; phones never load the wallpaper */}
       {isMobile === false && <Wallpaper dark={dark} variant={wallpaper} customBg={customWallpaper} />}
 
-      <MenuBar
+      {!isMobile && <MenuBar
         dark={dark} setDark={toggleDark} wins={wins} dispatch={dispatch}
         calPop={calPop} setCalPop={setCalPop}
         wallpaper={wallpaper} setWallpaper={selectWallpaper}
         hasCustomWallpaper={!!customWallpaper}
-      />
+      />}
 
       <div
         // Clicks inside windows bubble here too; only empty desktop clears focus
@@ -355,14 +383,15 @@ export default function Desktop() {
         }}
         style={{ position: 'fixed', top: 28, left: 0, right: 0, bottom: 80, zIndex: 1 }}
       >
-        {wallpaper === 'bubbles' && !customWallpaper && <BubbleField dark={dark} />}
+        {!isMobile && wallpaper === 'bubbles' && !customWallpaper && <BubbleField dark={dark} />}
 
-        {isWide && <DesktopPhotos dark={dark} />}
+        {!isMobile && isWide && <DesktopPhotos dark={dark} openPhoto={openPhoto} />}
 
         {wins.map(win => (
           <WinShell
             key={win.id}
             win={win}
+            suspended={isMobile === true}
             dark={dark}
             dispatch={dispatch}
             focused={focused === win.id}
@@ -387,18 +416,18 @@ export default function Desktop() {
         />}
       </div>
 
-      <Dock
+      {!isMobile && <Dock
         wins={wins}
         dark={dark}
         dispatch={dispatch}
         recentApps={recentApps}
         onRemoveRecent={removeRecent}
         onClearRecent={clearRecent}
-      />
+      />}
 
-      <WelcomeToast dark={dark} />
-
-      <ResumeDialog dark={dark} />
+      {isMobile === false && gallery.index !== null && <Lightbox gallery={gallery} index={gallery.index} />}
+      {!isMobile && <WelcomeToast dark={dark} />}
+      {!isMobile && <ResumeDialog dark={dark} />}
     </div>
   );
 
@@ -408,14 +437,12 @@ export default function Desktop() {
     <>
       {isMobile !== false && (
         <div className={pending ? 'ssr-mobile' : undefined}>
-          <MobileView dark={dark} setDark={(v: boolean) => toggleDark(v)} />
+          <MobileView dark={dark} gallery={gallery} setDark={(v: boolean) => toggleDark(v)} />
         </div>
       )}
-      {isMobile !== true && (
-        <div className={pending ? 'ssr-desktop' : undefined}>
-          {desktop}
-        </div>
-      )}
+      <div hidden={isMobile === true} className={pending ? 'ssr-desktop' : undefined}>
+        {desktop}
+      </div>
     </>
   );
 }

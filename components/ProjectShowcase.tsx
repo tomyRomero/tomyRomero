@@ -13,6 +13,10 @@ export const stackOf = (p: Project) => p.techStack.split(', ');
 export const PLATFORM = { web: 'Web app', mobile: 'Mobile app' } as const;
 const repoPath = (url: string) => url.replace(/^https:\/\/github\.com\//, '');
 
+const walkthroughLink: React.CSSProperties = {
+  display: 'inline-flex', alignItems: 'center', minHeight: 44, textDecoration: 'underline',
+};
+
 export function hasLiveDemo(title: string) {
   const d = projectDetails.find(x => x.title === title);
   return !!(d?.isLive && d.livelink);
@@ -276,12 +280,22 @@ export default function Showcase({ title, dark, stacked = false, level = 3, anim
         <div>
           <H style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.4px', lineHeight: 1.2, textWrap: 'balance' }}>{p.tagline}</H>
           <p className="text-pretty" style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.65, color: tk.label }}>{d.description}</p>
+          {d.walkthrough && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 16px', fontSize: 14, color: tk.accent }}>
+              <a href={d.walkthrough.video} target="_blank" rel="noopener noreferrer" style={walkthroughLink}>
+                {d.walkthrough.label} ({d.walkthrough.seconds}s, MP4)
+              </a>
+              <a href={d.walkthrough.transcript} target="_blank" rel="noopener noreferrer" style={walkthroughLink}>
+                Transcript
+              </a>
+            </div>
+          )}
           {d.features.length > 0 && (
             <>
               <H2 style={{ marginTop: 20, fontSize: 14, fontWeight: 600 }}>Key features</H2>
-              <ul style={{ marginTop: 10, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '10px 24px' }}>
+              <ul style={{ marginTop: 10, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(clamp(45%, 240px, 100%), 1fr))', gap: '10px 24px' }}>
                 {d.features.map(f => (
-                  <li key={f} style={{ display: 'flex', gap: 9, fontSize: 14, lineHeight: 1.45 }}>
+                  <li key={f} style={{ display: 'flex', gap: 9, fontSize: 14, lineHeight: 1.45, textWrap: 'balance' }}>
                     <span style={{ color: tk.accent, flexShrink: 0, marginTop: 1 }}><CheckIcon s={15} /></span>{f}
                   </li>
                 ))}
