@@ -420,6 +420,9 @@ html.win-grabbing, html.win-grabbing * { cursor: grabbing !important; }
     transition-duration: .001ms !important;
     scroll-behavior: auto !important;
   }
+  .mac-window {
+    animation: none !important;
+  }
   /* The toast's drain bar dismisses it on animationend, so it keeps its duration */
   .toast-drain {
     animation-duration: 7000ms !important;
