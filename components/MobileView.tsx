@@ -71,7 +71,10 @@ export default function MobileView({ dark, setDark, gallery }: { dark: boolean; 
   const scrollers = useRef<Record<string, HTMLDivElement | null>>({});
   const saved = useRef(appScroll);
 
-  const iconOf = (id: AppId) => home.current?.querySelector<HTMLElement>(`[data-app="${id}"]`) ?? null;
+  const iconOf = (id: AppId) => {
+    const target = id === 'weather' || id === 'photos' ? 'about' : id;
+    return home.current?.querySelector<HTMLButtonElement>(`button[data-app="${target}"]`) ?? null;
+  };
   const stop = () => {
     moving.current.forEach(a => a.cancel());
     moving.current = [];
@@ -262,10 +265,10 @@ export default function MobileView({ dark, setDark, gallery }: { dark: boolean; 
           >
             <GroupLabel dark={dark}>Widgets</GroupLabel>
             <div className={styles.widgets}>
-              <div data-app="weather">
+              <div>
                 <WeatherWidget dark={dark} onOpen={() => switchTo('weather')} fluid />
               </div>
-              <div data-app="photos">
+              <div>
                 <PhotosWidget dark={dark} onOpen={() => switchTo('photos')} fluid />
               </div>
             </div>

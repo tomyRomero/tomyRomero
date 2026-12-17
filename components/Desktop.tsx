@@ -11,6 +11,7 @@ import WelcomeToast  from '@/components/mac/WelcomeToast';
 import DesktopPhotos from '@/components/mac/DesktopPhotos';
 import ResumeDialog  from '@/components/mac/ResumeDialog';
 import AboutWindow, { Lightbox } from '@/components/mac/windows/AboutWindow';
+import { aboutPhotos } from '@/constants';
 import { usePhotoGallery } from '@/components/usePhotoGallery';
 import { aboutPlacement, ABOUT_H, ABOUT_W, WIDGET_ROW, isWidgetRow, type Win, type WinAction } from '@/components/mac/winTypes';
 
@@ -194,20 +195,20 @@ function winReducer(s: Win[], a: WinAction): Win[] {
 export default function Desktop() {
   const [dark, setDark]       = useState(false);
   const isMobile  = useSyncExternalStore<boolean | null>(subscribeResize, isMobileSnapshot, unknownSnapshot);
-  const gallery = usePhotoGallery(isMobile === true);
+  const gallery = usePhotoGallery(aboutPhotos.length, isMobile === true);
   const openPhoto = gallery.show;
   const isCompact = useSyncExternalStore(subscribeResize, isCompactSnapshot, serverSnapshot);
   const isWide    = useSyncExternalStore(subscribeResize, isWideSnapshot,    serverSnapshot);
   const isRow     = useSyncExternalStore(subscribeResize, isRowSnapshot,     serverSnapshot);
   const [wins, dispatch] = useReducer(winReducer, undefined, () => (lastWins ? settled(lastWins) : initWins()));
-  const [restored] = useState(lastWins !== null);
+  const initialized = useRef(false);
   useIsoLayoutEffect(() => {
     if (isMobile !== false) return;
     const refit = () => { if (!isMobileSnapshot()) dispatch({ type: 'REFIT' }); };
     refit();
     return subscribeResize(refit);
   }, [isMobile]);
-  useEffect(() => { lastWins = wins; }, [wins]);
+  useEffect(() => { if (initialized.current) lastWins = wins; }, [wins]);
   const [focused, setFocused] = useState<string | null>(null);
   const [calPop, setCalPop]   = useState(false);
   const [wallpaper, setWallpaper] = useState<WallpaperVariant>(WALLPAPERS[0].id);
@@ -281,23 +282,20 @@ export default function Desktop() {
 
   // Open a deep-linked app (/?app=sketch, /?app=terminal, ...) or About immediately on first load
   useEffect(() => {
-    const raw = new URLSearchParams(window.location.search).get('app')?.toLowerCase();
-    const mapped = raw === 'paint' ? 'sketch' : raw;
-    const target = mapped && WIN_DEFS.some(d => d.id === mapped) ? mapped : null;
-
-    if (target) {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('app');
-      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
-      const raf = window.requestAnimationFrame(() => {
-        dispatch({ type: 'OPEN', id: target });
-        setFocused(target);
-      });
-      return () => window.cancelAnimationFrame(raf);
-    }
-
-    if (restored) return;
+    if (isMobile !== false || initialized.current) return;
     const raf = window.requestAnimationFrame(() => {
+      if (isMobileSnapshot()) return;
+      initialized.current = true;
+      const url = new URL(window.location.href);
+      const raw = url.searchParams.get('app')?.toLowerCase();
+      const target = raw === 'paint' ? 'sketch' : raw;
+      if (target && WIN_DEFS.some(d => d.id === target)) {
+        url.searchParams.delete('app');
+        window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+        openWin(target);
+        return;
+      }
+      if (lastWins) return;
       const vw = window.innerWidth, vh = window.innerHeight;
       const { width: ww, x: cx } = aboutPlacement(vw);
       const under = isWidgetRow(vw, vh) ? WIDGET_ROW.bottom + 20 : 0;
@@ -308,7 +306,7 @@ export default function Desktop() {
       setFocused('about');
     });
     return () => window.cancelAnimationFrame(raf);
-  }, [restored]);
+  }, [isMobile, openWin]);
 
   // Shift chords only; ⌘W, ⌘M and ⌘Q belong to the browser
   useEffect(() => {

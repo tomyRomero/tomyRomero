@@ -129,13 +129,48 @@ test('Phone Dock resumes Projects but All projects restores every card from the 
   await links.nth(2).waitFor();
   assert.equal(await links.count(), 3);
   assert.equal(await mobile.getAttribute('aria-pressed'), 'false');
+  const compactTitle = projects.locator('div[aria-hidden=true]').filter({ hasText: /^Projects$/ });
+  const waitForTitle = async opacity => {
+    const title = await compactTitle.elementHandle();
+    await p.waitForFunction(([el, opacity]) => getComputedStyle(el).opacity === opacity, [title, opacity]);
+  };
   await scroller.evaluate(el => { el.scrollTop = 160; });
+  await waitForTitle('1');
   await goHome();
   await dockProjects.tap();
   await projects.waitFor();
   assert.equal(await scroller.evaluate(el => el.scrollTop), 160);
+  await waitForTitle('1');
   await goHome();
   await all.tap();
   await projects.waitFor();
   assert.equal(await scroller.evaluate(el => el.scrollTop), 0);
+  await waitForTitle('0');
 });
+
+for (const widget of ['Weather', 'Photos']) {
+  test(`Home and Back from ${widget} return focus to the About Me button`, async t => {
+    const p = await pageFor(t, { phone: true });
+    await p.goto('/');
+    await interactive(p);
+    const about = p.locator('nav button[data-app=about]');
+    const screen = p.locator(`#m-${widget.toLowerCase()}`);
+    for (const exit of ['Home', 'Back']) {
+      await about.tap();
+      await p.locator('#m-about').getByRole('button', { name: new RegExp(`^${widget}`) }).tap();
+      await screen.waitFor();
+      assert.equal(new URL(p.url()).hash, `#${widget.toLowerCase()}`);
+      if (widget === 'Photos') {
+        // The widget opens its current picture. Home lives one level up.
+        const library = screen.getByRole('button', { name: 'Back to photos' });
+        await library.waitFor();
+        if (exit === 'Home') await library.tap();
+      }
+      if (exit === 'Home') await screen.locator('[data-home]').tap();
+      else await p.goBack({ waitUntil: 'commit' });
+      await screen.waitFor({ state: 'hidden' });
+      assert(await about.evaluate(button => document.activeElement === button));
+      assert.equal(new URL(p.url()).hash, '');
+    }
+  });
+}

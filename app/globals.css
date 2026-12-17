@@ -33,7 +33,7 @@ html[data-theme="dark"] { background: #0a0c11; }
   opacity: 1;
 }
 
-html[data-theme="dark"] ::placeholder { color: #b8bbc5; }
+.terminal-command::placeholder, html[data-theme="dark"] ::placeholder { color: #b8bbc5; }
 input:focus-visible, textarea:focus-visible {
   outline: 2px solid #0a84ff !important;
   outline-offset: -2px;

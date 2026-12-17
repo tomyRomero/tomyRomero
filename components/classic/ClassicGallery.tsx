@@ -10,7 +10,7 @@ const PHOTO_BACK = images[0];
 const PHOTO_FRONT = images[3];
 
 export default function ClassicGallery() {
-  const { index: idx, show, select, dismiss, dialog, closeButton, onKeyDown } = usePhotoGallery();
+  const { index: idx, show, select, dismiss, dialog, closeButton } = usePhotoGallery(images.length);
   const stripRef = useRef<HTMLDivElement>(null);
   const current = idx === null ? null : images[idx];
 
@@ -46,7 +46,7 @@ export default function ClassicGallery() {
         <div
           className={`${s.vars} ${s.modalBackdrop}`}
           ref={dialog}
-          onKeyDown={onKeyDown}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-label="Photo gallery"
@@ -86,7 +86,7 @@ export default function ClassicGallery() {
               <button
                 type="button"
                 className={s.galNavBtn}
-                onClick={() => select(idx - 1)}
+                onClick={e => select(idx - 1, e.currentTarget)}
                 aria-label="Previous photo"
               >
                 ← Prev
@@ -95,7 +95,7 @@ export default function ClassicGallery() {
               <button
                 type="button"
                 className={s.galNavBtn}
-                onClick={() => select(idx + 1)}
+                onClick={e => select(idx + 1, e.currentTarget)}
                 aria-label="Next photo"
               >
                 Next →
@@ -111,7 +111,7 @@ export default function ClassicGallery() {
                   role="option"
                   aria-selected={i === idx}
                   aria-label={item.title}
-                  onClick={() => select(i)}
+                  onClick={e => select(i, e.currentTarget)}
                   className={`${s.galThumb} ${i === idx ? s.galThumbOn : ''}`}
                 >
                   <Image src={item.img} alt="" fill sizes="54px" style={{ objectFit: 'cover' }} />

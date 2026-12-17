@@ -132,29 +132,43 @@ async function openExtraApps(dock) {
   }
 }
 
-async function assertDockFits(items) {
-  assert(await items.evaluateAll(buttons => {
+function dockFits(buttons, watchShake) {
+  function fits() {
     const bounds = buttons.map(b => b.getBoundingClientRect());
     return bounds.every((r, j) => r.left >= 0 && r.right <= innerWidth && r.width >= 44 && r.height >= 44 &&
       r.top >= 0 && r.bottom <= innerHeight && (!j || r.left >= bounds[j - 1].right) &&
       buttons[j].contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)));
-  }));
-}
+  }
+  if (!watchShake) return fits();
 
-async function checkTrashShake(p, items) {
-  // Freeze the first turn, when the shaking bin leans toward Applications.
-  await p.waitForFunction(() => {
-    const trash = document.querySelector('#dock-trash');
-    const shake = trash.getAnimations({ subtree: true }).find(a => a.animationName === 'trashShake');
-    if (!shake) return false;
+  // Measure in the same turn React applies the animation, before its cleanup timer can run.
+  const img = document.querySelector('#dock-trash img');
+  window.trashMeasurement = null;
+  const observer = new MutationObserver(() => {
+    const shake = img.getAnimations().find(a => a.animationName === 'trashShake');
+    if (!shake) return;
+    observer.disconnect();
     shake.pause();
     shake.currentTime = shake.effect.getTiming().duration * .2;
-    return true;
+    window.trashMeasurement = {
+      fits: fits(),
+      leansLeft: new DOMMatrix(getComputedStyle(img).transform).b < 0,
+      inside: img.getBoundingClientRect().right <= innerWidth,
+    };
+    shake.play();
   });
-  await assertDockFits(items);
-  assert(await p.locator('#dock-trash img').evaluate(img =>
-    new DOMMatrix(getComputedStyle(img).transform).b < 0 && img.getBoundingClientRect().right <= innerWidth
-  ));
+  observer.observe(img, { attributes: true, attributeFilter: ['style'] });
+}
+
+async function assertDockFits(items) {
+  assert(await items.evaluateAll(dockFits));
+}
+
+async function checkTrashShake(p, items, trigger) {
+  await items.evaluateAll(dockFits, true);
+  await trigger();
+  const measurement = await p.waitForFunction(() => window.trashMeasurement);
+  assert.deepEqual(await measurement.jsonValue(), { fits: true, leansLeft: true, inside: true });
   await p.waitForFunction(() => getComputedStyle(document.querySelector('#dock-trash img')).animationName === 'none');
 }
 
@@ -194,8 +208,7 @@ for (const count of [8, 12]) {
     const left = await dock.locator('#dock-apps').boundingBox();
     const right = await dock.locator('#dock-trash').boundingBox();
     assert(Math.abs(left.width - right.width) < 1);
-    await p.mouse.click(trash.x, trash.y);
-    await checkTrashShake(p, items);
+    await checkTrashShake(p, items, () => p.mouse.click(trash.x, trash.y));
 
     await dock.locator('#dock-about').click();
     await about.locator('[data-drag]').first().hover();
@@ -206,8 +219,7 @@ for (const count of [8, 12]) {
     await assertDockFits(items);
     const trashBounds = await dock.locator('#dock-trash').boundingBox();
     assert(trashBounds.width > trash.width && trashBounds.x + trashBounds.width <= p.viewportSize().width);
-    await p.mouse.up();
-    await checkTrashShake(p, items);
+    await checkTrashShake(p, items, () => p.mouse.up());
     await about.waitFor({ state: 'hidden' });
     await assertDockFits(items);
   });

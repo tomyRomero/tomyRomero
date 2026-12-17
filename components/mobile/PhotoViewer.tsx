@@ -10,7 +10,7 @@ export default function PhotoViewer({ gallery }: { gallery: PhotoGallery }) {
   return (
     <div
       ref={gallery.dialog}
-      onKeyDown={gallery.onKeyDown}
+      tabIndex={-1}
       onClick={e => { if (e.target === e.currentTarget) gallery.dismiss(); }}
       role="dialog"
       aria-modal="true"

@@ -1,6 +1,25 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { pageFor, interactive } = require('./browser.cjs');
+const { pageFor, interactive, tab } = require('./browser.cjs');
+
+test('Classic follows the visible cards in keyboard order across resizes', async t => {
+  const p = await pageFor(t);
+  await p.goto('/classic');
+  await interactive(p);
+  const cards = p.locator('#about');
+  const role = cards.locator('a[href="#experience"]');
+  const photos = cards.getByRole('button', { name: /^Open photo gallery/ });
+  const weather = cards.getByRole('button', { name: /Switch weather/ });
+  for (const width of [1280, 390, 900]) {
+    await p.setViewportSize({ width, height: 900 });
+    await cards.getByRole('link', { name: 'LinkedIn' }).focus();
+    const order = width === 390 ? [role, photos, weather] : [photos, weather, role];
+    for (const card of order) {
+      await p.keyboard.press(tab);
+      assert(await card.evaluate(el => document.activeElement === el), `Tab order at ${width}px`);
+    }
+  }
+});
 
 for (const storage of ['deny', 'full']) {
   test(`Pages remain interactive when storage is ${storage === 'deny' ? 'blocked' : 'full'}`, async t => {

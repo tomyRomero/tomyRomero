@@ -1,6 +1,37 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { pageFor, tab } = require('./browser.cjs');
+const { pageFor, tab, interactive } = require('./browser.cjs');
+
+test('About Me uses the desktop placement on first widening and stays closed on a round trip', async t => {
+  const p = await pageFor(t, { viewport: { width: 500, height: 800 } });
+  await p.goto('/');
+  await interactive(p);
+  const wide = { width: 1440, height: 900 };
+  await p.setViewportSize(wide);
+  const about = p.locator('.mac-window[aria-label="About Me"]');
+  await about.waitFor();
+  const { x, width, height } = await about.boundingBox();
+  assert.deepEqual({ x, width, height }, { x: 320, width: 680, height: 604 });
+  await about.locator('[aria-label^="Close"]').first().click();
+  await about.waitFor({ state: 'hidden' });
+  await crossPhoneBreakpoint(p);
+  assert.equal(await about.count(), 0);
+});
+
+test('A Sketch link waits for desktop activation without clearing phone history', async t => {
+  const p = await pageFor(t, { viewport: { width: 500, height: 800 } });
+  await p.goto('/?app=sketch');
+  await interactive(p);
+  await p.locator('nav button[data-app=about]').click();
+  await p.locator('#m-about').waitFor();
+  const sketch = p.locator('.mac-window[aria-label="Sketch"]');
+  assert.equal(await sketch.count(), 0);
+  assert.equal(new URL(p.url()).search, '?app=sketch');
+  await p.setViewportSize({ width: 1440, height: 900 });
+  await sketch.locator('canvas').last().waitFor();
+  assert.equal(new URL(p.url()).search, '');
+  assert.equal(await p.evaluate(() => history.state.mApp), 'about');
+});
 
 async function crossPhoneBreakpoint(p) {
   await p.setViewportSize({ width: 740, height: 760 });

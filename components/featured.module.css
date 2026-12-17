@@ -1,30 +1,33 @@
-.mobileGallery {
-  --ink: #161820;
+.mobileGallery, .mobileRole {
   --muted: #535766;
   --tint: #0457b6;
-  --paper: #fff;
-  background: var(--paper);
-  color: var(--ink);
-  container-type: inline-size;
+  color: #161820;
 }
 
-:global(html[data-theme="dark"]) .mobileGallery {
-  --ink: #f7f7fa;
+:global(html[data-theme="dark"]) .mobileGallery,
+:global(html[data-theme="dark"]) .mobileRole {
   --muted: #c4c6d1;
   --tint: #82bcff;
-  --paper: #17181d;
+  color: #f7f7fa;
 }
 
-.heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-.heading button, .more { color: var(--tint); font-size: 14px; font-weight: 600; }
+.mobileGallery {
+  grid-column: 1 / -1; min-height: 240px; padding: 13px; background: #fff;
+  border-radius: 22px; box-shadow: 0 7px 22px #0001; line-height: 1.25;
+  container-type: inline-size;
+}
+:global(html[data-theme="dark"]) .mobileGallery { background: #202126; }
+.heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding: 2px 4px 0; }
+.heading h2 { font-size: 17px; letter-spacing: -.3px; }
+.heading button, .more { color: var(--tint); font-weight: 600; }
+.heading button { font-size: 13px; min-height: 44px; margin-block: -11px; }
 .heading button:hover { text-decoration: underline; }
 
-.heading button { min-height: 44px; margin-block: -8px; }
-.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; align-items: start; }
 .cards > * { min-width: 0; text-align: left; color: inherit; line-height: 1.25; border-radius: 16px; }
 .photo {
   display: flex; justify-content: center; align-items: flex-start;
-  overflow: hidden; border-radius: 16px; height: 258px; padding-top: 23px;
+  overflow: hidden; border-radius: 11px; height: 154px; padding-top: 13px;
 }
 .store { background: linear-gradient(150deg, #d7c4ec, #fda7a6); }
 .art { background: linear-gradient(145deg, #efdaca, #fad3a1); }
@@ -33,39 +36,22 @@
 :global(html[data-theme="dark"]) .art { background: linear-gradient(145deg, #a38579, #d38c61); }
 :global(html[data-theme="dark"]) .sparks { background: linear-gradient(145deg, #48a4a3, #395694); }
 .photo img {
-  width: 78%; height: auto; border-radius: 12% / 6%;
-  box-shadow: 0 0 0 4px #151619, 0 0 0 5px #65646b, 0 7px 16px #19142848;
+  width: 82%; height: auto; border-radius: 12% / 6%;
+  box-shadow: 0 0 0 2px #151619, 0 0 0 2.5px #65646b, 0 5px 8px #19142848;
 }
 /* ArtifyMe's screenshot already includes a phone frame. */
-.art img { width: 84%; margin-top: -5.5px; box-shadow: none; filter: drop-shadow(0 7px 10px #19142848); }
-.caption { display: block; padding: 15px 2px 0; font-size: 17px; overflow-wrap: anywhere; }
-.caption strong { letter-spacing: -.3px; }
+.art img { width: 87%; margin-top: -2px; box-shadow: none; filter: drop-shadow(0 7px 10px #19142848); }
+.caption { display: block; padding: 10px 0 0; text-align: center; font-size: 12px; line-height: 1.15; overflow-wrap: anywhere; }
+.caption strong { font-weight: 600; letter-spacing: -.2px; }
 
-.mobileGallery {
-  grid-column: 1 / -1; min-height: 240px; padding: 13px;
-  border-radius: 22px; box-shadow: 0 7px 22px #0001; line-height: 1.25;
+.mobileRole {
+  grid-column: 1 / -1; display: flex; text-align: left; gap: 12px; width: 100%; align-items: center;
+  padding: 16px 18px; background: #ffffffdb; border-radius: 21px; box-shadow: 0 8px 24px #0001; font-size: 15px;
 }
-:global(html[data-theme="dark"]) .mobileGallery { background: #202126; }
-.mobileGallery .heading { padding: 2px 4px 0; }
-.mobileGallery .heading h2 { font-size: 17px; letter-spacing: -.3px; }
-.mobileGallery .heading button { font-size: 13px; margin-block: -11px; }
-.mobileGallery .cards { gap: 9px; }
-.mobileGallery .photo { height: 154px; padding-top: 13px; border-radius: 11px; }
-.mobileGallery .photo img { width: 82%; box-shadow: 0 0 0 2px #151619, 0 0 0 2.5px #65646b, 0 5px 8px #19142848; }
-.mobileGallery .art img { width: 87%; margin-top: -2px; box-shadow: none; }
-.mobileGallery .caption { padding: 10px 0 0; text-align: center; font-size: 12px; line-height: 1.15; }
-.mobileGallery .caption strong { font-weight: 600; letter-spacing: -.2px; }
-
-.mobileRole { display: flex; text-align: left; gap: 12px; width: 100%; align-items: center; font-size: 14px; }
-.mobileRole small { display: block; font-size: 13px; color: var(--muted); }
-.initial { background: #ceefe9; color: #07534f; border-radius: 9px; width: 36px; height: 36px; display: grid; place-items: center; font-weight: 700; flex: none; }
-.more { min-height: 28px; display: flex; align-items: center; margin-left: auto; }
-
-.mobileRole { grid-column: 1 / -1; padding: 16px 18px; background: #ffffffdb; color: #161820; border-radius: 21px; box-shadow: 0 8px 24px #0001; font-size: 15px; }
-:global(html[data-theme="dark"]) .mobileRole { background: #2e3038eb; color: #f7f7fa; }
-.mobileRole small { font-size: 12px; margin-top: 5px; }
-.mobileRole .initial { width: 40px; height: 40px; border-radius: 11px; }
-.mobileRole .more { font-size: 18px; }
+:global(html[data-theme="dark"]) .mobileRole { background: #2e3038eb; }
+.mobileRole small { display: block; font-size: 12px; margin-top: 5px; color: var(--muted); }
+.initial { background: #ceefe9; color: #07534f; border-radius: 11px; width: 40px; height: 40px; display: grid; place-items: center; font-weight: 700; flex: none; }
+.more { min-height: 28px; display: flex; align-items: center; margin-left: auto; font-size: 18px; }
 
 @media (hover: hover) {
   .cards > *:hover, .mobileRole:hover { filter: brightness(.94); }

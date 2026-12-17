@@ -46,7 +46,7 @@ export function CurrentRole({ onClick }: { onClick: React.MouseEventHandler<HTML
     <button className={styles.mobileRole} onClick={onClick}>
       <span aria-hidden="true" className={styles.initial}>{role.logo}</span>
       <span><strong>{role.title}</strong><small>{role.company}</small></span>
-      <span className={styles.more}>›</span>
+      <span aria-hidden="true" className={styles.more}>›</span>
     </button>
   );
 }

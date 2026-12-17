@@ -10,8 +10,7 @@ import { CatIcon } from '@/components/SkillIcon';
 import { ClassicBar, ClassicFooter, Head, Monogram, Mat } from './parts';
 import { THEME, PLATFORM, anchorOf, pageOf } from './shared';
 import ClassicScroll from './ClassicScroll';
-import ClassicWeather from './ClassicWeather';
-import ClassicGallery from './ClassicGallery';
+import ClassicHighlights from './ClassicHighlights';
 import TenureBadge from './TenureBadge';
 import CopyEmail from './CopyEmail';
 import { Link } from '@/components/nav';
@@ -48,20 +47,19 @@ export default function ClassicPage() {
             </div>
           </div>
 
-          <a href="#experience" className={`${s.tile} ${s.card} ${s.role}`}>
-            <span className={s.roleTop}>
-              <Monogram text={now.logo} t={now.tint} />
-              <span style={{ display: 'flex', flexDirection: 'column' }}>
-                <span className={s.roleName}>{now.title}</span>
-                <span className={s.roleMeta}>{now.company}<span className={s.roleDate}>{now.date}</span></span>
+          <ClassicHighlights>
+            <a href="#experience" className={`${s.tile} ${s.card} ${s.role}`}>
+              <span className={s.roleTop}>
+                <Monogram text={now.logo} t={now.tint} />
+                <span style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span className={s.roleName}>{now.title}</span>
+                  <span className={s.roleMeta}>{now.company}<span className={s.roleDate}>{now.date}</span></span>
+                </span>
               </span>
-            </span>
-            <span className={s.rolePoint}>{now.description[0]}</span>
-            <span className={`${s.chips} ${s.roleTech}`}>{now.tech.map(t => <span key={t} className={s.mono}>{t}</span>)}</span>
-          </a>
-
-          <ClassicGallery />
-          <ClassicWeather />
+              <span className={s.rolePoint}>{now.description[0]}</span>
+              <span className={`${s.chips} ${s.roleTech}`}>{now.tech.map(t => <span key={t} className={s.mono}>{t}</span>)}</span>
+            </a>
+          </ClassicHighlights>
 
           {coreStack.map(c => {
             const count = skills[c.cat]?.length ?? 0;

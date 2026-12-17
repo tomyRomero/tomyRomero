@@ -19,7 +19,7 @@ export function Lightbox({ gallery, index: idx }: { gallery: PhotoGallery; index
   return createPortal(
     <div
       ref={gallery.dialog}
-      onKeyDown={gallery.onKeyDown}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={`Photo viewer: ${cur.title || cur.alt}`}
