@@ -12,11 +12,13 @@ test('Classic follows the visible cards in keyboard order across resizes', async
   const weather = cards.getByRole('button', { name: /Switch weather/ });
   for (const width of [1280, 390, 900]) {
     await p.setViewportSize({ width, height: 900 });
-    await cards.getByRole('link', { name: 'LinkedIn' }).focus();
     const order = width === 390 ? [role, photos, weather] : [photos, weather, role];
+    // The media query changes after resize. Wait for Classic to move the role link.
+    await role.or(photos).first().and(order[0]).waitFor();
+    await cards.getByRole('link', { name: 'LinkedIn' }).focus();
     for (const card of order) {
       await p.keyboard.press(tab);
-      assert(await card.evaluate(el => document.activeElement === el), `Tab order at ${width}px`);
+      assert(await card.evaluate(el => document.activeElement === el), `Expected Tab to focus ${card} at ${width}px`);
     }
   }
 });
@@ -71,9 +73,10 @@ test('The Portfolio button returns to the project list on phones', async t => {
 });
 
 test('Classic shares the canonical project metadata', async t => {
-  const p = await pageFor(t);
   for (const title of ['ArtifyMe', 'Sparks', 'StoreOperations']) {
     const tags = async prefix => {
+      // Reusing a page interrupts link prefetches, which WebKit can report as access errors.
+      const p = await pageFor(t);
       await p.goto(`${prefix}/project/${title}`);
       return p.evaluate(() => ['og:title', 'og:image', 'og:url', 'twitter:title', 'twitter:image'].map(key =>
         document.querySelector(`meta[property="${key}"],meta[name="${key}"]`).content));
