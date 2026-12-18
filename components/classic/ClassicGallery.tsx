@@ -1,7 +1,8 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
+import { usePhotoGallery } from '@/components/usePhotoGallery';
 import { images } from '@/constants';
 import s from './classic.module.css';
 
@@ -9,46 +10,21 @@ const PHOTO_BACK = images[0];
 const PHOTO_FRONT = images[3];
 
 export default function ClassicGallery() {
-  const [open, setOpen] = useState(false);
-  const [idx, setIdx] = useState(3);
-  const [mounted, setMounted] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const { index: idx, show, select, dismiss, dialog, closeButton } = usePhotoGallery(images.length);
   const stripRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => { setMounted(true); }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    const trigger = triggerRef.current;
-    const raf = window.requestAnimationFrame(() => closeRef.current?.focus());
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.preventDefault(); setOpen(false); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); setIdx(i => (i + 1) % images.length); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); setIdx(i => (i - 1 + images.length) % images.length); }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.cancelAnimationFrame(raf);
-      window.removeEventListener('keydown', onKey);
-      trigger?.focus();
-    };
-  }, [open]);
+  const current = idx === null ? null : images[idx];
 
   useEffect(() => {
-    if (!open || !stripRef.current) return;
+    if (idx === null || !stripRef.current) return;
     const active = stripRef.current.querySelector<HTMLButtonElement>(`[data-gal-thumb="${idx}"]`);
-    active?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-  }, [idx, open]);
-
-  const current = images[idx];
+    active?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', inline: 'center', block: 'nearest' });
+  }, [idx]);
 
   return (
     <>
       <button
-        ref={triggerRef}
         type="button"
-        onClick={() => { setIdx(3); setOpen(true); }}
+        onClick={e => show(3, e.currentTarget)}
         className={`${s.tile} ${s.photoTile} ${s.photoTileBtn}`}
         aria-label={`Open photo gallery (${images.length} photos)`}
       >
@@ -66,13 +42,15 @@ export default function ClassicGallery() {
         </div>
       </button>
 
-      {open && mounted && createPortal(
+      {current && idx !== null && createPortal(
         <div
           className={`${s.vars} ${s.modalBackdrop}`}
+          ref={dialog}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-label="Photo gallery"
-          onClick={e => { if (e.target === e.currentTarget) setOpen(false); }}
+          onClick={e => { if (e.target === e.currentTarget) dismiss(); }}
         >
           <div className={s.galDialog}>
             <div className={s.galHead}>
@@ -80,10 +58,10 @@ export default function ClassicGallery() {
                 Photos <span>{idx + 1} / {images.length}</span>
               </span>
               <button
-                ref={closeRef}
+                ref={closeButton}
                 type="button"
                 className={s.modalClose}
-                onClick={() => setOpen(false)}
+                onClick={dismiss}
                 aria-label="Close photo gallery"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
@@ -108,7 +86,7 @@ export default function ClassicGallery() {
               <button
                 type="button"
                 className={s.galNavBtn}
-                onClick={() => setIdx(i => (i - 1 + images.length) % images.length)}
+                onClick={e => select(idx - 1, e.currentTarget)}
                 aria-label="Previous photo"
               >
                 ← Prev
@@ -117,7 +95,7 @@ export default function ClassicGallery() {
               <button
                 type="button"
                 className={s.galNavBtn}
-                onClick={() => setIdx(i => (i + 1) % images.length)}
+                onClick={e => select(idx + 1, e.currentTarget)}
                 aria-label="Next photo"
               >
                 Next →
@@ -133,7 +111,7 @@ export default function ClassicGallery() {
                   role="option"
                   aria-selected={i === idx}
                   aria-label={item.title}
-                  onClick={() => setIdx(i)}
+                  onClick={e => select(i, e.currentTarget)}
                   className={`${s.galThumb} ${i === idx ? s.galThumbOn : ''}`}
                 >
                   <Image src={item.img} alt="" fill sizes="54px" style={{ objectFit: 'cover' }} />

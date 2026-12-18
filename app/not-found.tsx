@@ -1,4 +1,5 @@
 'use client';
+import { prefersDark } from '@/components/preferences';
 import { useEffect, useState } from 'react';
 import { Link } from '@/components/nav';
 
@@ -6,16 +7,14 @@ export default function NotFound() {
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem('dark');
-    if (saved !== null) setDark(saved === 'true');
-    else setDark(window.matchMedia('(prefers-color-scheme: dark)').matches);
+    setDark(prefersDark());
   }, []);
 
   const bg      = dark ? '#0a0c11' : '#f4f5f7';
   const text    = dark ? '#eef0f4' : '#1a1c20';
   const textSub = dark ? 'rgba(238,240,244,.60)' : 'rgba(26,28,32,.60)';
   const accent  = dark ? '#78b3ff' : '#0062cc';
-  const accentSolid = dark ? '#0A84FF' : '#0071E3';
+  const accentSolid = '#075fc8';
   const cardBg  = dark ? 'rgba(255,255,255,.045)' : 'rgba(0,0,0,.025)';
   const border  = dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.07)';
 

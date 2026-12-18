@@ -29,8 +29,14 @@ html[data-theme="dark"] { background: #0a0c11; }
 
 /* Placeholder color for both themes */
 ::placeholder {
-  color: rgba(130, 134, 144, .8);
+  color: #585e6a;
   opacity: 1;
+}
+
+.terminal-command::placeholder, html[data-theme="dark"] ::placeholder { color: #b8bbc5; }
+input:focus-visible, textarea:focus-visible {
+  outline: 2px solid #0a84ff !important;
+  outline-offset: -2px;
 }
 
 img, svg, video {
@@ -136,11 +142,11 @@ html.win-grabbing, html.win-grabbing * { cursor: grabbing !important; }
   50%       { opacity: .35; }
 }
 @keyframes trashShake {
-  0%, 100% { transform: scale(1.3) rotate(0); }
-  20%      { transform: scale(1.4) rotate(-12deg); }
-  40%      { transform: scale(1.4) rotate(12deg); }
-  60%      { transform: scale(1.4) rotate(-8deg); }
-  80%      { transform: scale(1.35) rotate(8deg); }
+  0%, 100% { transform: rotate(0); }
+  20%      { transform: rotate(-12deg); }
+  40%      { transform: rotate(12deg); }
+  60%      { transform: rotate(-8deg); }
+  80%      { transform: rotate(8deg); }
 }
 @keyframes fadeIn {
   0%   { opacity: 0; }
@@ -414,6 +420,9 @@ html.win-grabbing, html.win-grabbing * { cursor: grabbing !important; }
     transition-duration: .001ms !important;
     scroll-behavior: auto !important;
   }
+  .mac-window {
+    animation: none !important;
+  }
   /* The toast's drain bar dismisses it on animationend, so it keeps its duration */
   .toast-drain {
     animation-duration: 7000ms !important;
@@ -434,4 +443,13 @@ html.win-grabbing, html.win-grabbing * { cursor: grabbing !important; }
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+@media (max-height: 685px) {
+  .m-grid {
+    --home-pad: 9px;
+    --home-gap: 10px;
+    --home-icon: 49px;
+    --profile-height: 124px;
+  }
 }

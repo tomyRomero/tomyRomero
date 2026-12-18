@@ -1,0 +1,68 @@
+.group {
+  margin: 0 16px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--mobile-group);
+}
+.summary {
+  padding: 0 20px;
+  font-size: 15px;
+}
+.row, .resume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 14px;
+}
+.resume {
+  width: 100%;
+  height: 50px;
+  padding-right: 14px;
+  font-size: 15px;
+}
+.stack {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.widgets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 14px;
+  margin: 0 auto;
+  max-width: 424px;
+  padding: 0 16px;
+}
+.widgets > div {
+  aspect-ratio: 1;
+  min-height: 170px;
+}
+.photoTitle {
+  position: absolute;
+  top: 24px;
+  left: 20px;
+  right: 70px;
+  color: rgba(255,255,255,.85);
+  font-size: 14px;
+  font-weight: 500;
+}
+.photoButton {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.14);
+  border: 1px solid rgba(255,255,255,.22);
+  color: #fff;
+  font-size: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.closePhoto {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  font-size: 18px;
+}

@@ -1,4 +1,5 @@
 'use client';
+import { prefersDark, writePreference } from '@/components/preferences';
 import { useEffect, useState } from 'react';
 import { MoonIcon, SunIcon } from '@/components/mac/Icons';
 import s from './classic.module.css';
@@ -8,6 +9,7 @@ export default function ThemeToggle() {
 
   useEffect(() => {
     const sync = () => setDark(document.documentElement.dataset.theme === 'dark');
+    document.documentElement.dataset.theme = prefersDark() ? 'dark' : 'light';
     sync();
     const obs = new MutationObserver(sync);
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -18,7 +20,7 @@ export default function ThemeToggle() {
     const next = !dark;
     setDark(next);
     document.documentElement.dataset.theme = next ? 'dark' : 'light';
-    try { localStorage.setItem('dark', String(next)); } catch {}
+    writePreference('dark', String(next));
   };
 
   return (

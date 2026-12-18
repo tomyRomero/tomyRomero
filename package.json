@@ -12,6 +12,7 @@
     "prebuild": "npm run images",
     "build": "next build",
     "start": "next start",
+    "test": "npm run build && node --test scripts/portfolio.test.cjs",
     "lint": "next lint"
   },
   "dependencies": {
@@ -27,6 +28,7 @@
     "@types/react-dom": "^18",
     "eslint": "^8.57.1",
     "eslint-config-next": "^14.2.35",
+    "playwright-core": "1.65.2",
     "typescript": "^5"
   }
 }

@@ -28,23 +28,10 @@ function tour(): Photo[] {
   return out;
 }
 
-// The tour, starting on `first` (still never one project twice in a row)
-function tourFrom(first?: string): Photo[] {
-  const t = tour();
-  const i = first ? t.findIndex(p => p.src === first) : -1;
-  if (i <= 0) return t;
-  t.unshift(...t.splice(i, 1));
-  const j = t.findIndex((p, k) => k > 1 && p.album !== t[0].album);
-  if (t[1].album === t[0].album && j > 0) [t[1], t[j]] = [t[j], t[1]];
-  return t;
-}
-
-// fluid: fills its cell (the phone's home screen) instead of the desktop size.
-// first: the photo to open on (the phone's page already shows it)
-export default function PhotosWidget({ dark, onOpen, fluid = false, first: firstSrc }: {
-  dark: boolean; onOpen: (id: string) => void; fluid?: boolean; first?: string;
+export default function PhotosWidget({ dark, onOpen, fluid = false }: {
+  dark: boolean; onOpen: (id: string) => void; fluid?: boolean;
 }) {
-  const [order] = useState(() => tourFrom(firstSrc));
+  const [order] = useState(tour);
   const [idx, setIdx] = useState(0);
   const [held, setHeld] = useState(false);
   const wheelAt = useRef(0);
@@ -104,7 +91,7 @@ export default function PhotosWidget({ dark, onOpen, fluid = false, first: first
       </div>
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,.55) 0%, rgba(0,0,0,.14) 34%, transparent 52%)' }} />
       <div key={cur.src} style={{
-        position: 'absolute', left: 13, right: 13, bottom: 11, color: '#fff',
+        position: 'absolute', left: 0, right: 0, bottom: 0, padding: '8px 13px 11px', background: 'rgba(10,13,22,.83)', color: '#fff',
         textShadow: '0 1px 3px rgba(0,0,0,.35)', animation: 'fadeIn .6s ease',
       }}>
         <div style={{ fontSize: 13.5, fontWeight: 700, letterSpacing: '-.1px' }}>{cur.album}</div>

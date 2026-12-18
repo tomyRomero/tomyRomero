@@ -1,0 +1,12 @@
+StoreOperations | A demo order from checkout to the orders console
+
+This silent walkthrough uses screenshots from Stripe test mode. No money changes hands.
+
+0:00  Checkout
+The shopper has an oil paint set, two brushes and a canvas in the bag. The subtotal is $67.97. With $10.00 shipping and $6.97 Illinois tax, the highlighted total is $84.94.
+
+0:05  Confirmation
+Stripe confirms the test payment. The shopper sees order #2U6JDWTK marked as placed, with shipping and delivery still ahead.
+
+0:10  Orders console
+The highlighted row shows order #2U6JDWTK, four items, a total of $84.94 and the status "Preparing to ship".

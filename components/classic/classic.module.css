@@ -7,7 +7,7 @@
   --line: rgba(0, 0, 0, .08);
   --fill: rgba(0, 0, 0, .05);
   --accent: #0062cc;
-  --accentFill: #0071e3;
+  --accentFill: #075fc8;
   --nav: rgba(247, 245, 240, .8);
   --glass: rgba(255, 255, 255, .66);
   --frame: #ffffff;
@@ -43,7 +43,7 @@
   --line: rgba(255, 255, 255, .09);
   --fill: rgba(255, 255, 255, .08);
   --accent: #78b3ff;
-  --accentFill: #0a84ff;
+  --accentFill: #075fc8;
   --nav: rgba(20, 20, 22, .78);
   --glass: rgba(44, 44, 50, .55);
   --frame: #2a2a2e;
@@ -64,7 +64,7 @@
     --line: rgba(255, 255, 255, .09);
     --fill: rgba(255, 255, 255, .08);
     --accent: #78b3ff;
-    --accentFill: #0a84ff;
+    --accentFill: #075fc8;
     --nav: rgba(20, 20, 22, .78);
     --glass: rgba(44, 44, 50, .55);
     --frame: #2a2a2e;
@@ -90,7 +90,7 @@
   display: flex; align-items: center; gap: 20px;
 }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--label); font-size: 15px; font-weight: 700; letter-spacing: -.2px; white-space: nowrap; }
-.brandPhoto { position: relative; width: 30px; height: 30px; border-radius: 50%; overflow: hidden; flex-shrink: 0; }
+.brandPhoto { display: block; position: relative; width: 30px; height: 30px; border-radius: 50%; overflow: hidden; flex-shrink: 0; }
 .links { display: flex; gap: 26px; margin-left: auto; font-size: 14.5px; font-weight: 500; }
 .links a { color: var(--label2); transition: color .15s; }
 .links a:hover, .links a[aria-current] { color: var(--label); }
@@ -187,7 +187,7 @@
 .introLinks { margin-top: auto; padding-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
 .roleTech { margin-top: auto; }
 
-.photoTile { grid-column: 3; background: var(--splash), var(--card); box-shadow: var(--shadow); display: flex; align-items: center; justify-content: center; }
+.photoTile { grid-row: 1; grid-column: 3; background: var(--splash), var(--card); box-shadow: var(--shadow); display: flex; align-items: center; justify-content: center; }
 .photoTileBtn { width: 100%; height: 100%; text-align: left; transition: transform .2s cubic-bezier(.2, .8, .3, 1); }
 .photoTileBtn:hover { transform: translateY(-3px); }
 .polaroidStack { position: relative; width: 100%; height: 100%; min-height: 170px; display: flex; align-items: center; justify-content: center; }
@@ -208,7 +208,7 @@
 .polaroidImg { position: relative; display: block; width: 112px; height: 112px; overflow: hidden; border-radius: 2px; }
 
 .weather {
-  grid-column: 4; padding: 18px 20px; color: #fff; display: flex; flex-direction: column;
+  grid-row: 1; grid-column: 4; padding: 18px 20px; color: #fff; display: flex; flex-direction: column;
   text-align: left; width: 100%; box-shadow: 0 10px 30px rgba(20, 90, 180, .2);
   transition: transform .2s cubic-bezier(.2, .8, .3, 1);
 }
@@ -217,10 +217,12 @@
 .weatherTemp { font-size: 56px; font-weight: 300; line-height: 1.05; letter-spacing: -1.5px; font-variant-numeric: tabular-nums; }
 .weatherFoot { margin-top: auto; display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; font-weight: 600; }
 
-.role { grid-column: 3 / span 2; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px; color: inherit; }
+.role { grid-row: 2; grid-column: 3 / span 2; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px; color: inherit; }
 .roleTop { display: flex; align-items: center; gap: 12px; }
 .roleName { font-size: 20px; font-weight: 700; letter-spacing: -.3px; }
 .roleMeta { font-size: 14.5px; color: var(--label2); }
+.roleDate { white-space: nowrap; }
+.roleDate::before { content: " · "; }
 .rolePoint { font-size: 15px; line-height: 1.5; color: var(--label2); }
 
 .stat { padding: 20px 22px; color: var(--label); display: flex; flex-direction: column; }
@@ -232,10 +234,10 @@
 .resumeActions { display: flex; gap: 8px; flex-wrap: wrap; }
 .resumeBtn {
   height: 32px; padding: 0 12px; border-radius: 16px; display: inline-flex; align-items: center;
-  font-size: 13px; font-weight: 600; color: #fff; background: rgba(255, 255, 255, .20);
+  font-size: 13px; font-weight: 600; color: #fff; background: rgba(0, 0, 0, .22);
   transition: background .15s;
 }
-.resumeBtn:hover { background: rgba(255, 255, 255, .30); }
+.resumeBtn:hover { background: rgba(0, 0, 0, .14); }
 .resumePrimary { background: #fff; color: #c22913; }
 .resumePrimary:hover { background: rgba(255, 255, 255, .90); }
 .tile:is(a) { transition: transform .2s cubic-bezier(.2, .8, .3, 1); }
@@ -268,6 +270,7 @@
   font-size: 14.5px; font-weight: 600; background: var(--card); color: var(--label); box-shadow: inset 0 0 0 1px var(--line);
   transition: background .15s, filter .15s, transform .15s;
 }
+.button.phoneOnly { display: none; }
 .button:hover { background: var(--fill); }
 .button.primary { background: var(--accentFill); color: #fff; box-shadow: none; }
 .button.primary:hover { background: var(--accentFill); filter: brightness(1.08); }
@@ -307,7 +310,7 @@
 /* Contact */
 .contact {
   padding: 48px 52px; border-radius: 32px; color: #fff;
-  background: linear-gradient(150deg, #FB7A87 0%, #E8404F 55%, #C82737 100%);
+  background: linear-gradient(150deg, #bb253a 0%, #ab1c32 55%, #901530 100%);
   box-shadow: 0 18px 50px rgba(200, 39, 55, .22);
   display: flex; flex-direction: column; gap: 22px; scroll-margin-top: 80px;
 }
@@ -320,7 +323,7 @@
 }
 .ghost {
   height: 46px; padding: 0 20px; border-radius: 23px; display: inline-flex; align-items: center; gap: 8px;
-  background: rgba(255, 255, 255, .18); color: #fff; font-size: 15.5px; font-weight: 600; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35);
+  background: rgba(0, 0, 0, .12); color: #fff; font-size: 15.5px; font-weight: 600; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35);
 }
 .contactFacts { display: flex; flex-wrap: wrap; gap: 18px; font-size: 15px; font-weight: 500; opacity: .95; }
 .contactFacts span { display: inline-flex; align-items: center; gap: 6px; }
@@ -402,8 +405,8 @@
 /* Portrait tablets: the intro takes the top row so the bio has room */
 @media (min-width: 761px) and (max-width: 1023px) {
   .intro { grid-column: 1 / -1; grid-row: auto; }
-  .photoTile { grid-column: 1; }
-  .weather { grid-column: 2; }
+  .photoTile { grid-column: 1; grid-row: 2; }
+  .weather { grid-column: 2; grid-row: 2; }
   .polaroidImg { width: 92px; height: 92px; }
   .polaroidBack { transform: translate(17px, -8px) rotate(7deg); }
   .polaroidFront { transform: translate(-17px, 8px) rotate(-6deg); }
@@ -420,20 +423,31 @@
   .page { --gutter: 16px; --mat-h: 220px; }
   .barInner { padding: 0 16px 0 20px; }
   .deskOnly { display: none; }
-  .phoneOnly { display: inline-flex; }
+  .phoneOnly, .button.phoneOnly { display: inline-flex; }
+  .round { width: 44px; height: 44px; }
+  .button, .copy, .resumeBtn, .ghost, .white, .galNavBtn { min-height: 44px; }
+  .modalClose { width: 44px; height: 44px; }
+  .galStrip { flex-shrink: 0; }
+  .introLinks { display: grid; grid-template-columns: 1fr 1fr; }
+  .introLinks .button { padding-inline: 6px; justify-content: center; }
+  .copy { overflow-wrap: anywhere; }
+  .copyMark { flex: none; }
   .wrap { padding-top: 12px; gap: 56px; }
 
   .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; gap: 12px; }
   .intro { grid-column: 1 / span 2; grid-row: auto; padding: 24px 22px; }
-  .name { font-size: 40px; }
-  .photoTile, .weather { grid-column: auto; min-height: 170px; }
+  .name { font-size: clamp(28px, 8.4vw, 40px); }
+  .photoTile, .weather { grid-row: auto; grid-column: auto; min-height: 170px; }
   .polaroid { padding: 5px 5px 14px; }
   .polaroidImg { width: 80px; height: 80px; }
   .polaroidBack { transform: translate(15px, -6px) rotate(7deg); }
   .polaroidFront { transform: translate(-15px, 6px) rotate(-6deg); }
   .weatherTemp { font-size: 44px; }
   .role { grid-column: 1 / span 2; }
+  .roleDate { display: block; margin-top: 3px; }
+  .roleDate::before { content: none; }
   .stat, .resume { min-height: 150px; }
+  .resume { padding: 16px 12px; }
   .stackName { font-size: 22px; }
 
   .projects { gap: 20px; }

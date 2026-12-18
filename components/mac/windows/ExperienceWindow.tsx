@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { consumeExperienceSection, type ExperienceSection as Section } from './windowBus';
 import { T } from '../tokens';
 import { experiences, education, certifications } from '@/constants';
 import { requestResume } from '../ResumeDialog';
@@ -10,8 +11,6 @@ import {
 } from '../Native';
 
 // Styled after Mail: sidebar, message list, reading pane
-
-type Section = 'work' | 'education' | 'certs';
 
 const SECTIONS: { id: Section; label: string; icon: React.ReactNode; count: number }[] = [
   { id: 'work',      label: 'Work',           icon: <Briefcase />, count: experiences.length },
@@ -49,6 +48,18 @@ export default function ExperienceWindow({ dark }: { dark: boolean }) {
   const [ref, wide] = useWidthClass<HTMLDivElement>([860]);
   const [section, setSection] = useState<Section>('work');
   const [picked, setPicked] = useState<Record<Section, number>>({ work: 0, education: 0, certs: 0 });
+  useEffect(() => {
+    const reveal = () => {
+      const target = consumeExperienceSection();
+      if (!target) return;
+      setSection(target);
+      setPicked(p => ({ ...p, [target]: 0 }));
+    };
+    window.addEventListener('openExperienceSection', reveal);
+    reveal();
+    return () => window.removeEventListener('openExperienceSection', reveal);
+  }, []);
+
   const rows = rowsFor(section);
   const sel = picked[section];
   const pick = (i: number) => setPicked(p => ({ ...p, [section]: Math.max(0, Math.min(rows.length - 1, i)) }));

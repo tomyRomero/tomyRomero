@@ -1,0 +1,204 @@
+.slot {
+  position: relative;
+  flex: none;
+  width: var(--slot);
+  height: calc(var(--slot) + 9px);
+}
+.button {
+  display: block;
+  width: var(--slot);
+  height: var(--slot);
+  border-radius: var(--radius);
+  transform-origin: bottom center;
+}
+.button:active { filter: brightness(.84); }
+
+/* Lift the artwork inside the scaled button so its lower edge stays clickable. */
+.tile, .appTile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.16);
+}
+.tile {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  transform: translateY(var(--lift));
+  transition: inherit;
+  box-shadow: 0 4px 12px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.20);
+}
+.tile::before, .appTile::before, .tile::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.tile::before, .appTile::before {
+  top: 0;
+  left: -6%;
+  right: 6%;
+  height: 54%;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: linear-gradient(170deg,rgba(255,255,255,.30),rgba(255,255,255,.08) 50%,transparent);
+}
+.tile::after {
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 28%;
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: linear-gradient(0deg,rgba(0,0,0,.22),transparent);
+}
+
+.artwork {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: translateY(var(--lift));
+  transition: inherit;
+}
+.button[data-drop] .artwork { filter: drop-shadow(0 2px 8px #dc2626); }
+.dock:not([data-pointer]) .button:focus-visible .tile,
+.dock[data-pointer] .button:hover .tile {
+  box-shadow: 0 16px 44px var(--glow), 0 4px 14px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.28);
+}
+
+.dot {
+  display: block;
+  margin: 5px auto 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity .2s;
+}
+.dot[data-active] { opacity: 1; }
+
+.tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--slot) * 1.3 + 34px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  visibility: hidden;
+  pointer-events: none;
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: var(--bubble);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,.10);
+  color: #f2f3f6;
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: 0 4px 18px rgba(0,0,0,.44);
+}
+.tip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 5px);
+  border: 5px solid transparent;
+  border-top-color: var(--bubble);
+}
+.button[data-dock-trash] + .tip { right: 0; left: auto; transform: none; }
+.button[data-dock-trash] + .tip::after { left: auto; right: calc(var(--slot) / 2 - 5px); }
+.dock:not([data-pointer]) .button:focus-visible + .tip,
+.dock[data-pointer] .button:hover + .tip,
+.tip[data-drop] { visibility: visible; }
+.tip[data-drop] { --bubble: rgba(200,30,50,.96); }
+
+.appTile {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  box-shadow: 0 5px 14px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.26);
+}
+.appTile::before {
+  height: 52%;
+  border-radius: 0;
+  background: linear-gradient(170deg,rgba(255,255,255,.28),transparent);
+}
+.shortcut {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+.shortcut > span {
+  width: 32px;
+  height: 32px;
+  transition: transform .14s;
+}
+.shortcut:hover > span { transform: translateY(-2px) scale(1.06); }
+@media (prefers-reduced-motion: reduce) {
+  .button, .tile, .artwork, .shortcut > span { transform: none !important; }
+  .button[data-dock-trash] img { animation: none !important; }
+  .tip { bottom: calc(100% + 16px); }
+}
+
+.menu, .applications {
+  font-family: var(--font-sans), sans-serif;
+}
+.menu {
+  position: fixed;
+  padding: 5px;
+  border-radius: 12px;
+  backdrop-filter: blur(40px) saturate(2.1);
+  -webkit-backdrop-filter: blur(40px) saturate(2.1);
+  z-index: 10010;
+}
+.menuItem {
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+  background: transparent;
+  color: var(--menu-text);
+  transition: background .08s, color .08s;
+}
+.menuItem[data-danger] {
+  color: var(--menu-danger);
+  --menu-select: #e5484d;
+}
+.menuItem:disabled { color: var(--menu-muted); opacity: .45; }
+.menuItem:enabled:hover { color: #fff; background: var(--menu-select); }
+.applications {
+  position: absolute;
+  bottom: calc(100% + 18px);
+  right: -48px;
+  width: 384px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
+  padding: 14px 14px 12px;
+  border-radius: 20px;
+  backdrop-filter: blur(48px) saturate(2.1);
+  -webkit-backdrop-filter: blur(48px) saturate(2.1);
+  z-index: 10002;
+}
+.appGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.appButton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px 8px;
+  border-radius: 14px;
+  color: var(--app-text);
+  background: transparent;
+  transition: background .14s;
+}
+.appButton:hover { background: var(--app-hover); }

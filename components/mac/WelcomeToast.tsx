@@ -1,4 +1,5 @@
 'use client';
+import { readPreference, writePreference } from '@/components/preferences';
 import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { T } from './tokens';
@@ -19,7 +20,7 @@ export default function WelcomeToast({ dark }: { dark: boolean }) {
   useEffect(() => () => clearTimeout(dismissTimer.current), []);
 
   useEffect(() => {
-    if (!localStorage.getItem('welcomed')) {
+    if (!readPreference('welcomed')) {
       const t = setTimeout(() => { setVisible(true); setRunId(r => r + 1); }, 900);
       return () => clearTimeout(t);
     }
@@ -47,7 +48,7 @@ export default function WelcomeToast({ dark }: { dark: boolean }) {
     dismissTimer.current = window.setTimeout(() => {
       leavingRef.current = false;
       setVisible(false);
-      localStorage.setItem('welcomed', '1');
+      writePreference('welcomed', '1');
     }, 380);
   }
 
@@ -153,7 +154,7 @@ export default function WelcomeToast({ dark }: { dark: boolean }) {
             Prefer a simple page?{' '}
             <Link
               href="/classic"
-              onClick={() => localStorage.setItem('welcomed', '1')}
+              onClick={() => writePreference('welcomed', '1')}
               style={{ color: tk.accent, fontWeight: 600, textDecoration: 'none' }}
             >
               Classic view →

@@ -13,7 +13,6 @@ type NextState = { __NA?: boolean; __PRIVATE_NEXTJS_INTERNALS_TREE?: unknown } |
 let shown = '';                         // pathname on screen
 let arrive: (() => void) | null = null;
 let traversal = false;                  // the route change came from Back/Forward
-let moved = false;                      // there has been an in-app navigation
 let replaying = false;
 let known: NextState = null;
 
@@ -45,7 +44,7 @@ export const useNavigate = () => {
 };
 
 export const isTraversal = () => traversal;
-export const hasAppHistory = () => moved;
+export const cameFromPortfolio = () => history.state?.fromPortfolio === true;
 
 type LinkProps = Omit<ComponentProps<typeof NextLink>, 'href'> & { href: string };
 
@@ -71,7 +70,10 @@ export function NavEvents() {
   const path = usePathname();
 
   useEffect(() => {
-    if (shown && shown !== path) moved = true;
+    // Track the source per entry so Back can still return to a shared link.
+    if (!traversal && shown === '/' && path.startsWith('/project/')) {
+      history.replaceState({ ...history.state, fromPortfolio: true }, '');
+    }
     shown = path;
     traversal = false;
     known = history.state ?? known;

@@ -32,12 +32,21 @@ export type WinAction =
   | { type: 'OPEN_ALL' }
   | { type: 'CLOSE_ALL' }
   | { type: 'MIN_ALL' }
+  | { type: 'REFIT' }
   | { type: 'ARRANGE' }
   | { type: 'OPEN_AT'; id: string; x: number; y: number; w?: number; h?: number };
 
 // About opens first, centered left of the widgets; DesktopPhotos pins
 // prints in the space beside it
-export const ABOUT_W = 580;
+export const ABOUT_W = 680;
+export const ABOUT_H = 604;
+
+// Leave space for the widget grid while keeping the portrait centered on tablets.
+export function aboutPlacement(vw: number) {
+  const width = Math.min(ABOUT_W, vw - (vw >= 1000 ? 336 : 80));
+  const x = vw < 1000 ? (vw - width) / 2 : Math.min((vw - width - 120) / 2, vw - width - 286);
+  return { width, x: Math.round(x) };
+}
 
 // Portrait tablets have no room for the widget column, so the widgets run in
 // a row across the top and About opens under it

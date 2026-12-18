@@ -164,7 +164,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
         />
-        <main id="main-content">
+        <main id="main-content" tabIndex={-1}>
           {children}
         </main>
         <NavEvents />

@@ -554,6 +554,7 @@ export default function TerminalWindow({
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={onKeyDown}
+            className="terminal-command"
             aria-label="Terminal command input"
             autoComplete="off"
             autoCorrect="off"

@@ -1,12 +1,12 @@
 'use client';
 import { useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
-import { images } from '@/constants';
-import { Lightbox } from './windows/AboutWindow';
-import { ABOUT_W } from './winTypes';
+import { aboutPhotos } from '@/constants';
+import type { PhotoGallery } from '@/components/usePhotoGallery';
+import { aboutPlacement } from './winTypes';
 
 const PINNED = [
-  { idx: 4, tilt: -7 },
+  { idx: 11, tilt: -7 },
   { idx: 5, tilt: 5 },
   { idx: 6, tilt: -4 },
 ];
@@ -18,13 +18,12 @@ const subscribe = (cb: () => void) => {
 };
 const viewport = () => `${window.innerWidth}x${window.innerHeight}`;
 
-export default function DesktopPhotos({ dark }: { dark: boolean }) {
-  const [open, setOpen] = useState<number | null>(null);
+export default function DesktopPhotos({ dark, openPhoto }: { dark: boolean; openPhoto: PhotoGallery['show'] }) {
   const [hov, setHov]   = useState<number | null>(null);
   const [vw, vh] = useSyncExternalStore(subscribe, viewport, () => '0x0').split('x').map(Number);
 
   // Same math Desktop.tsx uses to center About
-  const aboutLeft = (vw - 200 - Math.min(ABOUT_W, vw - 80)) / 2;
+  const aboutLeft = aboutPlacement(vw).x;
   const canvasH   = vh - 108;
   const colB      = Math.max(24, Math.min(aboutLeft - W - 36, 140));
   const spots = [
@@ -35,10 +34,9 @@ export default function DesktopPhotos({ dark }: { dark: boolean }) {
 
   return (
     <>
-      {open !== null && <Lightbox startIdx={open} onClose={() => setOpen(null)} />}
       {spots.map((spot, i) => {
         const { idx, tilt } = PINNED[i];
-        const img = images[idx];
+        const img = aboutPhotos[idx];
         const isH = hov === i;
         return (
           <div
@@ -50,7 +48,7 @@ export default function DesktopPhotos({ dark }: { dark: boolean }) {
             }}
           >
             <button
-              onClick={e => { e.stopPropagation(); setOpen(idx); }}
+              onClick={e => { e.stopPropagation(); openPhoto(idx, e.currentTarget); }}
               onMouseEnter={() => setHov(i)}
               onMouseLeave={() => setHov(null)}
               aria-label={`Open photo: ${img.title}`}

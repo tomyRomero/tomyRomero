@@ -1,11 +1,23 @@
-// The clipboard API only exists on https and localhost, and some in-app
-// browsers refuse it, so fall back to execCommand from a hidden textarea.
-// The fallback has to run inside the click, before any await.
-export function copyText(text: string): Promise<boolean> {
-  if (navigator.clipboard && window.isSecureContext) {
-    return navigator.clipboard.writeText(text).then(() => true, () => legacyCopy(text));
+// Some embedded browsers deny both clipboard APIs. Leave visible text
+// selected, or expose a link that otherwise exists only behind a button.
+export async function copyText(text: string, source?: HTMLElement | null): Promise<boolean> {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {}
+  if (legacyCopy(text)) return true;
+  if (source?.isConnected) {
+    const range = document.createRange();
+    range.selectNodeContents(source);
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+  } else if (source === undefined) {
+    window.prompt('Copy this text', text);
   }
-  return Promise.resolve(legacyCopy(text));
+  return false;
 }
 
 function legacyCopy(text: string) {

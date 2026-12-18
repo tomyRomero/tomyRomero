@@ -1,66 +1,50 @@
 # Hi, I'm Tomy Romero
 
-Full-Stack Software Engineer specializing in .NET, React and SQL Server.  
+Full-Stack Software Engineer specializing in .NET, React and SQL Server.\
 Currently building home care software at MEDsys Software Solutions.
 
-I like building the unglamorous parts well: backend architecture, database design,  
+I like building the unglamorous parts well: backend architecture, database design,\
 and the glue that makes a feature actually ship.
-
----
-
-## Table of Contents
-
-1. [Experience](#experience)
-2. [Education](#education)
-3. [Portfolio](#portfolio)
-4. [Technologies & Tools](#technologies--tools)
-5. [Projects](#projects)
-6. [Connect with me](#connect-with-me)
-7. [Currently Learning](#currently-learning)
-8. [Fun Fact](#fun-fact)
 
 ---
 
 ## Experience
 
-### **Software Engineer I at MEDsys Software Solutions**  
-Remote | April 2025 - Present  
-- Develop and maintain full-stack features for a HIPAA-compliant platform serving multiple home care agencies, using C#, ASP.NET, JavaScript, and SQL Server  
-- Build and enhance reporting tools, data entry forms, and billing and invoicing workflows for operational teams  
-- Resolve production support tickets and bugs, working with QA to find root causes and propose solutions  
-- Work with business stakeholders to turn operational needs into features, in an Agile environment using Jira and Confluence  
+### **Software Engineer I at MEDsys Software Solutions**
+Remote | April 2025 - Present
+- Develop and maintain full-stack features for a HIPAA-compliant platform serving multiple home care agencies, using C#, ASP.NET, JavaScript, and SQL Server
+- Build and enhance reporting tools, data entry forms, and billing and invoicing workflows for operational teams
+- Resolve production support tickets and bugs, working with QA to find root causes and propose solutions
+- Work with business stakeholders to turn operational needs into features, in an Agile environment using Jira and Confluence
 
-### **Software Developer Intern at LocalChef**  
-Remote | January 2025 - April 2025  
-- Developed features for a startup product as part of a small, fast-paced engineering team  
-- Helped build user authentication and payment integration for the platform  
+### **Software Developer Intern at LocalChef**
+Remote | January 2025 - April 2025
+- Developed features for a startup product as part of a small, fast-paced engineering team
+- Helped build user authentication and payment integration for the platform
 
-### **Software Developer Trainee at Revature**  
-Remote | June 2024 - September 2024  
-- Completed a structured Agile software development training program covering the full development lifecycle  
-- Applied code quality practices including testing, continuous integration, and version control  
+### **Software Developer Trainee at Revature**
+Remote | June 2024 - September 2024
+- Completed a structured Agile software development training program covering the full development lifecycle
+- Applied code quality practices including testing, continuous integration, and version control
 
 ---
 
 ## Education
 
-### **University of the Virgin Islands**  
-Bachelor of Science in Computer Science  
+### **University of the Virgin Islands**
+Bachelor of Science in Computer Science
 
 ### Licenses & Certifications
 
-**AWS Cloud Quest: Cloud Practitioner**  
-Issued: April 2026 by Amazon Web Services (AWS)  
-https://www.credly.com/badges/a3e1cf34-d475-4f11-a3a9-fd19e0038af7/public_url  
+[**AWS Cloud Quest: Cloud Practitioner**](https://www.credly.com/badges/a3e1cf34-d475-4f11-a3a9-fd19e0038af7/public_url)\
+Issued: April 2026 by Amazon Web Services (AWS)
 
-**Microsoft SQL Server Specialization**  
-Issued: February 2026  
-Credential ID: 7SIMAY3OEGQN  
-https://www.coursera.org/account/accomplishments/specialization/7SIMAY3OEGQN  
+[**Microsoft SQL Server Specialization**](https://www.coursera.org/account/accomplishments/specialization/7SIMAY3OEGQN)\
+Issued: February 2026\
+Credential ID: 7SIMAY3OEGQN
 
-**AWS Academy Cloud Foundations**  
-Issued: September 2022 by Amazon Web Services (AWS) Academy  
-https://www.credly.com/badges/49f35d3b-7ea8-40ee-afde-77c8e7725827  
+[**AWS Academy Cloud Foundations**](https://www.credly.com/badges/49f35d3b-7ea8-40ee-afde-77c8e7725827)\
+Issued: September 2022 by Amazon Web Services (AWS) Academy
 
 ---
 
@@ -97,34 +81,23 @@ Check out my [**Live Portfolio Site**](https://tomyromero.vercel.app/) to explor
 ## Projects
 
 ### ArtifyMe
-Draw a sketch, say what it is, and watch it painted live by Stable Diffusion and ControlNet. An Expo and React Native app, an ASP.NET Core API with SQL Server, and a Python image service on a cloud GPU.  
-[ReadMe](https://github.com/tomyRomero/artifyme/blob/main/README.md)  
-![Stars](https://img.shields.io/github/stars/tomyRomero/artifyme?style=social)
+Draw a sketch, say what it is, and watch it painted live by Stable Diffusion and ControlNet. An Expo and React Native app, an ASP.NET Core API with SQL Server, and a Python image service on a cloud GPU.\
+[ReadMe](https://github.com/tomyRomero/artifyme/blob/main/README.md)
 
 ### StoreOperations
-An online store platform: a storefront with Stripe checkout and sales tax, guest orders and order tracking, and a console to run the store and change its theme and brand with a live preview. Next.js and React on an ASP.NET Core API with SQL Server.  
-[ReadMe](https://github.com/tomyRomero/StoreOperations/blob/main/README.md)  
-![Stars](https://img.shields.io/github/stars/tomyRomero/StoreOperations?style=social)
+An online store platform: a storefront with Stripe checkout and sales tax, guest orders and order tracking, and a console to run the store and change its theme and brand with a live preview. Next.js and React on an ASP.NET Core API with SQL Server.\
+[ReadMe](https://github.com/tomyRomero/StoreOperations/blob/main/README.md)
 
 ### Sparks
-A social network for creative ideas: draft a movie pitch, book plot or haiku with AI, talk it over in threaded comments, and message other members live. A Next.js web app on an ASP.NET Core API with SQL Server and SignalR.  
-[ReadMe](https://github.com/tomyRomero/sparks/blob/main/README.md)  
-![Stars](https://img.shields.io/github/stars/tomyRomero/sparks?style=social)
+A social network for creative ideas: draft a movie pitch, book plot or haiku with AI, talk it over in threaded comments, and message other members live. A Next.js web app on an ASP.NET Core API with SQL Server and SignalR.\
+[ReadMe](https://github.com/tomyRomero/sparks/blob/main/README.md)
 
 ---
 
 ## Connect with me
 
-LinkedIn: https://www.linkedin.com/in/tomyromero/  
-Email: tomyfletcher99@hotmail.com  
-
----
-
-## Currently Learning
-
-- **Microservices Architecture**  
-- **Serverless Functions (AWS Lambda, Azure Functions)**  
-- **Advanced SQL Optimization & Indexing**  
+LinkedIn: <https://www.linkedin.com/in/tomyromero/>\
+Email: tomyfletcher99@hotmail.com
 
 ---
 
