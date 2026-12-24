@@ -1,5 +1,8 @@
 require('./tests/navigation.cjs');
+require('./tests/home.cjs');
+require('./tests/desk.cjs');
 require('./tests/windows.cjs');
+require('./tests/desktop.cjs');
 require('./tests/about.cjs');
 require('./tests/resume.cjs');
 require('./tests/gallery.cjs');

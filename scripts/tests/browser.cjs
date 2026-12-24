@@ -41,9 +41,9 @@ after(async () => {
 });
 
 async function pageFor(t, {
-  phone = false, storage, viewport = phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+  phone = false, motion = false, storage, viewport = phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
 } = {}) {
-  const page = await browser.newPage({ baseURL: origin, viewport, screen: viewport, isMobile: phone, hasTouch: phone, reducedMotion: 'reduce', colorScheme: 'dark' });
+  const page = await browser.newPage({ baseURL: origin, viewport, screen: viewport, isMobile: phone, hasTouch: phone, reducedMotion: motion ? 'no-preference' : 'reduce', colorScheme: 'dark' });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   t.after(async () => { await page.close(); assert.deepEqual(errors, []); });
@@ -69,8 +69,20 @@ async function pageFor(t, {
 
 // The initial server markup uses the light theme. With a dark system setting
 // this button changes only once the client has read the preference.
+// On /mac the page underneath is ready before the Mac is.
 async function interactive(page) {
-  await page.locator('button[aria-label="Switch to light mode"]:visible').first().waitFor();
+  const onMac = new URL(page.url()).pathname === '/mac';
+  await (onMac ? page.getByRole('region', { name: "Tomy's Mac" }) : page)
+    .locator('button:is([aria-label="Switch to light mode" i], [title="Switch to light mode" i]):visible').first().waitFor();
 }
 
-module.exports = { pageFor, interactive, tab };
+// The Mac opens with Skills and Terminal; About Me is one click away in the Dock
+async function openAbout(page) {
+  await interactive(page);
+  await page.locator('#dock-about').click();
+  const about = page.locator('.mac-window[aria-label="About Me"]');
+  await about.waitFor();
+  return about;
+}
+
+module.exports = { pageFor, interactive, openAbout, tab };

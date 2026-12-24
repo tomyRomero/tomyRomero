@@ -7,7 +7,7 @@ import styles from './dock.module.css';
 import DockButton from './DockButton';
 import DockApplications from './DockApplications';
 import DockMenu, { type DockTarget } from './DockMenu';
-import { DOCK_ITEMS, dockLayout, recentItems, type DockItem } from './dockItems';
+import { DOCK_ITEMS, EXTRA_APPS, dockLayout, recentItems, type DockItem } from './dockItems';
 
 interface Props {
   wins: Win[];
@@ -204,7 +204,7 @@ export default function Dock({ wins, dark, dispatch, recentApps, onRemoveRecent,
             <DockApplications
               wins={wins} dark={dark} recentExtra={recentExtra}
               onClearRecent={onClearRecent} onRemoveRecent={onRemoveRecent}
-              onOpen={click} onMenu={(e, id) => openContextMenu(e, id, appsRef.current, true)}
+              onOpen={click} onMenu={(e, id) => openContextMenu(e, id, appsRef.current, EXTRA_APPS.some(a => a.id === id))}
             />
           )}
         </div>

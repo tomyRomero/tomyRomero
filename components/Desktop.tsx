@@ -1,34 +1,41 @@
 'use client';
-import { prefersDark, readPreference, writePreference } from '@/components/preferences';
-import { useState, useEffect, useLayoutEffect, useReducer, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
+import { readPreference, writePreference } from '@/components/preferences';
+import { isDark, setTheme, useDark } from '@/components/theme';
+import { still, useIsoLayoutEffect } from '@/components/effects';
+import { useState, useEffect, useReducer, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 import dynamic       from 'next/dynamic';
+import { onDemand, useAhead } from '@/components/onDemand';
 import MobileView    from '@/components/MobileView';
 import { WALLPAPERS, type WallpaperVariant } from '@/components/mac/wallpaperList';
 import MenuBar       from '@/components/mac/MenuBar';
 import WinShell      from '@/components/mac/WinShell';
 import Dock          from '@/components/mac/Dock';
-import WelcomeToast  from '@/components/mac/WelcomeToast';
+import { EXTRA_APPS } from '@/components/mac/dockItems';
+import WelcomeNote   from '@/components/mac/WelcomeNote';
 import DesktopPhotos from '@/components/mac/DesktopPhotos';
 import ResumeDialog  from '@/components/mac/ResumeDialog';
 import AboutWindow, { Lightbox } from '@/components/mac/windows/AboutWindow';
 import { aboutPhotos } from '@/constants';
 import { usePhotoGallery } from '@/components/usePhotoGallery';
-import { aboutPlacement, ABOUT_H, ABOUT_W, WIDGET_ROW, isWidgetRow, type Win, type WinAction } from '@/components/mac/winTypes';
+import { aboutSpot, arrival, ABOUT_H, ABOUT_W, DOCK_SPACE, MENU_BAR_H, isWidgetRow, type Win, type WinAction } from '@/components/mac/winTypes';
+import { typeInTerminal } from '@/components/mac/windows/windowBus';
 
 // Desktop-only & closed-by-default chunks
 const Wallpaper        = dynamic(() => import('@/components/mac/Wallpaper'), { ssr: false });
-const BubbleField      = dynamic(() => import('@/components/mac/Wallpaper').then(m => m.BubbleField), { ssr: false });
+const BubbleField      = dynamic(() => import('@/components/mac/wallpapers/BubbleField'), { ssr: false });
 const Widgets          = dynamic(() => import('@/components/mac/Widgets'), { ssr: false });
-const ProjectsWindow   = dynamic(() => import('@/components/mac/windows/ProjectsWindow'), { ssr: false });
-const ExperienceWindow = dynamic(() => import('@/components/mac/windows/ExperienceWindow'), { ssr: false });
-const SkillsWindow     = dynamic(() => import('@/components/mac/windows/SkillsWindow'), { ssr: false });
-const ContactWindow    = dynamic(() => import('@/components/mac/windows/ContactWindow'), { ssr: false });
-const PhotosWindow     = dynamic(() => import('@/components/mac/Widgets').then(m => m.PhotosWindow), { ssr: false });
-const WeatherWindow    = dynamic(() => import('@/components/mac/Widgets').then(m => m.WeatherWindow), { ssr: false });
-const SketchWindow     = dynamic(() => import('@/components/mac/windows/SketchWindow'), { ssr: false });
-const TerminalWindow   = dynamic(() => import('@/components/mac/windows/TerminalWindow'), { ssr: false });
+const ProjectsWindow   = onDemand(() => import('@/components/mac/windows/ProjectsWindow').then(m => m.default));
+const ExperienceWindow = onDemand(() => import('@/components/mac/windows/ExperienceWindow').then(m => m.default));
+const SkillsWindow     = onDemand(() => import('@/components/mac/windows/SkillsWindow').then(m => m.default));
+const ContactWindow    = onDemand(() => import('@/components/mac/windows/ContactWindow').then(m => m.default));
+const PhotosWindow     = onDemand(() => import('@/components/mac/Widgets').then(m => m.PhotosWindow));
+const WeatherWindow    = onDemand(() => import('@/components/mac/Widgets').then(m => m.WeatherWindow));
+const SketchWindow     = onDemand(() => import('@/components/mac/windows/SketchWindow').then(m => m.default));
+const TerminalWindow   = onDemand(() => import('@/components/mac/windows/TerminalWindow').then(m => m.default));
+const DeskWindow       = onDemand(() => import('@/components/table/DeskWindow').then(m => m.default));
+const WINDOWS = [ProjectsWindow, ExperienceWindow, SkillsWindow, ContactWindow, PhotosWindow, WeatherWindow, SketchWindow, TerminalWindow, DeskWindow];
 
-const EXTRA_APP_IDS = new Set(['sketch', 'terminal', 'photos', 'weather']);
+const EXTRA_APP_IDS = new Set<string>(EXTRA_APPS.map(a => a.id));
 
 // pos: first-open offset from the center of the free desktop area
 const WIN_DEFS = [
@@ -41,18 +48,20 @@ const WIN_DEFS = [
   { id: 'weather',    title: 'Weather',    sz: { w: 700, h: 660 },     pos: { x: 12, y: -6 },  minSz: { w: 420, h: 440 } },
   { id: 'sketch',     title: 'Sketch',     sz: { w: 920, h: 640 },     pos: { x: 18, y: -8 },  minSz: { w: 560, h: 420 } },
   { id: 'terminal',   title: 'Terminal',   sz: { w: 760, h: 500 },     pos: { x: -18, y: 12 }, minSz: { w: 480, h: 320 } },
+  { id: 'desk',       title: 'My Desk',    sz: { w: 1160, h: 740 },    pos: { x: 0,  y: 0 },   minSz: { w: 640, h: 460 } },
 ];
 
 let ZZ = 200;
 const nz = () => ++ZZ;
 
-const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
-// Kept across in-app navigation, so coming back from the classic view finds
-// the windows where they were
+// Kept across in-app navigation, so coming back from a project page finds the
+// windows where they were
 let lastWins: Win[] | null = null;
+// Whether the Mac has been opened yet, not only seen small in its tile
+let opened = false;
 const settled = (wins: Win[]) => wins.map(w => ({
-  ...w, isOpen: w.isOpen && !w.closing, isMin: w.isMin || w.minning, minning: false, closing: false,
+  ...w, isOpen: w.isOpen && !w.closing, isMin: w.isMin || w.minning, minning: false, closing: false, unasked: true,
 }));
 
 // Read synchronously on client mounts so back-navigation doesn't flash the desktop
@@ -91,24 +100,27 @@ function initWins(): Win[] {
   }));
 }
 
-// Keep windows inside the canvas; first open centers left of the widgets
+// Keep windows inside the canvas; first open centers left of the widgets, and
+// About takes the place kept for it
 function fitToViewport(w: Win): Pick<Win, 'pos' | 'sz' | 'defPos' | 'defSz' | 'placed'> {
   const vw = window.innerWidth;
   const maxW = vw - 24;
   const maxH = Math.max(1, window.innerHeight - 28 - 110);
-  const sz = {
-    w: Math.min(Math.max(w.sz.w, w.minSz?.w ?? 0), maxW),
-    h: Math.min(Math.max(w.sz.h, w.minSz?.h ?? 0), maxH),
-  };
-  let { x, y } = w.pos;
   const first = !w.placed;
-  if (first) {
+  const spot = first && w.id === 'about' ? aboutSpot(vw, window.innerHeight) : null;
+  const want = spot ?? w.sz;
+  const sz = {
+    w: Math.min(Math.max(want.w, w.minSz?.w ?? 0), maxW),
+    h: Math.min(Math.max(want.h, w.minSz?.h ?? 0), maxH),
+  };
+  let { x, y } = spot ?? w.pos;
+  if (first && !spot) {
     const zone = vw >= 1000 ? vw - 200 : vw;
     x = Math.round((zone - sz.w) / 2) + w.pos.x;
     y = Math.round((maxH - sz.h) / 2) + w.pos.y;
   }
   const pos = {
-    x: Math.max(0, Math.min(x, vw - sz.w - 12)),
+    x: Math.max(first ? 12 : 0, Math.min(x, vw - sz.w - 12)),
     y: Math.max(0, Math.min(y, maxH - sz.h)),
   };
   return first
@@ -120,7 +132,7 @@ function winReducer(s: Win[], a: WinAction): Win[] {
   switch (a.type) {
     case 'OPEN':
       return s.map(w => w.id === a.id
-        ? { ...w, ...(w.isOpen && !w.isMin ? {} : fitToViewport(w)), isOpen: true, isMin: false, minning: false, closing: false, z: nz() }
+        ? { ...w, ...(w.isOpen && !w.isMin ? {} : fitToViewport(w)), isOpen: true, isMin: false, minning: false, closing: false, unasked: false, z: nz() }
         : w);
     case 'CLOSE':
       return s.map(w => w.id === a.id ? { ...w, isOpen: false, isMin: false, isMax: false, minning: false, closing: false } : w);
@@ -145,7 +157,7 @@ function winReducer(s: Win[], a: WinAction): Win[] {
       return s.map(w => w.id === a.id ? { ...w, sz: { w: a.w, h: a.h } } : w);
     case 'OPEN_ALL':
       // nz() per window so the counter ends above all of them
-      return s.map(w => ({ ...w, ...(w.isOpen && !w.isMin ? {} : fitToViewport(w)), isOpen: true, isMin: false, minning: false, z: nz() }));
+      return s.map(w => ({ ...w, ...(w.isOpen && !w.isMin ? {} : fitToViewport(w)), isOpen: true, isMin: false, minning: false, closing: false, z: nz() }));
     case 'CLOSE_ALL':
       return s.map(w => ({ ...w, isOpen: false, isMin: false, isMax: false, minning: false, closing: false }));
     case 'MIN_ALL':
@@ -153,7 +165,7 @@ function winReducer(s: Win[], a: WinAction): Win[] {
     case 'OPEN_AT': {
       const newSz = (a.w && a.h) ? { w: a.w, h: a.h } : s.find(w => w.id === a.id)!.sz;
       return s.map(w => w.id === a.id ? {
-        ...w, isOpen: true, isMin: false, minning: false, closing: false, z: nz(),
+        ...w, isOpen: true, isMin: false, minning: false, closing: false, unasked: true, z: nz(),
         pos: { x: a.x, y: a.y }, sz: newSz, defPos: { x: a.x, y: a.y }, defSz: newSz, placed: true,
       } : w);
     }
@@ -192,8 +204,10 @@ function winReducer(s: Win[], a: WinAction): Win[] {
   }
 }
 
-export default function Desktop() {
-  const [dark, setDark]       = useState(false);
+// active: open full size. Otherwise it is running small in the home page's tile,
+// where it can be watched but not used.
+export default function Desktop({ active }: { active: boolean }) {
+  const dark = useDark();
   const isMobile  = useSyncExternalStore<boolean | null>(subscribeResize, isMobileSnapshot, unknownSnapshot);
   const gallery = usePhotoGallery(aboutPhotos.length, isMobile === true);
   const openPhoto = gallery.show;
@@ -209,7 +223,6 @@ export default function Desktop() {
     return subscribeResize(refit);
   }, [isMobile]);
   useEffect(() => { if (initialized.current) lastWins = wins; }, [wins]);
-  const [focused, setFocused] = useState<string | null>(null);
   const [calPop, setCalPop]   = useState(false);
   const [wallpaper, setWallpaper] = useState<WallpaperVariant>(WALLPAPERS[0].id);
   const [customWallpaper, setCustomWallpaper] = useState<string | null>(null);
@@ -217,12 +230,11 @@ export default function Desktop() {
   // Don't save until the stored values have been read
   const [prefsReady, setPrefsReady] = useState(false);
 
-  // Restore saved settings, falling back to the system theme. Before paint,
-  // so arriving from another page doesn't flash light or the default wallpaper
+  // Restore saved settings before paint, so arriving from another page doesn't
+  // flash the default wallpaper
   useIsoLayoutEffect(() => {
-    const wp = readPreference('wallpaper');
+    const wp = readPreference('mac-wallpaper');
     if (wp && WALLPAPERS.some(w => w.id === wp)) setWallpaper(wp as WallpaperVariant);
-    setDark(prefersDark());
     try {
       const saved = JSON.parse(readPreference('recentApps') || '[]');
       if (Array.isArray(saved)) {
@@ -231,10 +243,7 @@ export default function Desktop() {
     } catch {}
     setPrefsReady(true);
   }, []);
-  useEffect(() => { if (prefsReady) writePreference('wallpaper', wallpaper); }, [wallpaper, prefsReady]);
-  useEffect(() => { if (prefsReady) writePreference('dark', String(dark)); }, [dark, prefsReady]);
   useEffect(() => { if (prefsReady) writePreference('recentApps', JSON.stringify(recentApps)); }, [recentApps, prefsReady]);
-  useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; }, [dark]);
 
   // Record non-pinned apps in recency order whenever one opens or rises to the top
   const prevExtraZ = useRef<Record<string, number>>({});
@@ -264,23 +273,21 @@ export default function Desktop() {
 
   const focus = useCallback((id: string) => {
     setRevealed(false);
-    setFocused(id);
     dispatch({ type: 'FOCUS', id });
   }, []);
 
   // Focus follows the frontmost visible window
   const top = wins.reduce<Win | null>(
     (a, w) => (w.isOpen && !w.isMin && !w.closing && (!a || w.z > a.z) ? w : a), null);
-  const topId = top?.id ?? null;
-  const topZ  = top?.z ?? 0;
-  useEffect(() => { if (topId) setFocused(topId); }, [topId, topZ]);
+  const front = useRef(top);
+  front.current = active ? top : null;
 
   const openWin = useCallback((id: string) => {
     dispatch({ type: 'OPEN', id });
-    setFocused(id);
   }, []);
 
-  // Open a deep-linked app (/?app=sketch, /?app=terminal, ...) or About immediately on first load
+  // The first screen: work already open. A deep link (/mac?app=sketch) opens
+  // that app alone instead.
   useEffect(() => {
     if (isMobile !== false || initialized.current) return;
     const raf = window.requestAnimationFrame(() => {
@@ -289,28 +296,31 @@ export default function Desktop() {
       const url = new URL(window.location.href);
       const raw = url.searchParams.get('app')?.toLowerCase();
       const target = raw === 'paint' ? 'sketch' : raw;
-      if (target && WIN_DEFS.some(d => d.id === target)) {
+      if (active && target && WIN_DEFS.some(d => d.id === target)) {
         url.searchParams.delete('app');
         window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
         openWin(target);
         return;
       }
       if (lastWins) return;
-      const vw = window.innerWidth, vh = window.innerHeight;
-      const { width: ww, x: cx } = aboutPlacement(vw);
-      const under = isWidgetRow(vw, vh) ? WIDGET_ROW.bottom + 20 : 0;
-      const wh = Math.min(ABOUT_H, vh - 150 - under);
-      // The canvas starts 28px down, under the menu bar
-      const cy = under || Math.max(8, Math.round((vh - 28 - 100 - wh) / 2));
-      dispatch({ type: 'OPEN_AT', id: 'about', x: cx, y: cy, w: ww, h: wh });
-      setFocused('about');
+      arrival(window.innerWidth, window.innerHeight).forEach(at => dispatch({ type: 'OPEN_AT', ...at }));
     });
     return () => window.cancelAnimationFrame(raf);
-  }, [isMobile, openWin]);
+  }, [isMobile, active, openWin]);
+
+  useAhead(active && isMobile === false, WINDOWS);
+
+  // In its tile the Mac shows once, by itself, that it works
+  useEffect(() => {
+    if (active) opened = true;
+    if (opened || isMobile !== false || still()) return;
+    const timer = window.setTimeout(() => typeInTerminal('SELECT name, issuer FROM certifications;'), 2600);
+    return () => window.clearTimeout(timer);
+  }, [active, isMobile]);
 
   // Shift chords only; ⌘W, ⌘M and ⌘Q belong to the browser
   useEffect(() => {
-    if (isMobile !== false) return;
+    if (isMobile !== false || !active) return;
     const handler = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || !e.shiftKey) return;
       // e.key is uppercase with Shift held
@@ -320,21 +330,16 @@ export default function Desktop() {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [isMobile]);
-
-  const themeTimer = useRef(0);
-  useEffect(() => () => clearTimeout(themeTimer.current), []);
+  }, [isMobile, active]);
 
   const toggleDark = useCallback((v: boolean | ((prev: boolean) => boolean)) => {
-    clearTimeout(themeTimer.current);
-    document.documentElement.classList.add('theme-transition');
-    setDark(v);
-    themeTimer.current = window.setTimeout(() => document.documentElement.classList.remove('theme-transition'), 350);
+    setTheme(typeof v === 'function' ? v(isDark()) : v);
   }, []);
 
   const selectWallpaper = useCallback((w: WallpaperVariant) => {
     setCustomWallpaper(null);
     setWallpaper(w);
+    writePreference('mac-wallpaper', w);
   }, []);
 
   const removeRecent = useCallback((id: string) => {
@@ -351,12 +356,13 @@ export default function Desktop() {
     about:      <AboutWindow      dark={dark} onOpen={openWin} openPhoto={openPhoto} />,
     projects:   <ProjectsWindow   dark={dark} />,
     experience: <ExperienceWindow dark={dark} />,
-    skills:     <SkillsWindow     dark={dark} />,
+    skills:     <SkillsWindow     dark={dark} onOpen={openWin} />,
     contact:    <ContactWindow    dark={dark} />,
     photos:     <PhotosWindow     dark={dark} onOpen={openWin} />,
     weather:    <WeatherWindow />,
     sketch:     <SketchWindow     dark={dark} onOpen={openWin} onSetWallpaper={setCustomWallpaper} hasCustomWallpaper={!!customWallpaper} />,
-    terminal:   <TerminalWindow   dark={dark} setDark={toggleDark} setWallpaper={selectWallpaper} onOpen={openWin} />,
+    terminal:   <TerminalWindow   dark={dark} setDark={toggleDark} setWallpaper={selectWallpaper} onOpen={openWin} takesKeys={() => front.current?.id === 'terminal' && !front.current.unasked} />,
+    desk:       <DeskWindow       isFront={() => front.current?.id === 'desk'} putAway={() => dispatch({ type: 'MIN_START', id: 'desk' })} />,
   }), [dark, openWin, openPhoto, customWallpaper, toggleDark, selectWallpaper]);
 
   const desktop = (
@@ -365,21 +371,20 @@ export default function Desktop() {
       {isMobile === false && <Wallpaper dark={dark} variant={wallpaper} customBg={customWallpaper} />}
 
       {!isMobile && <MenuBar
-        dark={dark} setDark={toggleDark} wins={wins} dispatch={dispatch}
+        active={active} dark={dark} setDark={toggleDark} wins={wins} dispatch={dispatch}
         calPop={calPop} setCalPop={setCalPop}
         wallpaper={wallpaper} setWallpaper={selectWallpaper}
         hasCustomWallpaper={!!customWallpaper}
       />}
 
       <div
-        // Clicks inside windows bubble here too; only empty desktop clears focus
+        // Clicks inside windows bubble here too; only the empty desktop moves them aside
         data-desktop=""
         onClick={e => {
           if (e.target !== e.currentTarget) return;
-          setFocused(null);
           setRevealed(r => !r && shown.length > 0);
         }}
-        style={{ position: 'fixed', top: 28, left: 0, right: 0, bottom: 80, zIndex: 1 }}
+        style={{ position: 'fixed', top: MENU_BAR_H, left: 0, right: 0, bottom: DOCK_SPACE, zIndex: 1 }}
       >
         {!isMobile && wallpaper === 'bubbles' && !customWallpaper && <BubbleField dark={dark} />}
 
@@ -392,7 +397,7 @@ export default function Desktop() {
             suspended={isMobile === true}
             dark={dark}
             dispatch={dispatch}
-            focused={focused === win.id}
+            focused={!revealed && win.id === top?.id}
             away={revealed}
             onFocus={focus}
           >
@@ -424,7 +429,7 @@ export default function Desktop() {
       />}
 
       {isMobile === false && gallery.index !== null && <Lightbox gallery={gallery} index={gallery.index} />}
-      {!isMobile && <WelcomeToast dark={dark} />}
+      {!isMobile && active && <WelcomeNote />}
       {!isMobile && <ResumeDialog dark={dark} />}
     </div>
   );
@@ -435,7 +440,7 @@ export default function Desktop() {
     <>
       {isMobile !== false && (
         <div className={pending ? 'ssr-mobile' : undefined}>
-          <MobileView dark={dark} gallery={gallery} setDark={(v: boolean) => toggleDark(v)} />
+          <MobileView active={active} dark={dark} gallery={gallery} setDark={(v: boolean) => toggleDark(v)} />
         </div>
       )}
       <div hidden={isMobile === true} className={pending ? 'ssr-desktop' : undefined}>

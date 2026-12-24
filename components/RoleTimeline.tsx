@@ -8,10 +8,10 @@ import { tint } from '@/components/mac/Native';
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const ym = (s: string) => { const [y, m] = s.split('-').map(Number); return { y, m }; };
 
-// "Jan - Apr 2025", "Dec 2024 - Feb 2025", "2025 - now"
+// "Jan - Apr 2025", "Dec 2024 - Feb 2025", "2025 - Present"
 export function shortSpan(start: string, end: string | null) {
   const s = ym(start);
-  if (!end) return `${s.y} - now`;
+  if (!end) return `${s.y} - Present`;
   const e = ym(end);
   return s.y === e.y
     ? `${MON[s.m - 1]} - ${MON[e.m - 1]} ${e.y}`

@@ -1,18 +1,36 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { pageFor, tab } = require('./browser.cjs');
+const { pageFor, openAbout, tab } = require('./browser.cjs');
+
+test('With less motion the Dock is in place from its first frame', async t => {
+  const p = await pageFor(t);
+  await p.addInitScript(() => {
+    window.dockTops = new Set();
+    const look = () => {
+      const dock = document.querySelector('.mac-dock');
+      if (dock) window.dockTops.add(Math.round(dock.getBoundingClientRect().top));
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await p.goto('/mac');
+  await p.locator('.mac-window').first().waitFor();
+  await p.waitForTimeout(400);
+  assert.equal(await p.evaluate(() => window.dockTops.size), 1);
+});
 
 test('Dock artwork loads on separate clickable targets', async t => {
   const p = await pageFor(t);
-  await p.goto('/');
-  await p.locator('.mac-window[aria-label="About Me"]').waitFor();
+  await p.goto('/mac');
+  await p.locator('.mac-window').first().waitFor();
   const dock = p.getByRole('navigation', { name: 'Application dock' });
   const buttons = dock.locator('[data-dock-id]');
-  assert.equal(await buttons.count(), 8);
+  // Terminal is running on arrival, beside the eight that are always there
+  assert.equal(await buttons.count(), 9);
   await waitForDockToSettle(p);
   await assertDockFits(buttons);
   const art = buttons.locator('img[alt=""]');
-  assert.equal(await art.count(), 8);
+  assert.equal(await art.count(), 8, 'Terminal draws its own icon');
   await art.evaluateAll(images => Promise.all(images.map(img => img.decode())));
   assert(await art.evaluateAll(images => images.every(img => {
     const r = img.getBoundingClientRect();
@@ -25,8 +43,8 @@ test('Dock artwork loads on separate clickable targets', async t => {
 
 test('Hover and keyboard focus show one label with reduced motion', async t => {
   const p = await pageFor(t);
-  await p.goto('/');
-  await p.locator('.mac-window[aria-label="About Me"]').waitFor();
+  await p.goto('/mac');
+  await p.locator('.mac-window').first().waitFor();
   const dock = p.getByRole('navigation', { name: 'Application dock' });
   assert.equal((await dock.innerText()).trim(), '');
   await p.setViewportSize({ width: 768, height: 690 });
@@ -36,7 +54,8 @@ test('Hover and keyboard focus show one label with reduced motion', async t => {
   assert(await last.evaluate(el => el.matches(':focus-visible')));
   const trashTip = dock.getByText(/^Trash/);
   await trashTip.waitFor();
-  assert(await trashTip.evaluate(el => el.getBoundingClientRect().right <= innerWidth));
+  // The Dock takes a frame to fit the smaller window
+  await p.waitForFunction(el => el.getBoundingClientRect().right <= innerWidth, await trashTip.elementHandle());
   await waitForDockToSettle(p);
   const atRest = await dock.locator('#dock-projects').boundingBox();
   await dock.locator('#dock-projects').hover();
@@ -56,11 +75,10 @@ test('Hover and keyboard focus show one label with reduced motion', async t => {
 
 test('Dock options reflect a window after minimizing and restoring it', async t => {
   const p = await pageFor(t);
-  await p.goto('/');
-  const win = p.locator('.mac-window[aria-label="About Me"]');
+  await p.goto('/mac');
+  const win = await openAbout(p);
   const icon = p.getByRole('button', { name: 'Open About Me', exact: true });
   const options = p.getByRole('menu', { name: 'Dock options' });
-  await win.waitFor();
   await icon.click({ button: 'right' });
   await options.getByRole('menuitem', { name: 'Minimize' }).click();
   await win.waitFor({ state: 'hidden' });
@@ -92,8 +110,8 @@ async function waitForDockToSettle(p, ...ids) {
 
 test('The desktop Dock lifts Projects and its neighbors while keeping the label clear', async t => {
   const p = await pageFor(t);
-  await p.goto('/');
-  await p.locator('.mac-window[aria-label="About Me"]').waitFor();
+  await p.goto('/mac');
+  await p.locator('.mac-window').first().waitFor();
   const projects = p.locator('#dock-projects');
   await waitForDockToSettle(p);
   const rest = await projects.boundingBox();
@@ -113,12 +131,12 @@ test('The desktop Dock lifts Projects and its neighbors while keeping the label 
 async function openExtraApps(dock) {
   const apps = dock.locator('#dock-apps');
   const dialog = dock.getByRole('dialog', { name: 'Applications' });
-  for (const name of ['Sketch', 'Terminal', 'Photos', 'Weather']) {
+  for (const [id, name] of [['sketch', 'Sketch'], ['terminal', 'Terminal'], ['photos', 'Photos'], ['weather', 'Weather'], ['desk', 'My Desk']]) {
     await apps.click();
     if (name === 'Sketch') {
       await dialog.waitFor();
       const buttons = dialog.locator('button:has(img, svg)');
-      assert.equal(await buttons.count(), 10);
+      assert.equal(await buttons.count(), 11);
       await buttons.locator('img').evaluateAll(images => Promise.all(images.map(img => img.decode())));
       assert(await buttons.evaluateAll(items => items.every(button => {
         const art = button.querySelector('img, svg');
@@ -128,7 +146,7 @@ async function openExtraApps(dock) {
       })));
     }
     await dialog.getByText(name, { exact: true }).first().click();
-    await dock.locator(`#dock-${name.toLowerCase()}`).waitFor();
+    await dock.locator(`#dock-${id}`).waitFor();
   }
 }
 
@@ -172,14 +190,13 @@ async function checkTrashShake(p, items, trigger) {
   await p.waitForFunction(() => getComputedStyle(document.querySelector('#dock-trash img')).animationName === 'none');
 }
 
-for (const count of [8, 12]) {
+for (const count of [8, 13]) {
   test(`Dock magnification and Trash fit at 768px with ${count} apps`, async t => {
     const p = await pageFor(t, { viewport: { width: 768, height: 700 } });
-    await p.goto('/');
-    const about = p.locator('.mac-window[aria-label="About Me"]');
-    await about.waitFor();
+    await p.goto('/mac');
+    const about = await openAbout(p);
     const dock = p.getByRole('navigation', { name: 'Application dock' });
-    if (count === 12) await openExtraApps(dock);
+    if (count === 13) await openExtraApps(dock);
     const items = dock.locator('[data-dock-id]');
     assert.equal(await items.count(), count);
     assert.equal(await items.locator('img, svg').count(), count);
@@ -194,7 +211,7 @@ for (const count of [8, 12]) {
     assert(positions.every(pos => pos.width >= 44 && pos.width === positions[0].width));
     const apps = positions.at(-2);
     const trash = positions.at(-1);
-    for (const i of count === 12 ? [0, 3, 6, 10, 11] : [0, 3, 6, 7]) {
+    for (const i of count === 13 ? [0, 3, 6, 11, 12] : [0, 3, 5, 7]) {
       const { id, x, y, width } = positions[i];
       await p.mouse.move(x, y);
       await waitForDockToSettle(p, id);

@@ -37,11 +37,10 @@ export function usePhotoGallery(count: number, phone = false) {
   }, []);
 
   useEffect(() => {
-    const page = location.pathname;
     const sync = () => {
       closing.current = false;
       const i = history.state?.photoIndex;
-      setIndex(location.pathname === page && Number.isInteger(i) && i >= 0 && i < count ? i : null);
+      setIndex(location.pathname === '/mac' && Number.isInteger(i) && i >= 0 && i < count ? i : null);
     };
     sync();
     window.addEventListener('popstate', sync);

@@ -1,0 +1,59 @@
+/* The welcome note. The outer box carries the motion, .paper the curled sheet. */
+.note {
+  position: fixed; z-index: 9994; perspective: 700px; transform: rotate(-3.5deg);
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  animation: stick .62s cubic-bezier(.3, .9, .3, 1) both;
+  /* The reduced motion rule in globals.css gives everything a short transition, and
+     Safari can leave a dragged note at the start of it */
+  transition: none;
+}
+.note:active { cursor: grabbing; }
+
+/* Shadow under the lifted lower edge; it spreads where the corner curls */
+.note::before {
+  content: ''; position: absolute; left: 10px; right: 8px; bottom: 7px; height: 60%;
+  border-radius: 4px 4px 40px 20px; transform: rotate(1.6deg);
+  box-shadow: 0 14px 20px 2px rgba(20, 14, 0, .42), 0 26px 44px 4px rgba(20, 14, 0, .26);
+}
+.paper {
+  position: relative; box-sizing: border-box; min-height: inherit; padding: 22px 20px 20px 22px;
+  color: #33290a; font: 700 20.5px/1.24 'Bradley Hand', 'Segoe Print', 'Marker Felt', cursive;
+  background:
+    radial-gradient(130px 90px at 100% 100%, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, rgba(150, 105, 0, .16), rgba(150, 105, 0, 0) 26px),
+    linear-gradient(172deg, #ffe67a, #ffdb4d 62%, #f9cb2f);
+  border-radius: 2px 2px 34px 3px / 2px 2px 13px 3px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 1px 2px rgba(0, 0, 0, .22);
+  transform-origin: 50% 0;
+  animation: flutter 1.5s 3.2s ease-in-out 2;
+}
+.paper strong { display: block; margin-bottom: 7px; font-size: 28px; line-height: 1; }
+.paper p { margin: 0; }
+.close {
+  position: absolute; right: 7px; top: 7px; width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; color: #5c4a0c; transition: background .15s;
+}
+.close:hover { background: rgba(80, 58, 0, .16); }
+
+.note[data-leaving] { pointer-events: none; animation: fall .6s cubic-bezier(.5, 0, .9, .6) both; }
+
+/* Thrown on from above, pressed flat, then at rest */
+@keyframes stick {
+  0%   { opacity: 0; transform: translate(-26px, -150px) rotate(-15deg) scale(1.5); }
+  45%  { opacity: 1; }
+  62%  { transform: rotate(-3deg) scale(.96); }
+  82%  { transform: rotate(-4deg) scale(1.015); }
+  100% { opacity: 1; transform: rotate(-3.5deg); }
+}
+/* A breath of air under the free edge */
+@keyframes flutter {
+  0%, 100% { transform: none; }
+  30% { transform: rotateX(17deg) skewX(-.6deg); }
+  55% { transform: rotateX(3deg); }
+  72% { transform: rotateX(9deg); }
+}
+@keyframes fall {
+  0%   { opacity: 1; transform: rotate(-3.5deg); }
+  22%  { opacity: 1; transform: translate(4px, 8px) rotate(5deg); }
+  100% { opacity: 0; transform: translate(50px, 330px) rotate(24deg); }
+}

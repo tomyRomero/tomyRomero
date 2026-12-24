@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import { T } from './tokens';
 import type { Win } from './winTypes';
 import { DOCK_ITEMS, EXTRA_APPS } from './dockItems';
@@ -66,9 +67,15 @@ export default function DockApplications({
               onContextMenu={e => onMenu(e, a.id)}
               className={styles.appButton}
             >
-              <span className={styles.appTile} style={{ background: APP_BG[a.id] }}>
-                {appGlyph(a.id, 'ap', .78)}
-              </span>
+              {a.id === 'desk' ? (
+                <span className={`${styles.appTile} ${styles.artTile}`}>
+                  <Image src="/icons/desk.webp" alt="" width={48} height={48} unoptimized draggable={false} />
+                </span>
+              ) : (
+                <span className={styles.appTile} style={{ background: APP_BG[a.id] }}>
+                  {appGlyph(a.id, 'ap', .78)}
+                </span>
+              )}
               <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12.5, fontWeight: 600 }}>
                   {a.label}
@@ -85,7 +92,7 @@ export default function DockApplications({
         <>
           <div style={{ height: 1, background: tk.divider, margin: '10px 6px 9px' }} />
           <div style={{
-            fontSize: 11, fontWeight: 600, letterSpacing: '.35px', textTransform: 'uppercase',
+            fontSize: 12.5, fontWeight: 600,
             color: tk.textMuted, padding: '0 6px 6px',
           }}>
             Recent in Dock

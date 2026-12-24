@@ -121,6 +121,9 @@
   border-radius: 0;
   background: linear-gradient(170deg,rgba(255,255,255,.28),transparent);
 }
+/* The desk's icon brings its own light */
+.artTile { border: 0; box-shadow: 0 5px 14px rgba(0,0,0,.22); }
+.artTile::before { content: none; }
 .shortcut {
   display: grid;
   place-items: center;
@@ -175,7 +178,7 @@
   position: absolute;
   bottom: calc(100% + 18px);
   right: -48px;
-  width: 384px;
+  width: 420px;
   max-width: calc(100vw - 24px);
   max-height: calc(100vh - 160px);
   overflow-y: auto;
@@ -187,8 +190,8 @@
 }
 .appGrid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
 }
 .appButton {
   display: flex;

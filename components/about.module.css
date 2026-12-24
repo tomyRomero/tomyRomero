@@ -15,7 +15,7 @@
   height: 100%;
   background: var(--paper);
   color: var(--ink);
-  font: 15px/1.27 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  font: 15px/1.27 var(--font-sans), system-ui, sans-serif;
   user-select: text;
 }
 
@@ -158,9 +158,13 @@
   align-self: flex-start;
 }
 
-.bio { font-size: 16px; line-height: 22px; letter-spacing: -.2px; }
-.bio p + p { margin-top: 12px; }
-.history { position: relative; margin-top: 24px; }
+.job { font-size: 15px; line-height: 21px; letter-spacing: -.12px; text-wrap: pretty; }
+.job h3 { font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -.7px; }
+.company { margin: 4px 0 12px; font-size: 15.5px; color: var(--muted); }
+.job dl { display: grid; grid-template-columns: 1fr 1fr; gap: 13px 22px; margin: 15px 0; padding: 15px 0; border-block: 1px solid var(--line); }
+.job dt { font-size: 17px; line-height: 21px; font-weight: 700; letter-spacing: -.3px; }
+.job dd { margin-top: 1px; font-size: 14px; line-height: 19px; color: var(--muted); }
+.history { position: relative; margin-top: 16px; }
 .history button {
   position: relative;
   width: 100%;
@@ -222,15 +226,7 @@
 .profile[data-phone=true] .bar[data-scrolled=false]::before { background: transparent; }
 .profile[data-phone=true] .bar[data-scrolled=false] button { color: inherit; }
 .profile[data-phone=true] .share { right: 12px; }
-.profile[data-phone=true] .scroll { height: calc(100% - 28px - env(safe-area-inset-bottom, 0px)); }
-.profile[data-phone=true]::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 calc(28px + env(safe-area-inset-bottom, 0px));
-  height: 14px;
-  background: linear-gradient(transparent, var(--paper));
-  pointer-events: none;
-}
+.profile[data-phone=true] .scroll { padding-bottom: env(safe-area-inset-bottom, 0px); }
 .credits { margin-bottom: 8px; display: grid; place-items: center; min-height: 44px; font-size: 13px; color: var(--muted); }
 
 @container about (min-width: 610px) {
@@ -248,14 +244,13 @@
   .profile[data-phone=false] .links { flex-direction: column; margin-top: 20px; gap: 2px; font-size: 14px; }
   .profile[data-phone=false] .links > * { flex: initial; justify-content: flex-start; padding-inline: 14px; gap: 11px; }
   .profile[data-phone=false] .content { padding: 60px 28px 16px; }
-  .profile[data-phone=false] .bio { letter-spacing: -.18px; }
-  .profile[data-phone=false] .history { margin-top: 20px; }
-  .profile[data-phone=false] .history button { grid-template-columns: 22px 1fr auto auto; gap: 10px; min-height: 64px; }
+  .profile[data-phone=false] .job dl { row-gap: 10px; margin: 11px 0; padding: 11px 0; }
+  .profile[data-phone=false] .history { margin-top: 14px; }
+  .profile[data-phone=false] .history button { grid-template-columns: 22px 1fr auto auto; gap: 10px; min-height: 54px; }
   .profile[data-phone=false] .history svg { grid-area: auto; }
   .profile[data-phone=false] .details { gap: 4px; }
-  .profile[data-phone=false] .prints { padding: 28px 0 12px; }
-  .profile[data-phone=false] .prints button { width: min(33.333%, 138px); }
-  .profile[data-phone=false] .prints span { font-size: 16px; line-height: 33px; }
+  .profile[data-phone=false] .prints { padding: 20px 0 10px; }
+  .profile[data-phone=false] .prints button { width: min(30%, 116px); }
 }
 
 @container about (min-width: 610px) and (max-height: 536px) {
@@ -279,7 +274,7 @@
 }
 
 @container about (max-width: 382px) {
-  .bio { text-wrap: pretty; }
+  .job dl { grid-template-columns: 1fr; }
   .identity { gap: 10px; }
   .identity img { width: 60px; height: 60px; }
   .identity :is(h1,h2) { font-size: 19px; }

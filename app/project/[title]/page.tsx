@@ -1,133 +1,56 @@
 'use client';
-import { prefersDark, writePreference } from '@/components/preferences';
-
-import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { projectDetails, projects } from '@/constants';
-import { MoonIcon, SunIcon, SearchIcon, GitHubIcon } from '@/components/mac/Icons';
-import { T } from '@/components/mac/tokens';
-import { ChevronLeft, ArrowUpRight } from '@/components/mac/Native';
+import { ME, profilePhoto, projectDetails, projects, resumeFile } from '@/constants';
+import { ThemeToggle } from '@/components/home/HomeTools';
+import Icon from '@/components/home/icons';
+import s from '@/components/home/home.module.css';
 import Showcase, { PLATFORM } from '@/components/ProjectShowcase';
-import { cameFromPortfolio, useNavigate } from '@/components/nav';
+import { Link, cameFromPortfolio, useNavigate } from '@/components/nav';
+import { useDark } from '@/components/theme';
+import p from './project.module.css';
 
-const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+const away = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
 export default function ProjectPage({ params }: { params: { title: string } }) {
   const router = useRouter();
   const go = useNavigate();
-  const [dark, setDark] = useState(false);
-  const [tucked, setTucked] = useState(false);
-  // Don't save until the stored value has been read
-  const [prefsReady, setPrefsReady] = useState(false);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-
-  // Before paint, so arriving in dark mode doesn't flash light
-  useIsoLayoutEffect(() => {
-    setDark(prefersDark());
-    setPrefsReady(true);
-  }, []);
-  useEffect(() => { if (prefsReady) writePreference('dark', String(dark)); }, [dark, prefsReady]);
+  const dark = useDark();
 
   const name = decodeURIComponent(params.title);
-  const detail = projectDetails.find(p => p.title === name);
-  const summary = projects.find(p => p.title === name);
-  const tk = T(dark);
-  const bg = dark ? '#141416' : '#f2f2f7';
-
-  const toggleDark = () => {
-    document.documentElement.classList.add('theme-transition');
-    setDark(d => !d);
-    setTimeout(() => document.documentElement.classList.remove('theme-transition'), 350);
-  };
-  const back = () => {
-    if (cameFromPortfolio()) router.back();
-    else go('/');
-  };
-
-  if (!detail || !summary) {
-    return (
-      <div style={{
-        minHeight: '100dvh', background: bg, color: tk.label,
-        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16,
-      }}>
-        <div style={{ color: tk.accent }}><SearchIcon s={36} /></div>
-        <div style={{ fontSize: 18, fontWeight: 600 }}>Project not found</div>
-        <button onClick={() => go('/')} style={{
-          padding: '10px 22px', borderRadius: 12, fontSize: 14, fontWeight: 600, background: tk.select, color: '#fff',
-        }}>
-          Back to the portfolio
-        </button>
-      </div>
-    );
-  }
+  const detail = projectDetails.find(x => x.title === name);
+  const summary = projects.find(x => x.title === name);
+  if (!detail || !summary) return null;   // the layout answers with the 404 page
 
   return (
-    <div
-      onScroll={e => {
-        const t = e.currentTarget.scrollTop > (titleRef.current?.offsetTop ?? 80);
-        if (t !== tucked) setTucked(t);
-      }}
-      style={{ position: 'fixed', inset: 0, overflowY: 'auto', background: bg, color: tk.label, userSelect: 'text', colorScheme: dark ? 'dark' : 'light' }}
-    >
-      <nav style={{
-        position: 'sticky', top: 0, zIndex: 100, paddingTop: 'env(safe-area-inset-top, 0px)',
-        background: dark ? 'rgba(22,22,24,.82)' : 'rgba(250,250,252,.82)',
-        backdropFilter: 'blur(24px) saturate(1.8)', WebkitBackdropFilter: 'blur(24px) saturate(1.8)',
-        borderBottom: `.5px solid ${tucked ? (dark ? 'rgba(255,255,255,.14)' : 'rgba(0,0,0,.14)') : 'transparent'}`,
-        transition: 'border-color .18s',
-      }}>
-        <div style={{ maxWidth: 960, height: 48, margin: '0 auto', padding: '0 8px', display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center' }}>
-          <button onClick={back} style={{ justifySelf: 'start', display: 'inline-flex', alignItems: 'center', gap: 2, height: 44, padding: '0 8px', fontSize: 16, color: tk.accent }}>
-            <ChevronLeft s={20} />Portfolio
-          </button>
-          <span style={{ fontSize: 16, fontWeight: 600, opacity: tucked ? 1 : 0, transition: 'opacity .18s' }}>{detail.title}</span>
+    <div className={`${s.scroller} ${p.page}`}>
+      <header className={s.bar}>
+        <div className={s.wrap}>
           <button
-            onClick={toggleDark}
-            aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-            style={{
-              justifySelf: 'end', width: 44, height: 44, borderRadius: '50%', color: tk.label2,
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              background: dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.05)',
-            }}
+            type="button" className={`${s.button} ${p.back}`} aria-label="Back to the portfolio"
+            onClick={() => { if (cameFromPortfolio()) router.back(); else go('/'); }}
           >
-            {dark ? <SunIcon s={17} /> : <MoonIcon s={17} />}
+            <Icon name="back" w={2.2} /><span className={s.wide}>Back</span>
           </button>
+          <Link className={s.me} href="/" aria-label={ME.name}><Image src={profilePhoto} alt="" width={34} height={34} /><span>{ME.name}</span></Link>
+          <ThemeToggle className={`${s.button} ${s.round}`} />
+          <a className={`${s.button} ${s.primary}`} href={resumeFile.href} {...away}>Resume</a>
         </div>
-      </nav>
+      </header>
 
-      <div style={{ maxWidth: 960, margin: '0 auto', paddingBottom: 'calc(40px + env(safe-area-inset-bottom, 0px))' }}>
-        <header className="pp-head" style={{ display: 'flex', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap' }}>
-          <div style={{ flex: 1, minWidth: 240 }}>
-            <div style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: '.8px', textTransform: 'uppercase', color: tk.label2 }}>
-              {PLATFORM[summary.platform]} · {detail.year}
-            </div>
-            <h1 ref={titleRef} className="pp-title" style={{ marginTop: 4, fontWeight: 700, letterSpacing: '-1px', lineHeight: 1.05 }}>{detail.title}</h1>
-            <p style={{ marginTop: 6, fontSize: 17, color: tk.label2 }}>{detail.type}</p>
+      <div className={s.wrap}>
+        <div className={p.head}>
+          <div>
+            <p>{PLATFORM[summary.platform]}, {detail.year}</p>
+            <h1>{detail.title}</h1>
+            <p>{summary.tagline}</p>
           </div>
-          <div className="pp-actions" style={{ display: 'flex', gap: 8 }}>
-            {detail.githubrepo && (
-              <a href={detail.githubrepo} target="_blank" rel="noopener noreferrer" style={{
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                height: 44, padding: '0 18px', borderRadius: 12, fontSize: 15, fontWeight: 600, background: tk.select, color: '#fff',
-              }}>
-                <GitHubIcon s={17} />View on GitHub
-              </a>
-            )}
-            {detail.isLive && detail.livelink && (
-              <a href={detail.livelink} target="_blank" rel="noopener noreferrer" style={{
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                height: 44, padding: '0 18px', borderRadius: 12, fontSize: 15, fontWeight: 600,
-                background: dark ? '#1c1c1e' : '#fff', color: tk.label,
-              }}>
-                Live demo <ArrowUpRight s={12} />
-              </a>
-            )}
+          <div className={s.row}>
+            {detail.githubrepo && <a className={s.button} href={detail.githubrepo} {...away}><Icon name="code" />View on GitHub</a>}
+            {detail.isLive && detail.livelink && <a className={s.button} href={detail.livelink} {...away}>Live demo<Icon name="out" s={17} w={2.1} /></a>}
           </div>
-        </header>
-
-        <div className="pp-card" style={{ background: dark ? '#1c1c1e' : '#fff' }}>
-          <Showcase title={detail.title} dark={dark} level={2} animate={false} />
         </div>
+        <div className={p.body}><Showcase title={detail.title} dark={dark} page /></div>
       </div>
     </div>
   );

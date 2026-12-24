@@ -13,6 +13,13 @@ export const LinkedInIcon = ({ s = 16 }: P) => (
   </svg>
 );
 
+// The letters alone, for a tile that is already LinkedIn blue
+export const LinkedInLetters = ({ s = 16 }: P) => (
+  <svg width={s} height={s} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M5.2 8.7H2.3V21h2.9zM3.75 3.2a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5zM21.7 14c0-3.7-2-5.5-4.6-5.5-2.1 0-3.1 1.2-3.6 2V8.7h-2.9V21h2.9v-6.5c0-1.7.9-2.9 2.5-2.9s2.3 1.1 2.3 2.9V21h2.9z" />
+  </svg>
+);
+
 export const MoonIcon = ({ s = 15 }: P) => (
   <svg width={s} height={s} viewBox="0 0 16 16" fill="none" aria-hidden="true">
     <path d="M13 9.6A5.5 5.5 0 0 1 6.4 3a5.5 5.5 0 1 0 6.6 6.6Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
@@ -23,13 +30,6 @@ export const SunIcon = ({ s = 15 }: P) => (
   <svg width={s} height={s} viewBox="0 0 16 16" fill="none" aria-hidden="true">
     <circle cx="8" cy="8" r="3" stroke="currentColor" strokeWidth="1.5" />
     <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-  </svg>
-);
-
-export const SearchIcon = ({ s = 16 }: P) => (
-  <svg width={s} height={s} viewBox="0 0 16 16" fill="none" aria-hidden="true">
-    <circle cx="6.8" cy="6.8" r="5.2" stroke="currentColor" strokeWidth="1.5" />
-    <path d="M10.6 10.6 14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
   </svg>
 );
 

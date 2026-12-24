@@ -217,14 +217,14 @@ function SqlTable({ table }: { table: TableResult }) {
 function NeofetchView({ theme }: { theme: string }) {
   const rows: [string, string][] = [
     ['Role', ME.title],
-    ['Current', `${experiences[0].title} @ ${experiences[0].company}`],
+    ['Current', `${experiences[0].title} @ ${experiences[0].short}`],
     ['Stack', coreStack.map(c => c.name).join(' · ')],
     ['Location', ME.location],
-    ['Education', `${education[0].degree}, ${education[0].institution}`],
+    ['Education', `B.S. ${education[0].field}, UVI`],
     ['Theme', theme],
   ];
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 22px', alignItems: 'flex-start', padding: '4px 0' }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 50px', alignItems: 'flex-start', padding: '4px 0' }}>
       <pre style={{ margin: 0, lineHeight: 1.2, color: '#60a5fa', fontSize: 11.5, fontFamily: 'inherit' }}>{[
         '████████╗██████╗ ',
         '╚══██╔══╝██╔══██╗',
@@ -255,17 +255,22 @@ export default function TerminalWindow({
   setDark,
   setWallpaper,
   onOpen,
+  takesKeys,
 }: {
   dark: boolean;
   setDark: (v: boolean | ((p: boolean) => boolean)) => void;
   setWallpaper: (w: WallpaperVariant) => void;
   onOpen: (id: string) => void;
+  takesKeys: () => boolean;
 }) {
-  const [entries, setEntries] = useState<Entry[]>([WELCOME]);
+  const [entries, setEntries] = useState<Entry[]>(() => [
+    WELCOME,
+    { id: 1, cmd: 'neofetch', neofetch: { theme: dark ? 'Dark' : 'Light' } },
+  ]);
   const [input, setInput] = useState('');
   const [history, setHistory] = useState<string[]>([]);
   const [histIdx, setHistIdx] = useState(-1);
-  const nextId = useRef(1);
+  const nextId = useRef(2);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -274,7 +279,8 @@ export default function TerminalWindow({
   }, [entries]);
 
   useEffect(() => {
-    inputRef.current?.focus({ preventScroll: true });
+    if (takesKeys()) inputRef.current?.focus({ preventScroll: true });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const push = (entry: Omit<Entry, 'id'>) => {
@@ -319,9 +325,9 @@ export default function TerminalWindow({
             '  education       degree and certifications',
             '  contact         email and links',
             '  neofetch        stack summary',
-            '  open <app>      open window (sketch, photos, projects, artifyme, resume)',
+            '  open <app>      open window (sketch, desk, photos, projects, resume)',
             '  theme [l|d]     switch light or dark mode',
-            '  wallpaper <id>  splash | bubbles | mesh | dynamic',
+            `  wallpaper <id>  ${WALLPAPERS.map(w => w.id).join(' | ')}`,
             '  clear           clear output',
             '',
             'SQL queries (projects, experience, skills, certifications, education)',
@@ -390,7 +396,7 @@ export default function TerminalWindow({
         return;
       case 'open': {
         const target = arg.toLowerCase();
-        const winIds = ['about', 'projects', 'experience', 'skills', 'contact', 'photos', 'weather', 'sketch', 'terminal'];
+        const winIds = ['about', 'projects', 'experience', 'skills', 'contact', 'photos', 'weather', 'sketch', 'terminal', 'desk'];
         if (target === 'resume') {
           requestResume();
           push({ cmd: line, out: 'Opened Resume dialog.', tone: 'accent' });
@@ -438,7 +444,27 @@ export default function TerminalWindow({
     }
   };
 
+  // The Mac's own demo in the home page's tile. A real keystroke takes over.
+  const run = useRef(exec);
+  run.current = exec;
+  const typing = useRef(0);
+  useEffect(() => {
+    const onType = (e: Event) => {
+      const text = (e as CustomEvent<string>).detail;
+      let n = 0;
+      const step = () => {
+        n++;
+        setInput(text.slice(0, n));
+        typing.current = window.setTimeout(n < text.length ? step : () => run.current(text), n < text.length ? 38 : 260);
+      };
+      step();
+    };
+    window.addEventListener('typeInTerminal', onType);
+    return () => { window.removeEventListener('typeInTerminal', onType); clearTimeout(typing.current); };
+  }, []);
+
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    clearTimeout(typing.current);
     if (e.key === 'Enter') {
       exec(input);
     } else if (e.key === 'ArrowUp') {
@@ -451,12 +477,13 @@ export default function TerminalWindow({
       e.preventDefault();
       if (histIdx <= 0) { setHistIdx(-1); setInput(''); }
       else { setHistIdx(histIdx - 1); setInput(history[histIdx - 1]); }
-    } else if (e.key === 'Tab') {
-      e.preventDefault();
+    } else if (e.key === 'Tab' && !e.shiftKey) {
+      // With nothing to complete, Tab moves on as it does anywhere
       const q = input.trim().toLowerCase();
-      if (!q) return;
-      const hit = ALL_CMDS.find(c => c.toLowerCase().startsWith(q));
-      if (hit) setInput(hit);
+      const hit = q && ALL_CMDS.find(c => c.toLowerCase().startsWith(q));
+      if (!hit || hit === input) return;
+      e.preventDefault();
+      setInput(hit);
     } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'l') {
       e.preventDefault();
       setEntries([]);
@@ -554,7 +581,7 @@ export default function TerminalWindow({
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={onKeyDown}
-            className="terminal-command"
+            className="terminal-command focus-caret"
             aria-label="Terminal command input"
             autoComplete="off"
             autoCorrect="off"
@@ -573,7 +600,8 @@ export default function TerminalWindow({
       <div
         onClick={e => e.stopPropagation()}
         style={{
-          height: 36, flexShrink: 0, padding: '0 14px',
+          height: 36, flexShrink: 0, padding: '0 26px 0 14px',
+          maskImage: 'linear-gradient(90deg, #000 calc(100% - 26px), transparent)', WebkitMaskImage: 'linear-gradient(90deg, #000 calc(100% - 26px), transparent)',
           borderTop: '1px solid rgba(255,255,255,.07)',
           background: '#13161d', display: 'flex', alignItems: 'center', gap: 6,
           overflowX: 'auto', scrollbarWidth: 'none',

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { T } from './tokens';
+import { useCloseOnBack } from '@/components/nav';
 import { resumeFile } from '@/constants';
 
 // Confirms before downloading. Triggers call requestResume(); each view mounts
@@ -25,6 +26,7 @@ export default function ResumeDialog({ dark, touch = false }: { dark: boolean; t
   const [size, setSize] = useState<string | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
+  useCloseOnBack(() => setOpen(false));
 
   useEffect(() => {
     const onRequest = () => {

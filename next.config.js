@@ -3,6 +3,14 @@ const nextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
   },
+  // Older links: the Mac was the front page and the plain page was /classic
+  async redirects() {
+    return [
+      { source: '/', has: [{ type: 'query', key: 'app' }], destination: '/mac', permanent: false },
+      { source: '/classic', destination: '/', permanent: false },
+      { source: '/classic/project/:title', destination: '/project/:title', permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

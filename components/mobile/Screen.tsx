@@ -34,8 +34,8 @@ export default function Screen({ id, title, dark, setDark, hidden, scrollRef, on
         ref={scrollRef}
         onScroll={e => { const t = e.currentTarget.scrollTop > 44; if (t !== tucked) setTucked(t); }}
         style={{
-          position: 'absolute', inset: '0 0 calc(28px + env(safe-area-inset-bottom, 0px))', overflowY: 'auto', overscrollBehavior: 'contain',
-          paddingBottom: 12,
+          position: 'absolute', inset: 0, overflowY: 'auto', overscrollBehavior: 'contain',
+          paddingBottom: 'calc(24px + env(safe-area-inset-bottom, 0px))',
         }}
       >
         <div style={{ maxWidth: 560, margin: '0 auto' }}>
@@ -50,9 +50,9 @@ export default function Screen({ id, title, dark, setDark, hidden, scrollRef, on
   );
 }
 
-export function HomeButton({ onClick, color }: { onClick: () => void; color: string }) {
+export function HomeButton({ onClick, color, onReady }: { onClick: () => void; color: string; onReady?: () => void }) {
   return (
-    <button data-home="" onClick={onClick} className="m-press" style={{
+    <button ref={el => { if (el) onReady?.(); }} data-home="" onClick={onClick} className="m-press" style={{
       pointerEvents: 'auto', height: 44, marginLeft: 2, padding: '0 10px 0 6px',
       borderRadius: 17, display: 'inline-flex', alignItems: 'center', gap: 2, fontSize: 17, color,
       background: 'transparent',

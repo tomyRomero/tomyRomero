@@ -4,18 +4,20 @@ import { createPortal } from 'react-dom';
 import { T } from './tokens';
 import Image from 'next/image';
 import { ME, projects, skills, resumeFile } from '@/constants';
-import { requestProjectDetail } from './windows/windowBus';
+import { requestProjectDetail, requestSkill } from './windows/windowBus';
 import { requestResume } from './ResumeDialog';
 import { GitHubIcon, LinkedInIcon, MoonIcon as MoonLine } from './Icons';
 import { WALLPAPERS, type WallpaperVariant } from './wallpaperList';
 import type { Win, WinAction } from './winTypes';
 import { copyText } from '@/components/copyText';
-import { Link, useNavigate } from '@/components/nav';
+import { useLeave } from '@/components/nav';
+import { ChevronLeft } from './Native';
+import ScrollThumbs from './ScrollThumbs';
 
 const WIN_TITLES: Record<string, string> = {
   about: 'About Me', projects: 'Projects',
   experience: 'Experience', skills: 'Skills', contact: 'Contact', photos: 'Photos', weather: 'Weather',
-  sketch: 'Sketch', terminal: 'Terminal',
+  sketch: 'Sketch', terminal: 'Terminal', desk: 'My Desk',
 };
 
 // Status icons
@@ -112,6 +114,7 @@ function SpotGlyph({ glyph, img, sel, dark }: { glyph: Glyph; img?: string; sel:
 }
 
 interface Props {
+  active: boolean;
   dark: boolean;
   setDark: React.Dispatch<React.SetStateAction<boolean>>;
   wins: Win[];
@@ -132,9 +135,8 @@ interface MenuItem {
   shortcut?: string;
 }
 
-export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalPop, wallpaper, setWallpaper, hasCustomWallpaper }: Props) {
+export default function MenuBar({ active: inUse, dark, setDark, wins, dispatch, calPop, setCalPop, wallpaper, setWallpaper, hasCustomWallpaper }: Props) {
   const tk = T(dark);
-  const go = useNavigate();
   const [clock, setClock]         = useState('');
   const [active, setActive]       = useState<string | null>(null);
   const [toast, setToast]         = useState<string | null>(null);
@@ -163,8 +165,15 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
+  const leave = useLeave();
+  const spotPanel = useRef<HTMLDivElement>(null);
+  // The arrow keys can choose a result that is out of view
+  const followSel = () => requestAnimationFrame(() => spotPanel.current?.querySelector('[data-sel]')?.scrollIntoView({ block: 'nearest' }));
+  useEffect(() => { if (!inUse) setSpotlight(false); }, [inUse]);
+
   // ⌘K and ⌘F open Spotlight (⌃⌘F is left for Full Screen)
   useEffect(() => {
+    if (!inUse) return;
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey)) return;
       const k = e.key.toLowerCase();
@@ -175,7 +184,7 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [inUse]);
 
   // Search index
   type SpotItem = {
@@ -193,10 +202,11 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
     { category: 'Windows', label: 'Experience', desc: 'Work history',       glyph: 'experience', action: openWin('experience') },
     { category: 'Windows', label: 'Skills',     desc: 'Tech stack',         glyph: 'skills',     action: openWin('skills') },
     { category: 'Windows', label: 'Contact',    desc: 'Get in touch',       glyph: 'contact',    action: openWin('contact') },
-    { category: 'Windows', label: 'Photos',     desc: 'Project screenshots', glyph: 'photos',    keywords: 'screenshots pictures gallery', action: openWin('photos') },
+    { category: 'Windows', label: 'Photos',     desc: 'My photos, project screenshots', glyph: 'photos', keywords: 'screenshots pictures gallery', action: openWin('photos') },
     { category: 'Windows', label: 'Weather',    desc: 'Ocala forecast',      glyph: 'weather',   keywords: 'temperature forecast rain', action: openWin('weather') },
     { category: 'Windows', label: 'Sketch',     desc: 'Draw and paint canvas', glyph: 'sketch',  keywords: 'paint draw canvas brush art freeform', action: openWin('sketch') },
     { category: 'Windows', label: 'Terminal',   desc: 'Portfolio shell & SQL', glyph: 'terminal', keywords: 'cli sql console bash shell query', action: openWin('terminal') },
+    { category: 'Windows', label: 'My Desk',    desc: 'The playful way in',  glyph: 'projects', img: '/icons/desk.webp', keywords: 'table basketball toys play fun', action: openWin('desk') },
   ];
   const projectItems: SpotItem[] = projects.map(p => ({
     category: 'Projects', label: p.title, desc: p.tagline, glyph: 'projects' as Glyph, img: p.image ?? undefined,
@@ -209,12 +219,13 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
     ...winItems,
     ...projectItems,
     ...Object.entries(skills).flatMap(([cat, items]) =>
-      items.map(s => ({ category: 'Skills', label: s, desc: cat, glyph: 'skill' as Glyph, action: openWin('skills') }))
+      items.map(s => ({ category: 'Skills', label: s, desc: cat, glyph: 'skill' as Glyph, action: () => { requestSkill(s); openWin('skills')(); } }))
     ),
     { category: 'Links', label: 'GitHub',   desc: ME.github,   glyph: 'github',   action: () => { window.open(ME.github, '_blank', 'noopener,noreferrer'); done(); } },
     { category: 'Links', label: 'LinkedIn', desc: ME.linkedin, glyph: 'linkedin', action: () => { window.open(ME.linkedin, '_blank', 'noopener,noreferrer'); done(); } },
     { category: 'Links', label: 'Email',    desc: ME.email,    glyph: 'email',    action: () => { window.location.href = `mailto:${ME.email}`; done(); } },
     { category: 'Actions', label: dark ? 'Light Mode' : 'Dark Mode', desc: 'Toggle light and dark mode', glyph: 'moon', keywords: 'dark light theme appearance', action: () => { setDark(d => !d); done(); } },
+    { category: 'Actions', label: 'Classic View', desc: 'Back to the page', glyph: 'resume', keywords: 'home website exit leave', action: () => { done(); leave(); } },
     { category: 'Actions', label: 'Open All', desc: 'Open all windows', glyph: 'grid', action: () => { dispatch({ type: 'OPEN_ALL' }); done(); } },
   ];
 
@@ -267,7 +278,7 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
     return () => document.removeEventListener('fullscreenchange', handler);
   }, []);
 
-  // Close menus on outside click
+  // Close menus on outside click and Escape
   useEffect(() => {
     if (!active && !wifiPop && !batPop && !calPop) return;
     const handler = (e: Event) => {
@@ -279,9 +290,17 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
         setCalPop(false);
       }
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();   // not for the window underneath as well
+      document.querySelector<HTMLElement>('.mac-menubar [aria-expanded="true"]')?.focus();
+      setActive(null); setWifiPop(false); setBatPop(false); setCalPop(false);
+    };
+    document.addEventListener('keydown', onKey, true);
     document.addEventListener('mousedown', handler, true);
     document.addEventListener('touchstart', handler, true);
     return () => {
+      document.removeEventListener('keydown', onKey, true);
       document.removeEventListener('mousedown', handler, true);
       document.removeEventListener('touchstart', handler, true);
     };
@@ -298,6 +317,7 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
 
   // Edit menu shortcuts (only ones browsers don't reserve)
   useEffect(() => {
+    if (!inUse) return;
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || !e.shiftKey) return;
       const k = e.key.toLowerCase();
@@ -307,7 +327,7 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [copy]);
+  }, [copy, inUse]);
 
   const toggleFS = () => {
     if (isFS) { document.exitFullscreen?.(); }
@@ -365,11 +385,18 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
         { label: 'Open Contact…',
           action: () => { close(); dispatch({ type: 'OPEN', id: 'contact' }); } },
         { div: true },
+        { label: 'Open Photos…',
+          action: () => { close(); dispatch({ type: 'OPEN', id: 'photos' }); } },
+        { label: 'Open Weather…',
+          action: () => { close(); dispatch({ type: 'OPEN', id: 'weather' }); } },
         { label: 'Open Sketch…',
           action: () => { close(); dispatch({ type: 'OPEN', id: 'sketch' }); } },
         { label: 'Open Terminal…',
           action: () => { close(); dispatch({ type: 'OPEN', id: 'terminal' }); } },
+        { label: 'Open My Desk…',
+          action: () => { close(); dispatch({ type: 'OPEN', id: 'desk' }); } },
         { div: true },
+        { label: 'Download Resume…', action: () => { close(); requestResume(); } },
         { label: 'Print Portfolio',  shortcut: '⌘P',
           action: () => { close(); window.print(); } },
         { div: true },
@@ -395,7 +422,7 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
         { label: dark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
           action: () => { setDark(d => !d); close(); } },
         { label: 'Classic View',
-          action: () => { close(); go('/classic'); } },
+          action: () => { close(); leave(); } },
         { div: true },
         { label: isFS ? 'Exit Full Screen' : 'Enter Full Screen',
           shortcut: '⌃⌘F', action: toggleFS },
@@ -420,7 +447,7 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
       id: 'help', label: 'Help', items: [
         { label: 'About This Portfolio',
           action: () => showToast(`macOS-style portfolio built with Next.js · ${new Date().getFullYear()}`) },
-        { label: 'Show Welcome Tip',
+        { label: 'Show Welcome Note',
           action: () => { close(); window.dispatchEvent(new Event('welcomeReplay')); } },
         { div: true },
         { label: 'Traffic Light Guide',
@@ -454,10 +481,12 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
           onClick={() => { setSpotlight(false); setSpotQ(''); setSpotSel(0); }}
         >
           <div
+            ref={spotPanel}
             role="dialog"
             aria-modal="true"
             aria-label="Spotlight search"
             style={{
+              position: 'relative', ['--thumb' as string]: dark ? 'rgba(255,255,255,.32)' : 'rgba(0,0,0,.3)',
               width: 620, background: tk.dropBg, borderRadius: 16,
               border: `1px solid ${tk.border}`,
               boxShadow: '0 32px 80px rgba(0,0,0,.44)', overflow: 'hidden',
@@ -476,19 +505,19 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
                   stroke={tk.textMuted} strokeWidth="1.5" strokeLinecap="round" />
               </svg>
               <input
-                autoFocus
+                autoFocus className="focus-caret"
                 value={spotQ}
                 onChange={e => { setSpotQ(e.target.value); setSpotSel(0); }}
                 placeholder="Search projects, skills, windows…"
                 onKeyDown={e => {
                   if (e.key === 'Escape') { setSpotlight(false); setSpotQ(''); setSpotSel(0); }
-                  if (e.key === 'ArrowDown') { e.preventDefault(); setSpotSel(i => Math.min(i + 1, spotResults.length - 1)); }
-                  if (e.key === 'ArrowUp')   { e.preventDefault(); setSpotSel(i => Math.max(i - 1, 0)); }
+                  if (e.key === 'ArrowDown') { e.preventDefault(); setSpotSel(i => Math.min(i + 1, spotResults.length - 1)); followSel(); }
+                  if (e.key === 'ArrowUp')   { e.preventDefault(); setSpotSel(i => Math.max(i - 1, 0)); followSel(); }
                   if (e.key === 'Enter' && spotResults[spotSel]) { spotResults[spotSel].action(); setSpotSel(0); }
                 }}
                 style={{
                   flex: 1, border: 'none', background: 'transparent',
-                  fontSize: 17, color: tk.text,
+                  fontSize: 17, color: tk.text, caretColor: tk.accent,
                   fontFamily: 'var(--font-sans), sans-serif', outline: 'none',
                 }}
               />
@@ -507,15 +536,14 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
             </div>
 
             {spotResults.length > 0 ? (
-              <div style={{ maxHeight: 380, overflowY: 'auto' }}>
+              <div style={{ maxHeight: 380, overflowY: 'auto', scrollbarWidth: 'none' }}>
                 {(Array.from(new Set(spotResults.map(r => r.category)))).map(cat => {
                   const items = spotResults.filter(r => r.category === cat);
                   return (
                     <div key={cat}>
                       <div style={{
-                        padding: '8px 18px 4px', fontSize: 11,
-                        fontWeight: 600, letterSpacing: '.5px',
-                        color: tk.textMuted, textTransform: 'uppercase',
+                        padding: '8px 18px 4px', fontSize: 12.5,
+                        fontWeight: 600, color: tk.textMuted,
                         fontFamily: 'var(--font-sans), sans-serif',
                       }}>
                         {cat}
@@ -526,15 +554,14 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
                         return (
                           <button
                             key={item.category + item.label}
+                            data-sel={isSel || undefined}
                             onClick={item.action}
                             onMouseEnter={() => setSpotSel(flatIdx)}
                             style={{
                               display: 'flex', alignItems: 'center', gap: 12,
-                              width: isSel ? 'calc(100% - 12px)' : '100%',
-                              padding: '8px 18px', border: 'none', cursor: 'pointer',
-                              background: isSel ? tk.hlColor : 'transparent',
-                              borderRadius: isSel ? 8 : 0,
-                              margin: isSel ? '0 6px' : '0',
+                              width: 'calc(100% - 12px)', margin: '0 6px',
+                              padding: '8px 12px', border: 'none', cursor: 'pointer',
+                              background: isSel ? tk.hlColor : 'transparent', borderRadius: 8,
                               transition: 'background .1s',
                               fontFamily: 'var(--font-sans), sans-serif',
                               textAlign: 'left' as const,
@@ -579,6 +606,7 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
                 No results for <strong style={{ color: tk.text }}>&ldquo;{spotQ}&rdquo;</strong>
               </div>
             )}
+            <ScrollThumbs host={spotPanel} ends={10} />
           </div>
         </div>,
         document.body
@@ -596,6 +624,8 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
           WebkitBackdropFilter: 'blur(36px) saturate(2.0)',
           borderBottom: `1px solid ${tk.divider}`,
           color: tk.text, fontFamily: 'var(--font-sans), sans-serif',
+          // --corner is the rounding of the tile the Mac sits in, 0 at full size
+          padding: '0 calc(var(--corner, 0px) * .45)', transition: 'padding .64s cubic-bezier(.32,.06,.1,1)',
           animation: 'menuSlideDown .45s .05s cubic-bezier(.16,1,.3,1) both',
         }}
       >
@@ -604,6 +634,7 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
             <div key={menu.id} style={{ position: 'relative', height: '100%' }}>
               <button
                 onClick={e => { e.stopPropagation(); setWifiPop(false); setBatPop(false); setCalPop(false); setActive(active === menu.id ? null : menu.id); }}
+                aria-expanded={active === menu.id}
                 style={{
                   height: '100%', padding: '0 10px', border: 'none', cursor: 'pointer',
                   fontFamily: 'var(--font-sans), sans-serif',
@@ -686,20 +717,21 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
           display: 'flex', alignItems: 'center', gap: 6,
           paddingRight: 14, height: '100%',
         }}>
-          <Link
-            href="/classic"
+          <button
+            onClick={leave}
             style={{
-              height: 22, padding: '0 8px', marginRight: 4, borderRadius: 5, display: 'flex', alignItems: 'center',
-              fontSize: 13, fontWeight: 500, color: tk.text, opacity: .78, whiteSpace: 'nowrap', transition: 'opacity .15s, background .15s',
+              height: 22, padding: '0 10px 0 6px', marginRight: 6, borderRadius: 6, display: 'flex', alignItems: 'center', gap: 3,
+              fontSize: 13, fontWeight: 600, color: tk.text, background: tk.pillBg, whiteSpace: 'nowrap', transition: 'background .15s, color .15s',
             }}
-            onMouseEnter={e => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.background = tk.pillBg; }}
-            onMouseLeave={e => { e.currentTarget.style.opacity = '.78'; e.currentTarget.style.background = 'transparent'; }}
+            onMouseEnter={e => { e.currentTarget.style.background = tk.hlColor; e.currentTarget.style.color = '#fff'; }}
+            onMouseLeave={e => { e.currentTarget.style.background = tk.pillBg; e.currentTarget.style.color = tk.text; }}
           >
-            Classic view
-          </Link>
+            <ChevronLeft s={15} />Classic view
+          </button>
           <div style={{ position: 'relative' }}>
             <button
               aria-label="Wi-Fi"
+              aria-expanded={wifiPop}
               onClick={e => { e.stopPropagation(); setActive(null); setBatPop(false); setWifiPop(p => !p); }}
               style={{
                 display: 'flex', alignItems: 'center', opacity: wifiPop ? 1 : .70,
@@ -760,6 +792,7 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
           <div style={{ position: 'relative' }}>
             <button
               aria-label="Battery"
+              aria-expanded={batPop}
               onClick={e => { e.stopPropagation(); setActive(null); setWifiPop(false); setBatPop(p => !p); }}
               style={{
                 display: 'flex', alignItems: 'center', opacity: batPop ? 1 : .78,
@@ -855,7 +888,8 @@ export default function MenuBar({ dark, setDark, wins, dispatch, calPop, setCalP
           {/* Clock and calendar */}
           <div style={{ position: 'relative' }}>
             <button
-              onClick={e => {
+              aria-expanded={calPop}
+            onClick={e => {
                 e.stopPropagation();
                 setActive(null); setWifiPop(false); setBatPop(false);
                 setCalPop(p => !p);

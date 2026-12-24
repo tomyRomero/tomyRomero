@@ -8,9 +8,9 @@ export function GroupLabel({ children, dark }: { children: React.ReactNode; dark
   return (
     <div style={{
       padding: '24px 32px 7px', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
-      fontSize: 13, color: tk.label2, textTransform: 'uppercase', letterSpacing: '.3px',
+      color: tk.label2,
     }}>
-      <h3 style={{ fontSize: 13, fontWeight: 400 }}>{children}</h3>
+      <h3 style={{ fontSize: 14, fontWeight: 500 }}>{children}</h3>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { NOISE_GLSL } from './gl';
 
-// Bubbles wallpaper background. 1440×900 design space, y up, x from the center.
-export const BUBBLES_FS = `#version 300 es
+// The sea behind the bubbles. 1440×900 design space, y up, x from the center.
+export const SEA_FS = `#version 300 es
 precision highp float;
 out vec4 outColor;
 uniform vec2 uRes;
@@ -12,27 +12,17 @@ ${NOISE_GLSL}
 
 float px;
 
-// Distance between the nearest two drifting cell centers: small along the
-// seams, which is where light bunches up into caustics
-float cells(vec2 x, float t) {
-  vec2 n = floor(x), f = fract(x);
-  float f1 = 8., f2 = 8.;
-  for (int j = -1; j <= 1; j++)
-  for (int i = -1; i <= 1; i++) {
-    vec2 g = vec2(float(i), float(j));
-    vec2 o = .5 + .42 * sin(t + 6.2831 * h22(n + g));
-    float d = length(g + o - f);
-    if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d;
-  }
-  return f2 - f1;
-}
-// Two layers of thin, wobbly seams; the domain warp bends the straight cell
-// edges into the curved webs real caustics make
+// Light bunched up by ripples into a net of thin bright lines
 float caustic(vec2 x, float t) {
-  x += .4 * vec2(n2(x * .7 + t * .15), n2(x * .7 + 4.7 - t * .12));
-  float a = 1. - smoothstep(0., .11, cells(x, t));
-  float b = 1. - smoothstep(0., .11, cells(x * 1.27 + 3.1, t * 1.15 + 1.7));
-  return max(a, b * .75) * (.55 + .45 * n2(x * .5 + t * .2));
+  vec2 q = mod(x * 1.7, 6.28318) - 250., i = q;
+  float c = 1.;
+  for (int n = 0; n < 4; n++) {
+    float tt = t * .8 * (1. - 3.5 / float(n + 1));
+    i = q + vec2(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x));
+    c += 1. / length(vec2(q.x / (sin(i.x + tt) / .005), q.y / (cos(i.y + tt) / .005)));
+  }
+  c = 1.17 - pow(c / 4., 1.4);
+  return clamp(pow(abs(c), 7.) * 1.25, 0., 1.);
 }
 
 float floorY(float x) { return 64. + 26. * (fbm1(x * .0034 + 2.) - .5) * 2. + 4. * n1(x * .03); }
@@ -71,7 +61,7 @@ void main() {
   // The underside of the surface, rippling
   float band = smoothstep(790., 900., p.y);
   if (band > 0.) {
-    float sc = caustic(vec2(p.x * .009, p.y * .022) + vec2(t * .05, 0.), t * .7);
+    float sc = caustic(vec2(p.x * .0042, p.y * .017) + vec2(t * .02, 0.), t * .9);
     col += uRay * (sc * .22 + .14) * band * band;
   }
 
@@ -87,7 +77,7 @@ void main() {
       float dd = length(f - o) * sc;
       float size = .7 + fk * .45;
       float pulse = mix(.8, .35 + .65 * pow(.5 + .5 * sin(t * (1. + r) + r * 60.), 3.), uDark);
-      col += uSnow * (1. - smoothstep(size, size + px * 1.2, dd)) * (.14 + .14 * fk) * pulse;
+      col += uSnow * (1. - smoothstep(size * .4, size + px * 1.6, dd)) * (.14 + .12 * fk) * pulse;
       col += uSnow * exp(-dd / 5.) * .1 * uDark * pulse;
     }
   }
@@ -112,11 +102,14 @@ void main() {
   float fl = floorY(p.x);
   float fcov = clamp((fl - p.y) / px + .5, 0., 1.);
   if (fcov > 0.) {
-    vec3 sand = uSand * (.86 + .16 * fbm2(p * vec2(.02, .07)));
+    vec3 sand = uSand * (.86 + .16 * fbm2(p * vec2(.05, .11)));
     sand *= .8 + .2 * smoothstep(fl - 70., fl, p.y);
-    float ca = caustic(p * vec2(.013, .026), t * .55);
-    sand += uRay * ca * (.26 - .16 * uDark);
-    sand = mix(sand, uDeep, .3);
+    // The floor runs away from us, so the net of light tightens toward its far edge
+    float z = 90. / (fl - p.y + 26.);
+    float ca = caustic(vec2(p.x * .0105 * z, z * 3.1), t * .9) * smoothstep(3.4, 1.4, z);
+    sand *= .82 + .3 * smoothstep(3.2, .8, z);
+    sand += uRay * ca * (.5 - .3 * uDark);
+    sand = mix(sand, uDeep, .24);
     col = mix(col, sand, fcov);
   }
 
@@ -129,8 +122,13 @@ void main() {
     if (h < 0. || h > 1.) continue;
     float sway = sin(t * .55 + gb.w + h * 2.2) * 22. * pow(h, 1.4) + 14. * h * h;
     float w = gb.z * pow(1. - h, .55) + .6;
-    float cov = clamp((w - abs(p.x - gb.x - sway)) / px + .5, 0., 1.);
-    vec3 gc = uGrass * (.75 + .45 * h) * (.85 + .15 * sin(gb.w * 3.));
+    float across = (p.x - gb.x - sway) / w;
+    float cov = clamp((1. - abs(across)) * w / px + .5, 0., 1.);
+    // A curved blade: lit on the side the light comes from, brighter toward the
+    // tip where it shines through, with a pale rib down the middle
+    vec3 gc = uGrass * (.62 + .75 * h * h) * (.85 + .15 * sin(gb.w * 3.));
+    gc *= 1. - .3 * across;
+    gc += uRay * (.05 * exp(-across * across * 40.) + .1 * h * h * (1. - abs(across))) * (1. - .7 * uDark);
     col = mix(col, mix(gc, uMid, .18 * (1. - h)), cov * .92);
   }
 
@@ -141,3 +139,74 @@ void main() {
   outColor = vec4(col, 1.);
 }
 `;
+
+// One bubble on its own square, over the sea drawn above. q: -1 to 1 across it.
+export const BUBBLE_VS = `#version 300 es
+in vec2 aPos;
+uniform vec2 uRes;
+uniform vec3 uBub;
+out vec2 q;
+void main() {
+  q = (aPos * 2. - 1.) * 1.12;
+  gl_Position = vec4((uBub.xy + q * uBub.z) / uRes * 2. - 1., 0., 1.);
+}`;
+
+export const BUBBLE_FS = `#version 300 es
+precision highp float;
+in vec2 q;
+out vec4 outColor;
+uniform sampler2D uSea;
+uniform vec2 uRes;
+uniform vec3 uBub, uTop, uDeep, uRay;
+uniform float uTime, uSeed, uDark, uPx;
+${NOISE_GLSL}
+
+// The color a soap skin turns as it gets thicker
+vec3 film(float x) { return .5 + .5 * cos(6.2831 * (x * vec3(1., 1.22, 1.5) + vec3(0., .33, .62))); }
+
+void main() {
+  float size = uBub.z / uPx;                             // radius in CSS pixels
+  float ang = atan(q.y, q.x), loose = smoothstep(4., 30., size);
+  vec2 d = q * (1. + loose * (.022 * sin(ang * 2. + uTime * 2.1 + uSeed * 9.) + .014 * sin(ang * 3. - uTime * 2.9 + uSeed * 5.)));
+  d.y *= 1.04;
+  float r = length(d), rr = min(r, .999);
+  float cov = clamp((1. - r) * uBub.z + .5, 0., 1.);
+  if (cov <= 0.) discard;
+
+  // Air in water spreads the view: the sea shrinks toward the rim, where it
+  // turns into a mirror of the bright surface above and the deep below
+  vec2 look = uBub.xy + d * uBub.z * mix(1.4, 8., pow(rr, 3.2));
+  vec3 col = texture(uSea, clamp(look / uRes, .003, .997)).rgb * 1.05;
+  vec3 mirror = mix(uDeep, uTop + uRay * .08, smoothstep(-.75, .7, d.y));
+  col = mix(col, mirror, pow(rr, 6.) * .7);
+
+  // Colors sliding down the skin
+  float thick = .55 + rr * .9 + .55 * fbm2(d * 1.5 + vec2(uTime * .07, -uTime * .11) + uSeed * 20.) - d.y * .35;
+  col += (film(thick) - .42) * (.04 + .6 * pow(rr, 3.4)) * (.55 - .15 * uDark) * smoothstep(1., .96, rr);
+
+  // Light gathered on the far side
+  float far = max(dot(normalize(d + 1e-4), normalize(vec2(.42, -.9))), 0.);
+  col += (uRay * .5 + .3) * smoothstep(.55, .92, rr) * smoothstep(1., .95, rr) * pow(far, 5.) * (.95 - .3 * uDark);
+
+  // The light above, bent into a small curved window; soft enough to stay
+  // clean on a bubble a few pixels wide
+  vec2 w = mat2(.84, .54, -.54, .84) * (d - vec2(-.44, .52));
+  w.x += w.y * w.y * 1.5;
+  float soft = max(.05, 1. / size);
+  float win = (1. - smoothstep(0., soft, abs(w.x) - .2)) * (1. - smoothstep(0., soft, abs(w.y) - .085));
+  col += win * smoothstep(.99, .86, rr) * (.88 - .24 * uDark);
+  col += (1. - smoothstep(.03, .03 + soft, length(d - vec2(-.1, .76)))) * (.55 - .2 * uDark) * loose;
+  col += (1. - smoothstep(.03, .03 + soft, length(d - vec2(.42, -.5)))) * .45 * loose;
+
+  // The bright line around the edge, always about a pixel and a half wide
+  float line = smoothstep(1. - 2.6 / size, 1. - .6 / size, rr);
+  col = mix(col, vec3(1.), line * (.34 + .34 * smoothstep(-.3, 1., d.y)) * (1. - .45 * uDark));
+  outColor = vec4(col, 1.) * cov;
+}`;
+
+export const SHOW_FS = `#version 300 es
+precision highp float;
+out vec4 outColor;
+uniform sampler2D uSea;
+uniform vec2 uRes;
+void main() { outColor = vec4(textureLod(uSea, gl_FragCoord.xy / uRes, 0.).rgb, 1.); }`;

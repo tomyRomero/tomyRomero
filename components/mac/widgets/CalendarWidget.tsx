@@ -1,7 +1,8 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { T } from '../tokens';
-import { WidgetFrame, S } from './WidgetFrame';
+import { WidgetFrame } from './WidgetFrame';
+import { S } from '../winTypes';
 
 const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
@@ -35,7 +36,7 @@ export default function CalendarWidget({ dark, onPress }: { dark: boolean; onPre
   return (
     <WidgetFrame dark={dark} w={S} h={S} label={`Calendar: ${full}. Open Calendar`} onPress={onPress}>
       <div style={{ height: '100%', padding: '13px 11px 11px', display: 'flex', flexDirection: 'column' }}>
-        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.5px', textTransform: 'uppercase', color: red, padding: '0 4px' }}>
+        <div style={{ fontSize: 12.5, lineHeight: '15px', fontWeight: 700, color: red, padding: '0 4px' }}>
           {month}
         </div>
         <div style={{

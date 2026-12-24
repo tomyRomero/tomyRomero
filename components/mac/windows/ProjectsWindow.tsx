@@ -66,7 +66,7 @@ function CardCover({ p, dark }: { p: Project; dark: boolean }) {
   return p.cover
     ? (
       <div style={{
-        position: 'relative', aspectRatio: '16 / 8.5', borderRadius: 12, overflow: 'hidden',
+        position: 'relative', aspectRatio: '16 / 10', borderRadius: 12, overflow: 'hidden',
         background: mat, padding: '10px 14px 0', boxSizing: 'border-box',
         display: 'flex', alignItems: 'flex-start', boxShadow: `inset 0 0 0 .5px ${tk.sep}`,
       }}>
@@ -81,7 +81,7 @@ function CardCover({ p, dark }: { p: Project; dark: boolean }) {
 }
 
 // Featured banner
-function Featured({ dark, onOpen, roomy, hidden, animate }: { dark: boolean; onOpen: () => void; roomy: boolean; hidden: boolean; animate: boolean }) {
+function Featured({ dark, onOpen, roomy, large, hidden, animate }: { dark: boolean; onOpen: () => void; roomy: boolean; large: boolean; hidden: boolean; animate: boolean }) {
   const tk = T(dark);
   const p = featured;
   const detail = projectDetails.find(d => d.title === p.title);
@@ -94,11 +94,11 @@ function Featured({ dark, onOpen, roomy, hidden, animate }: { dark: boolean; onO
       display: hidden ? 'none' : undefined, animation: animate ? 'contentFadeIn .4s ease both' : undefined,
     }}>
       <div style={{ position: 'absolute', inset: 0, backgroundImage: `radial-gradient(${dark ? 'rgba(255,220,200,.06)' : 'rgba(120,80,40,.09)'} 1px, transparent 1px)`, backgroundSize: '14px 14px' }} />
-      <div style={{ position: 'relative', height: '100%', maxWidth: roomy ? '56%' : '100%', padding: '14px 26px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-        <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.9px', textTransform: 'uppercase', color: dark ? '#f0b37e' : '#93511e' }}>
-          {PLATFORM[p.platform]} · {p.year}
+      <div style={{ position: 'relative', height: '100%', maxWidth: large ? '56%' : roomy ? '62%' : '100%', padding: '14px 26px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+        <div style={{ fontSize: 14, fontWeight: 600, color: dark ? '#f0b37e' : '#93511e' }}>
+          {PLATFORM[p.platform]}, {p.year}
         </div>
-        <h3 style={{ marginTop: 6, fontSize: 42, fontWeight: 700, letterSpacing: '-1.4px', lineHeight: 1 }}>{p.title}</h3>
+        <h3 style={{ marginTop: 6, fontSize: large ? 42 : 35, fontWeight: 700, letterSpacing: '-1.2px', lineHeight: 1 }}>{p.title}</h3>
         <p style={{ marginTop: 10, fontSize: 16, lineHeight: 1.4, color: dark ? '#d8d2d6' : '#4a4038', maxWidth: 360 }}>{p.tagline}</p>
         <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {stackOf(p).map(t => (
@@ -126,8 +126,8 @@ function Featured({ dark, onOpen, roomy, hidden, animate }: { dark: boolean; onO
         </div>
       </div>
       {roomy && (
-        <div style={{ position: 'absolute', right: '4%', top: 34, width: '40%' }}>
-          <PhoneFan p={p} dark={dark} width={150} sizes="160px" />
+        <div style={{ position: 'absolute', right: large ? '4%' : 0, top: large ? 34 : 44, width: large ? '40%' : '38%' }}>
+          <PhoneFan p={p} dark={dark} width={large ? 150 : 104} sizes="160px" />
         </div>
       )}
     </div>
@@ -218,7 +218,8 @@ export default function ProjectsWindow({ dark }: { dark: boolean }) {
     const pending = consumePendingProjectDetail();
     if (pending && projects.some(p => p.title === pending)) setDetail(pending);
     const h = (e: Event) => {
-      const t = (e as CustomEvent<{ title: string }>).detail?.title;
+      const t = (e as CustomEvent<{ title: string | null }>).detail.title;
+      if (t === null) setDetail(null);
       if (t && projects.some(p => p.title === t)) { consumePendingProjectDetail(); setDetail(t); }
     };
     window.addEventListener('openProjectDetail', h);
@@ -332,7 +333,7 @@ export default function ProjectsWindow({ dark }: { dark: boolean }) {
                   </button>
                 ))}
               </div>
-              <label style={{
+              <label className="focus-box" style={{
                 display: 'flex', alignItems: 'center', gap: 6, height: 28, width: size >= 2 ? 220 : 150, padding: '0 9px',
                 borderRadius: 8, background: tk.fill, color: tk.label2,
               }}>
@@ -369,7 +370,7 @@ export default function ProjectsWindow({ dark }: { dark: boolean }) {
           ) : (
             <div style={{ padding: '4px 24px 28px' }}>
               {/* Filters hide cards instead of unmounting them, so images don't reload */}
-              {layout === 'grid' && <Featured dark={dark} roomy={size >= 1} onOpen={() => setDetail(featured.title)} hidden={!showFeatured} animate={!settled} />}
+              {layout === 'grid' && <Featured dark={dark} roomy={size >= 1} large={size >= 2} onOpen={() => setDetail(featured.title)} hidden={!showFeatured} animate={!settled} />}
               {showFeatured && layout === 'grid' && (
                 <h3 style={{ margin: '18px 2px 12px', fontSize: 17, fontWeight: 600 }}>More projects</h3>
               )}
@@ -378,8 +379,8 @@ export default function ProjectsWindow({ dark }: { dark: boolean }) {
                   No projects match “{query.trim()}”
                 </div>
               ) : layout === 'grid' ? (
-                // Tracks stretch to fill a wide window; one or two results keep card size
-                <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(220px, ${listed.length < 3 ? '340px' : '1fr'}))`, gap: '24px 20px' }}>
+                // Tracks stretch to fill a wide window; a single result keeps card size
+                <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(220px, ${listed.length < 2 ? '340px' : '1fr'}))`, gap: '24px 20px' }}>
                   {projects.map(p => (
                     <Card key={p.title} p={p} dark={dark} i={Math.max(0, listed.indexOf(p))} onOpen={() => setDetail(p.title)} hidden={!listed.includes(p)} animate={!settled} />
                   ))}

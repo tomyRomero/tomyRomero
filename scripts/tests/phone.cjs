@@ -2,28 +2,29 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { pageFor, interactive } = require('./browser.cjs');
 
-test('Tapping the home bar stays in About Me without motion', async t => {
+test('An app on the phone runs to the bottom edge, with no home bar drawn on it', async t => {
   const p = await pageFor(t, { phone: true });
-  await p.goto('/');
+  await p.goto('/mac');
   await interactive(p);
-  await p.locator('nav [data-app=about]').tap();
-  await p.evaluate(() => {
-    const animate = Element.prototype.animate;
-    window.travel = [];
-    Element.prototype.animate = function (frames, timing) {
-      window.travel.push(timing.duration);
-      return animate.call(this, frames, timing);
-    };
-  });
-  const { width, height } = p.viewportSize();
-  await p.touchscreen.tap(width / 2, height - 13);
-  await p.locator('#m-about').waitFor();
-  assert.deepEqual(await p.evaluate(() => window.travel), []);
+  for (const app of ['about', 'experience']) {
+    await p.locator(`nav [data-app=${app}]`).tap();
+    const screen = p.locator(`#m-${app}`);
+    await screen.waitFor();
+    assert(await screen.evaluate(el => {
+      const at = document.elementFromPoint(innerWidth / 2, innerHeight - 6);
+      return el.contains(at) && ![...document.querySelectorAll('div, span')].some(x => {
+        const r = x.getBoundingClientRect();
+        return r.width > 100 && r.width < 200 && r.height > 3 && r.height < 7 && r.top > innerHeight - 30;
+      });
+    }), app);
+    await screen.locator('[data-home]').tap();
+    await screen.waitFor({ state: 'hidden' });
+  }
 });
 
 async function shortPhone(t) {
   const p = await pageFor(t, { phone: true, viewport: { width: 320, height: 568 } });
-  await p.goto('/');
+  await p.goto('/mac');
   await interactive(p);
   const home = p.locator('.m-grid');
   await home.waitFor();
@@ -36,7 +37,7 @@ function hit(el) {
   return b.width >= 44 && b.height >= 44 && el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
 }
 
-test('Resume, GitHub, Classic and Selected work stay within reach on short phone screens', async t => {
+test('Resume and Email show first on short phones, and the rest scrolls into reach', async t => {
   const { p, home } = await shortPhone(t);
   const sections = p.getByRole('navigation', { name: 'Sections' }).getByRole('button');
   assert.deepEqual(await sections.allInnerTexts(), ['About Me', 'Projects', 'Experience', 'Contact']);
@@ -52,19 +53,18 @@ test('Resume, GitHub, Classic and Selected work stay within reach on short phone
         label.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
     }));
   }
-  const resume = home.getByRole('button', { name: 'Resume' });
-  assert(await resume.evaluate(hit));
-  assert(await home.getByRole('link', { name: 'GitHub' }).evaluate(hit));
+  for (const name of ['Classic view', 'Resume', 'Email']) {
+    assert(await home.getByRole('button', { name, exact: true }).first().evaluate(hit), name);
+  }
+  const reach = async item => { await item.scrollIntoViewIfNeeded(); return item.evaluate(hit); };
   const gallery = home.getByRole('region', { name: 'Selected work' });
-  assert(await gallery.getByRole('button', { name: /All projects/ }).evaluate(hit));
+  assert(await reach(gallery.getByRole('button', { name: /All projects/ })));
   for (const name of ['StoreOperations', 'ArtifyMe', 'Sparks']) {
     const card = gallery.getByRole('link', { name, exact: true });
-    assert(await card.evaluate(hit));
+    assert(await reach(card));
     assert(await card.evaluate(el => el.scrollWidth <= el.clientWidth));
   }
-  const classic = home.getByRole('link', { name: 'Classic view' });
-  await classic.scrollIntoViewIfNeeded();
-  assert(await classic.evaluate(hit));
+  assert(await reach(home.getByRole('link', { name: 'GitHub' })));
 });
 
 test('Short phones can reach Projects after returning from a card', async t => {
@@ -81,12 +81,12 @@ test('Short phones can reach Projects after returning from a card', async t => {
     while (el && getComputedStyle(el).overflowY !== 'auto') el = el.parentElement;
     return el.getBoundingClientRect().bottom;
   });
-  assert(scrollBottom <= 568 - 28);
+  assert.equal(scrollBottom, 568);
 });
 
 test('Phone gallery opens each project directly and All projects opens the list', async t => {
   const p = await pageFor(t, { phone: true });
-  await p.goto('/');
+  await p.goto('/mac');
   const gallery = p.getByRole('region', { name: 'Selected work' });
   for (const name of ['StoreOperations', 'ArtifyMe', 'Sparks']) {
     await interactive(p);
@@ -103,7 +103,7 @@ test('Phone gallery opens each project directly and All projects opens the list'
 
 test('Phone Dock resumes Projects but All projects restores every card from the top', async t => {
   const p = await pageFor(t, { phone: true });
-  await p.goto('/');
+  await p.goto('/mac');
   await interactive(p);
   const dockProjects = p.locator('[data-app=work]');
   const projects = p.locator('#m-work');
@@ -149,11 +149,12 @@ test('Phone Dock resumes Projects but All projects restores every card from the 
 });
 
 for (const widget of ['Weather', 'Photos']) {
-  test(`Home and Back from ${widget} return focus to the About Me button`, async t => {
+  test(`Home and Back from ${widget}, opened in About Me, lead to its own icon`, async t => {
     const p = await pageFor(t, { phone: true });
-    await p.goto('/');
+    await p.goto('/mac');
     await interactive(p);
     const about = p.locator('nav button[data-app=about]');
+    const icon = p.locator(`button[data-app=${widget.toLowerCase()}]`);
     const screen = p.locator(`#m-${widget.toLowerCase()}`);
     for (const exit of ['Home', 'Back']) {
       await about.tap();
@@ -169,8 +170,81 @@ for (const widget of ['Weather', 'Photos']) {
       if (exit === 'Home') await screen.locator('[data-home]').tap();
       else await p.goBack({ waitUntil: 'commit' });
       await screen.waitFor({ state: 'hidden' });
-      assert(await about.evaluate(button => document.activeElement === button));
+      assert(await icon.evaluate(button => document.activeElement === button));
       assert.equal(new URL(p.url()).hash, '');
     }
   });
 }
+
+test('Every project card on the phone shows its whole line', async t => {
+  const p = await pageFor(t, { phone: true });
+  await p.goto('/mac');
+  await interactive(p);
+  await p.locator('nav [data-app=work]').tap();
+  for (const line of ['An online store, and the console that runs it', 'AI paintings from your own sketches', 'A social network for creative ideas']) {
+    const text = p.locator('#m-work').getByText(line, { exact: true });
+    await text.waitFor();
+    assert(await text.evaluate(el => el.scrollWidth <= Math.max(el.clientWidth, el.offsetWidth)), line);
+  }
+});
+
+test('A date or a name like SQL Server never splits over two lines', async t => {
+  for (const width of [360, 390, 430]) {
+    const p = await pageFor(t, { phone: true, viewport: { width, height: 844 } });
+    await p.goto('/');
+    const split = await p.evaluate(() => {
+      const found = [];
+      const texts = document.createTreeWalker(document.querySelector('main') ?? document.body, NodeFilter.SHOW_TEXT);
+      for (let n = texts.nextNode(); n; n = texts.nextNode()) {
+        if (!n.parentElement.checkVisibility()) continue;
+        for (const m of n.data.matchAll(/(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s\d{4}|SQL\sServer/g)) {
+          const range = document.createRange();
+          range.setStart(n, m.index);
+          range.setEnd(n, m.index + m[0].length);
+          const tops = [...range.getClientRects()].filter(r => r.width > 1).map(r => r.top);
+          if (Math.max(...tops) - Math.min(...tops) > 8) found.push(n.data.trim().slice(0, 50));
+        }
+      }
+      return found;
+    });
+    assert.deepEqual(split, [], `At ${width}`);
+  }
+});
+
+test('The apps on the phone are drawn at one size', async t => {
+  const p = await pageFor(t, { phone: true });
+  await p.goto('/mac');
+  await interactive(p);
+  const [skills, , desk, ...tiles] = await p.locator('button[data-app=skills]').evaluate(b => [...b.parentElement.children].map(c => (c.querySelector('img') ?? c.firstElementChild).getBoundingClientRect().width));
+  assert.equal(tiles.length, 4);
+  // The drawn icons' files keep a margin of a sixteenth on each side
+  for (const width of [desk, ...tiles]) assert(Math.abs(width - skills * .875) < 1, `${width} beside ${skills * .875}`);
+});
+
+test('My Desk, Photos and Weather open from their own icons', async t => {
+  const p = await pageFor(t, { phone: true });
+  await p.goto('/mac');
+  await interactive(p);
+  const mac = p.getByRole('region', { name: "Tomy's Mac" });
+  for (const [id, name] of [['desk', 'My Desk'], ['photos', 'Photos'], ['weather', 'Weather']]) {
+    const icon = mac.locator(`button[data-app=${id}]`);
+    assert.equal((await icon.innerText()).trim(), name);
+    await icon.tap();
+    const app = p.locator(`#m-${id}`);
+    await app.waitFor();
+    await p.waitForFunction(id => document.activeElement === document.querySelector(`#m-${id} [data-home]`), id);
+    assert.equal(new URL(p.url()).pathname, '/mac');
+    await app.locator('[data-home]').tap();
+    await app.waitFor({ state: 'hidden' });
+    await p.waitForFunction(el => document.activeElement === el, await icon.elementHandle());
+  }
+  await mac.locator('button[data-app=desk]').tap();
+  const desk = p.locator('#m-desk');
+  await desk.locator('[data-thing=badge]').press('Enter');
+  await desk.getByRole('heading', { name: 'Software Engineer I' }).waitFor();
+  await desk.getByRole('button', { name: 'Back to my desk' }).tap();
+  // The phone on it puts the app away: this already is the phone
+  await desk.locator('[data-thing=myphone]').press('Enter');
+  await desk.waitFor({ state: 'hidden' });
+  assert.equal(new URL(p.url()).pathname, '/mac');
+});

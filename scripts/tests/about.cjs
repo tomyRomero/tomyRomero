@@ -1,11 +1,11 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { pageFor, tab } = require('./browser.cjs');
+const { pageFor, openAbout, tab } = require('./browser.cjs');
 
 test('About keeps traffic lights above scrolled content and keyboard focus', async t => {
   const p = await pageFor(t, { viewport: { width: 900, height: 516 } });
-  await p.goto('/');
-  const about = p.locator('.mac-window[aria-label="About Me"]');
+  await p.goto('/mac');
+  const about = await openAbout(p);
   const bar = about.locator('[data-drag]').first();
   const scroller = about.locator('[data-drag] + div').first();
   const heading = about.locator('header h2');
@@ -34,7 +34,7 @@ test('About keeps traffic lights above scrolled content and keyboard focus', asy
 
   await about.getByRole('link', { name: 'Resume', exact: true }).focus();
   await scroller.evaluate(el => { el.scrollTop = 215; });
-  for (const name of ['Email', 'GitHub', 'LinkedIn', /Software Engineer I/]) {
+  for (const name of ['Email', 'GitHub', 'LinkedIn', /All experience/]) {
     await p.keyboard.press(tab);
     const target = about.getByRole(name === 'GitHub' || name === 'LinkedIn' ? 'link' : 'button', { name });
     assert(await target.evaluate((el, top) => {
@@ -53,8 +53,8 @@ for (const phone of [false, true]) {
     await p.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
       value: { writeText: async text => { window.copied = text; } },
     }));
-    await p.goto(phone ? '/#about' : '/');
-    const about = p.locator(phone ? '#m-about' : '.mac-window[aria-label="About Me"]');
+    await p.goto(phone ? '/mac#about' : '/mac');
+    const about = phone ? p.locator('#m-about') : await openAbout(p);
     await about.waitFor();
     if (!phone) {
       const { x, y, width } = await about.boundingBox();
@@ -80,19 +80,22 @@ for (const phone of [false, true]) {
 }
 
 for (const phone of [false, true]) {
-  test(`About Me lists work and education dates above the photos on ${phone ? 'phone' : 'desktop'}`, async t => {
+  test(`About Me leads with the job, then work and education above the photos on ${phone ? 'phone' : 'desktop'}`, async t => {
     const p = await pageFor(t, { phone });
-    await p.goto(phone ? '/#about' : '/');
-    const about = p.locator(phone ? '#m-about' : '.mac-window[aria-label="About Me"]');
-    const work = about.getByRole('button', { name: /Software Engineer I/ });
+    await p.goto(phone ? '/mac#about' : '/mac');
+    const about = phone ? p.locator('#m-about') : await openAbout(p);
+    const job = about.getByRole('region', { name: 'My job' });
+    await job.getByText('Ask', { exact: true }).waitFor();
+    assert.match(await job.innerText(), /Software Engineer I[\s\S]+since April 2025[\s\S]+Build[\s\S]+Query[\s\S]+Fix[\s\S]+Ask/);
+    const work = about.getByRole('button', { name: /All experience/ });
     const school = about.getByRole('button', { name: /Computer Science/ });
-    assert.match(await work.innerText(), /April 2025 - Present/);
+    assert.match(await work.innerText(), /2024 - Present/);
     assert.match(await school.innerText(), /2018 - 2022/);
     const prints = about.getByRole('region', { name: 'Photos', exact: true }).getByRole('button', { name: /^Open photo/ });
-    assert.deepEqual(await prints.allInnerTexts(), ['Graduation', 'Autumn', 'Liberty']);
+    assert.deepEqual(await prints.allInnerTexts(), ['Hall of Fame', 'Autumn', 'Liberty']);
     assert.equal(await about.getByText(/^(Skills|C# \/ \.NET|React|SQL Server|Projects|All photos)$/).count(), 0);
     const first = await prints.first().boundingBox();
-    for (const row of [work, school]) {
+    for (const row of [job, work, school]) {
       const bounds = await row.boundingBox();
       assert(bounds.y + bounds.height < first.y);
     }
@@ -100,9 +103,9 @@ for (const phone of [false, true]) {
 
   test(`About Me shortcuts open the matching experience on ${phone ? 'phone' : 'desktop'}`, async t => {
     const p = await pageFor(t, { phone });
-    await p.goto(phone ? '/#about' : '/');
-    const about = p.locator(phone ? '#m-about' : '.mac-window[aria-label="About Me"]');
-    const work = about.getByRole('button', { name: /Software Engineer I/ });
+    await p.goto(phone ? '/mac#about' : '/mac');
+    const about = phone ? p.locator('#m-about') : await openAbout(p);
+    const work = about.getByRole('button', { name: /All experience/ });
     const school = about.getByRole('button', { name: /Computer Science/ });
     await school.click();
     if (phone) {
@@ -119,3 +122,12 @@ for (const phone of [false, true]) {
     }
   });
 }
+
+test('The photos in About sit clear of the window\'s bottom edge', async t => {
+  const p = await pageFor(t);
+  await p.goto('/mac');
+  const about = await openAbout(p);
+  await about.getByRole('button', { name: /Liberty/ }).waitFor();
+  const gaps = await about.evaluate(w => [...w.querySelectorAll('button:has(> img)')].slice(-3).map(b => w.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom));
+  for (const gap of gaps) assert(gap >= 14, String(gaps));
+});

@@ -19,7 +19,7 @@ async function isFramed(file, m) {
   return data[3] === 0;
 }
 
-// Colorfulness (Hasler and Süsstrunk). The Photos widget uses the colorful shots.
+// Colorfulness (Hasler and Süsstrunk). An album's cover is its first colorful shot.
 const VIVID = 25;
 async function colorfulness(file) {
   const { data, info } = await sharp(file).flatten({ background: '#ffffff' })

@@ -49,7 +49,7 @@ function ProjectCard({ p, dark }: { p: (typeof projects)[number]; dark: boolean 
   const tags = p.techStack.split(', ');
   return (
     <Link href={`/project/${encodeURIComponent(p.title)}`} style={{
-      position: 'relative', display: 'block', height: mobile ? 432 : 320, borderRadius: 22, overflow: 'hidden', color: ink,
+      position: 'relative', display: 'block', height: mobile ? 432 : 344, borderRadius: 22, overflow: 'hidden', color: ink,
       background: mobile ? (dark ? '#2b2520' : '#f4ede6') : (dark ? '#1f2229' : '#eaeef5'),
       boxShadow: `0 14px 34px rgba(0,0,0,${dark ? '.4' : '.1'})`,
     }}>
@@ -59,7 +59,7 @@ function ProjectCard({ p, dark }: { p: (typeof projects)[number]; dark: boolean 
           {PLATFORM[p.platform]} · {p.year}
         </span>
         <span style={{ fontSize: mobile ? 32 : 26, fontWeight: 700, letterSpacing: mobile ? '-.9px' : '-.6px', lineHeight: 1.05 }}>{p.title}</span>
-        {mobile && <span style={{ fontSize: 15, color: dark ? '#d6cfc8' : '#4a4038' }}>{p.tagline}</span>}
+        <span style={{ fontSize: 15, color: mobile ? (dark ? '#d6cfc8' : '#4a4038') : (dark ? '#c7cbd3' : '#434a55') }}>{p.tagline}</span>
       </div>
 
       {mobile && phones[0] ? (
@@ -69,11 +69,11 @@ function ProjectCard({ p, dark }: { p: (typeof projects)[number]; dark: boolean 
           <Phone shot={phones[0]} width={130} sizes="140px" alt={`${p.title} screens`} shadow={dark ? '0 22px 40px rgba(0,0,0,.5)' : '0 22px 40px rgba(80,40,10,.34)'} style={{ position: 'relative' }} />
         </div>
       ) : p.cover ? (
-        <div style={{ position: 'absolute', left: 22, right: 22, top: 96 }}>
+        <div style={{ position: 'absolute', left: 22, right: 22, top: 120 }}>
           <Browser shot={p.cover} label={p.title} dark={dark} aspect="16 / 10" sizes="(max-width: 560px) 90vw, 500px" />
         </div>
       ) : (
-        <div style={{ position: 'absolute', left: 22, right: 22, top: 96, height: 180, borderRadius: 10, overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', left: 22, right: 22, top: 120, height: 180, borderRadius: 10, overflow: 'hidden' }}>
           <ProjectCover title={p.title} shot={null} sizes="400px" dark={dark} size="md" />
         </div>
       )}
@@ -83,7 +83,7 @@ function ProjectCard({ p, dark }: { p: (typeof projects)[number]; dark: boolean 
         background: dark ? '#1e1e20' : '#fff',
       }}>
         <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: dark ? '#c7c7cc' : '#4a4a4f', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {mobile ? `${tags.slice(0, 2).join(' · ')}${tags.length > 2 ? ` · +${tags.length - 2}` : ''}` : p.tagline}
+          {tags.slice(0, 2).join(' · ')}{tags.length > 2 && ` · +${tags.length - 2}`}
         </span>
         <span style={{ padding: '7px 16px', borderRadius: 20, background: ink, color: dark ? '#1d1d1f' : '#fff', fontSize: 14, fontWeight: 600 }}>View</span>
       </div>

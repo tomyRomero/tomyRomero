@@ -1,11 +1,6 @@
 'use client';
 import { T } from '../tokens';
 
-// macOS widget sizes: small is square, medium is two smalls wide
-export const S = 170;
-export const GAP = 12;
-export const M = S * 2 + GAP;
-
 // The visual is aria-hidden; a transparent button or link on top carries the label
 export function WidgetFrame({ dark, label, title, onPress, onKey, onWheel, href, w, h, bg, onHover, children }: {
   dark: boolean;
