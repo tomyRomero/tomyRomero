@@ -25,6 +25,10 @@ export function albumTint(album: string, dark: boolean) {
   return dark ? `linear-gradient(135deg, ${c}, ${d})` : `linear-gradient(135deg, ${a}, ${b})`;
 }
 
+// A project's dot in a list
+const DOT: Record<string, string> = { StoreOperations: '#1f7df2', ArtifyMe: '#e23f86', Sparks: '#d99a00' };
+export const projectDot = (title: string) => DOT[title] ?? `hsl(${hueOf(title)} 60% 50%)`;
+
 // Organization colors: monogram text and fill, and a bar color
 export const TINTS: Record<Tint, { fg: string; bg: string; fgDark: string; bgDark: string; bar: string }> = {
   teal:   { fg: '#0f766e', bg: '#d9f2ef', fgDark: '#5eead4', bgDark: 'rgba(20,184,166,.18)', bar: '#14b8a6' },

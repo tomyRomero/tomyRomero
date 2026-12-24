@@ -1,12 +1,14 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { still } from '@/components/effects';
 import ShaderWallpaper from './wallpapers/ShaderWallpaper';
 import { DYNAMIC_FS } from './wallpapers/dynamicShader';
 import { hexRGB } from './wallpapers/gl';
+import { condition, ocalaNow, useWeather, type Kind } from './weather';
 
-// Dynamic wallpaper: the sky follows the local time. The shader
+// Dynamic wallpaper: the sky follows the local time and Ocala's weather. The shader
 // (wallpapers/dynamicShader.ts) draws it; this SVG is the fallback without WebGL2.
-// ?hour=18.5 previews a time of day.
+// ?hour=18.5 previews a time of day, ?sky=rain a kind of weather.
 
 type Key = {
   h: number;
@@ -65,6 +67,25 @@ function hourNow() {
   return d.getHours() + d.getMinutes() / 60;
 }
 
+const ocalaHour = () => { const now = ocalaNow(); return +now.slice(11, 13) + +now.slice(14, 16) / 60; };
+
+// How much of the sky is covered, how hard it rains, how dense the fair-weather
+// clouds are, and extra mist
+const SKIES: Record<Kind, [cover: number, rain: number, clouds: number, mist: number]> = {
+  clear: [0, 0, .45, 0], partly: [.12, 0, 1, 0], cloudy: [.85, 0, 1, 0], fog: [.7, 0, 1, .5],
+  drizzle: [.9, .45, 1, .1], rain: [1, 1, 1, 0], snow: [1, 0, 1, .2], storm: [1, 1, 1, 0],
+};
+function previewKind() {
+  const q = new URLSearchParams(window.location.search).get('sky');
+  return q && q in SKIES ? q as Kind : null;
+}
+
+// Under cloud, colors drain toward a cool gray
+const grey = (c: number[], k: number) => {
+  const m = c[0] * .3 + c[1] * .55 + c[2] * .15;
+  return c.map((v, i) => v + (m * [.86, .95, 1.06][i] - v) * k);
+};
+
 // Deterministic starfield (same on every render)
 const STARS = (() => {
   let s = 20240929;
@@ -117,32 +138,43 @@ function arcs(t: number) {
   return { sun, moon, moonUp };
 }
 
-export default function DynamicScene({ dark }: { dark: boolean }) {
-  const [t, setT] = useState(hourNow);
+// The scene at a given hour, under Ocala's sky. ocala: on Ocala's clock instead of
+// the visitor's.
+export default function DynamicScene({ dark, ocala = false, maxPixels = 2.6e6 }: { dark: boolean; ocala?: boolean; maxPixels?: number }) {
+  const [t, setT] = useState(ocala ? ocalaHour : hourNow);
   const [failed, setFailed] = useState(false);
+  const { wx } = useWeather();
+  const kind = (ocala ? null : previewKind()) ?? (wx ? condition(wx.now.code, wx.now.isDay).kind : 'partly');
   useEffect(() => {
-    const id = setInterval(() => setT(hourNow()), 60_000);
+    const id = setInterval(() => setT(ocala ? ocalaHour() : hourNow()), 60_000);
     return () => clearInterval(id);
-  }, []);
+  }, [ocala]);
 
-  const f = frame(t);
+  const f = useMemo(() => frame(t), [t]);
+  // The weather on show; a change rolls in over a few seconds
+  const shown = useRef<{ at: number; sky: number[] } | null>(null);
   // The shader's y runs up from the bottom and x from the center
-  const uniforms = useCallback(() => {
+  const uniforms = useCallback((time: number) => {
+    const last = shown.current;
+    const ease = !last || still() ? 1 : 1 - Math.exp(-Math.max(0, time - last.at) * .8);
+    const [cover, rain, clouds, mist] = SKIES[kind].map((v, i) => (last ? last.sky[i] + (v - last.sky[i]) * ease : v));
+    shown.current = { at: time, sky: [cover, rain, clouds, mist] };
+    const open = 1 - cover * .85;   // what still gets through of the sun and moon
     const { sun, moon, moonUp } = arcs(t);
     return {
-      uSkyTop: hexRGB(f.sky[0]), uSkyMid: hexRGB(f.sky[1]), uSkyHor: hexRGB(f.sky[2]),
+      uSkyTop: grey(hexRGB(f.sky[0]), cover * .78), uSkyMid: grey(hexRGB(f.sky[1]), cover * .72), uSkyHor: grey(hexRGB(f.sky[2]), cover * .6),
       uHill0: hexRGB(f.hills[0]), uHill1: hexRGB(f.hills[1]), uHill2: hexRGB(f.hills[2]), uHill3: hexRGB(f.hills[3]),
-      uGlow: hexRGB(f.glow), uGlowA: f.glowA,
+      uGlow: hexRGB(f.glow), uGlowA: f.glowA * open,
       uNight: f.night,
-      uCloud: hexRGB(f.cloud), uCloudA: f.cloudA,
-      uSun: hexRGB(f.sun), uSunPos: [sun.x - 720, 900 - sun.y],
-      uMoonPos: [moon.x - 720, 900 - moon.y], uMoonA: moonUp ? Math.min(1, f.night * 1.2) : 0,
-      uMist: f.mist,
+      uCloud: grey(hexRGB(f.cloud), cover * .7).map(v => v * (1 - cover * .16)),
+      uCloudA: Math.max(f.cloudA * clouds, cover * .8 * (1 - f.night * .5)),
+      uSun: hexRGB(f.sun).map(v => v * open), uSunPos: [sun.x - 720, 900 - sun.y],
+      uMoonPos: [moon.x - 720, 900 - moon.y], uMoonA: moonUp ? Math.min(1, f.night * 1.2) * open : 0,
+      uMist: f.mist + cover * .1 + mist,
+      uCover: cover, uRain: rain,
       uDim: dark ? 1 : 0,
     };
-    // f is derived from t
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t, dark]);
+  }, [f, t, dark, kind]);
 
   return (
     <>
@@ -153,7 +185,7 @@ export default function DynamicScene({ dark }: { dark: boolean }) {
       }} />
       {failed
         ? <DynamicSVG dark={dark} t={t} />
-        : <ShaderWallpaper frag={DYNAMIC_FS} uniforms={uniforms} fps={24} maxDpr={1.5} maxPixels={2.6e6} onFail={() => setFailed(true)} />}
+        : <ShaderWallpaper frag={DYNAMIC_FS} uniforms={uniforms} fps={24} maxDpr={1.5} maxPixels={maxPixels} onFail={() => setFailed(true)} />}
     </>
   );
 }

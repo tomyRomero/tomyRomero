@@ -3,13 +3,18 @@ import { DM_Sans, IBM_Plex_Mono } from 'next/font/google';
 import './globals.css';
 import { Analytics } from '@vercel/analytics/react';
 import { NavEvents } from '@/components/nav';
+import { THEME } from '@/components/home/shared';
+import { ME, experiences } from '@/constants';
+import { alt as LINK_PICTURE_ALT } from './opengraph-image';
 
-const BASE = 'https://tomyromero.vercel.app';
+const BASE = ME.portfolio;
+const TITLE = `${ME.name} · Software Engineer`;
+const DESCRIPTION = 'Full-stack software engineer working in ASP.NET Core, React, and SQL Server. Based in Ocala, Florida.';
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f4f5f7' },
-    { media: '(prefers-color-scheme: dark)',  color: '#0a0c11' },
+    { media: '(prefers-color-scheme: light)', color: '#f6f4ee' },
+    { media: '(prefers-color-scheme: dark)',  color: '#0e0f12' },
   ],
 };
 
@@ -17,36 +22,15 @@ export const metadata: Metadata = {
   metadataBase: new URL(BASE),
 
   title: {
-    default:  'Tomy F. Romero · Software Engineer',
-    template: '%s · Tomy F. Romero',
+    default:  TITLE,
+    template: `%s · ${ME.name}`,
   },
 
-  description:
-    'Full-stack software engineer working in ASP.NET Core, React, and SQL Server. Based in Ocala, Florida.',
+  description: DESCRIPTION,
 
-  keywords: [
-    'Tomy F. Romero',
-    'software engineer',
-    'full-stack developer',
-    'ASP.NET Core developer',
-    'React developer',
-    'C# developer',
-    'SQL Server',
-    'TypeScript',
-    'Next.js',
-    '.NET developer',
-    'Azure',
-    'AWS',
-    'Ocala software engineer',
-    'Florida software engineer',
-    'portfolio',
-    'web developer',
-    'UVI graduate',
-  ],
-
-  authors:   [{ name: 'Tomy F. Romero', url: BASE }],
-  creator:   'Tomy F. Romero',
-  publisher: 'Tomy F. Romero',
+  authors:   [{ name: ME.name, url: BASE }],
+  creator:   ME.name,
+  publisher: ME.name,
 
   robots: {
     index:  true,
@@ -66,22 +50,21 @@ export const metadata: Metadata = {
     type:        'website',
     locale:      'en_US',
     url:         BASE,
-    siteName:    'Tomy F. Romero · Portfolio',
-    title:       'Tomy F. Romero · Software Engineer',
-    description:
-      'Full-stack software engineer working in ASP.NET Core, React, and SQL Server. Based in Ocala, Florida.',
+    siteName:    `${ME.name} · Portfolio`,
+    title:       TITLE,
+    description: DESCRIPTION,
     images: [{
       url:    '/opengraph-image',
       width:  1200,
       height: 630,
-      alt:    'Tomy F. Romero · Software Engineer Portfolio',
+      alt:    LINK_PICTURE_ALT,
     }],
   },
 
   twitter: {
     card:        'summary_large_image',
-    title:       'Tomy F. Romero · Software Engineer',
-    description: 'Full-stack software engineer working in ASP.NET Core, React, and SQL Server. Based in Ocala, Florida.',
+    title:       TITLE,
+    description: DESCRIPTION,
     images:      ['/opengraph-image'],
   },
 
@@ -95,12 +78,12 @@ const jsonLd = {
     {
       '@type':    'Person',
       '@id':      `${BASE}/#person`,
-      name:       'Tomy F. Romero',
+      name:       ME.name,
       url:        BASE,
       image:      `${BASE}/assets/headshot.jpg`,
-      jobTitle:   'Full-Stack Software Engineer',
-      description:
-        'Full-stack software engineer working in ASP.NET Core, React, and SQL Server.',
+      jobTitle:   ME.title,
+      description: DESCRIPTION,
+      worksFor:   { '@type': 'Organization', name: experiences[0].company },
       knowsLanguage: ['English', 'Spanish'],
       alumniOf: {
         '@type':  'CollegeOrUniversity',
@@ -113,11 +96,8 @@ const jsonLd = {
         addressRegion:   'FL',
         addressCountry:  'US',
       },
-      email:   'tomyfletcher99@hotmail.com',
-      sameAs:  [
-        'https://github.com/tomyRomero',
-        'https://www.linkedin.com/in/tomyromero/',
-      ],
+      email:   ME.email,
+      sameAs:  [ME.github, ME.linkedin],
       knowsAbout: [
         'ASP.NET Core', 'C#', 'React', 'React Native', 'Next.js', 'TypeScript',
         'SQL Server', 'AWS', 'Azure', 'Docker',
@@ -127,8 +107,7 @@ const jsonLd = {
       '@type':     'WebSite',
       '@id':       `${BASE}/#website`,
       url:         BASE,
-      name:        'Tomy F. Romero · Portfolio',
-      description: 'Full-stack software engineer portfolio',
+      name:        `${ME.name} · Portfolio`,
       publisher:   { '@id': `${BASE}/#person` },
     },
   ],
@@ -159,6 +138,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
     >
       <body>
+        <script dangerouslySetInnerHTML={{ __html: THEME }} />
         <a href="#main-content" className="skip-to-content">Skip to content</a>
         <script
           type="application/ld+json"

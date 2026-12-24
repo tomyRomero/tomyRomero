@@ -12,7 +12,7 @@ export default function ExperienceScreen({ dark }: { dark: boolean }) {
   const firstYear = Math.min(...experiences.map(e => Number(e.start.slice(0, 4))));
   return (
     <>
-      <div className={styles.summary} style={{ color: tk.label2 }}>{experiences.length} roles · {firstYear} - today</div>
+      <div className={styles.summary} style={{ color: tk.label2 }}>{experiences.length} roles · {firstYear} - Present</div>
       <div className={styles.group} style={{ marginTop: 14, padding: '12px 16px 10px' }}>
         <RoleTimeline
           dark={dark} selected={open ?? undefined}
@@ -43,7 +43,7 @@ export default function ExperienceScreen({ dark }: { dark: boolean }) {
                     {!e.end && <span style={{ padding: '1px 7px', borderRadius: 10, background: tk.accentBg, color: tk.accent, fontSize: 11.5, fontWeight: 600 }}>Current</span>}
                   </span>
                   <span style={{ fontSize: 14, color: dark ? '#d1d1d6' : '#3a3a3c' }}>{e.title}</span>
-                  <span style={{ fontSize: 13, color: tk.label2 }}>{shortSpan(e.start, e.end).replace('now', 'Present')} · {e.location}</span>
+                  <span style={{ fontSize: 13, color: tk.label2 }}>{shortSpan(e.start, e.end)} · {e.location}</span>
                 </span>
                 <span style={{ color: tk.label3, display: 'inline-flex', transform: on ? 'rotate(180deg)' : 'none', transition: 'transform .2s', marginBottom: 12 }}>
                   <ChevronDown s={14} />

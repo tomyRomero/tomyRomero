@@ -1,11 +1,15 @@
 'use client';
+import dynamic from 'next/dynamic';
 import { Toolbar } from '../Native';
 import {
   useWeather, useUnits, loadWeather, condition, skyOf, tempColor, WeatherIcon, SunEventIcon,
   ocalaNow, hourKey, FORECAST_URL, type Wx,
 } from '../weather';
 
-const INK_SOFT = 'rgba(255,255,255,.72)';
+// The Dynamic wallpaper's scene, set to Ocala's own hour and weather
+const Sky = dynamic(() => import('../DynamicScene'), { ssr: false });
+
+const INK_SOFT = 'rgba(255,255,255,.86)';
 const RAIN = '#8fd8ff';
 
 function Card({ title, icon, children, style }: {
@@ -14,12 +18,11 @@ function Card({ title, icon, children, style }: {
   return (
     <section aria-label={title} style={{
       borderRadius: 16, padding: '10px 14px 12px', minWidth: 0,
-      background: 'rgba(0,18,48,.16)', border: '1px solid rgba(255,255,255,.08)',
-      backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', ...style,
+      background: 'rgba(18,34,62,.48)', boxShadow: 'inset 0 0 0 .5px rgba(255,255,255,.22)',
+      backdropFilter: 'blur(22px) saturate(1.5)', WebkitBackdropFilter: 'blur(22px) saturate(1.5)', ...style,
     }}>
       <h3 style={{
-        display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 600, letterSpacing: '.3px',
-        textTransform: 'uppercase', color: 'rgba(255,255,255,.6)',
+        display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600, color: 'rgba(255,255,255,.92)',
         paddingBottom: 8, marginBottom: 10, borderBottom: '1px solid rgba(255,255,255,.16)',
       }}>
         {icon}{title}
@@ -191,11 +194,15 @@ export default function WeatherWindow({ nav }: { nav?: React.ReactNode }) {
 
   return (
     <div style={{
+      position: 'relative', overflow: 'hidden',
       flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', color: '#fff',
-      background: skyOf(cond?.kind ?? 'clear', day), textShadow: '0 1px 2px rgba(0,0,0,.08)',
+      background: skyOf(cond?.kind ?? 'clear', day), textShadow: '0 1px 2px rgba(0,0,0,.16)',
     }}>
-      {nav ?? <Toolbar><span /></Toolbar>}
-      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: `0 18px ${nav ? 'calc(24px + env(safe-area-inset-bottom, 0px))' : '18px'}`, ['--thumb' as string]: 'rgba(255,255,255,.55)' }}>
+      <Sky dark={false} ocala maxPixels={1e6} />
+      {/* Keeps the white text readable over a bright sky */}
+      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(22,44,84,.5), rgba(22,44,84,.44) 34%, rgba(22,44,84,.12) 60%, rgba(22,44,84,.2))' }} />
+      <div style={{ position: 'relative' }}>{nav ?? <Toolbar><span /></Toolbar>}</div>
+      <div style={{ position: 'relative', flex: 1, minHeight: 0, overflowY: 'auto', padding: `0 18px ${nav ? 'calc(24px + env(safe-area-inset-bottom, 0px))' : '18px'}`, ['--thumb' as string]: 'rgba(255,255,255,.55)' }}>
         <div style={{ maxWidth: 640, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
           <header style={{ textAlign: 'center', padding: '0 0 12px' }}>
             <h2 style={{ fontSize: 28, fontWeight: 500 }}>Ocala</h2>

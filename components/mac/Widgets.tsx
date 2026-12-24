@@ -1,8 +1,8 @@
 'use client';
 import { useState, useEffect, useSyncExternalStore } from 'react';
 import { T } from './tokens';
-import { WidgetFrame, S, GAP, M } from './widgets/WidgetFrame';
-import { WIDGET_ROW, aboutPlacement } from './winTypes';
+import { WidgetFrame } from './widgets/WidgetFrame';
+import { GAP, M, S, WIDGET_EDGE, WIDGET_ROW, widgetScale } from './winTypes';
 import CalendarWidget from './widgets/CalendarWidget';
 import WeatherWidget from './widgets/WeatherWidget';
 import PhotosWidget from './widgets/PhotosWidget';
@@ -117,29 +117,20 @@ function AnalogClock({ dark }: { dark: boolean }) {
 }
 
 // 2×2 grid at macOS sizes, scaled down on smaller screens
-const GRID_H = S * 2 + GAP;
 const ROW_W  = S * 4 + GAP * 3;
-const MIN_K  = 0.72;
 
 const subscribe = (cb: () => void) => { window.addEventListener('resize', cb); return () => window.removeEventListener('resize', cb); };
 const viewport  = () => `${window.innerWidth}x${window.innerHeight}`;
-
-function scaleFor(vw: number, vh: number) {
-  const room = vh - 183;                  // under the menu bar, above the dock
-  const { x, width } = aboutPlacement(vw);
-  const side = (vw - x - width - 32) / M;        // clear of the centered About window
-  return Math.max(MIN_K, Math.min(1, room / GRID_H, side));
-}
 
 // row: one line across the top, for portrait tablets
 export default function Widgets({ dark, row, openCal, onOpen }: {
   dark: boolean; row?: boolean; openCal: () => void; onOpen: (id: string) => void;
 }) {
   const [vw, vh] = useSyncExternalStore(subscribe, viewport, () => '1440x900').split('x').map(Number);
-  const k = row ? Math.min(1, (vw - 32) / ROW_W) : scaleFor(vw, vh);
+  const k = row ? Math.min(1, (vw - 32) / ROW_W) : widgetScale(vw, vh);
   const place: React.CSSProperties = row
     ? { left: '50%', top: WIDGET_ROW.top, width: ROW_W * k, height: S * k, marginLeft: -ROW_W * k / 2 }
-    : { right: 16, top: 40, width: M * k, height: GRID_H * k };
+    : { right: WIDGET_EDGE, top: 40, width: M * k, height: M * k };
 
   return (
     <div style={{ position: 'absolute', zIndex: 50, ...place }} onClick={e => e.stopPropagation()}>

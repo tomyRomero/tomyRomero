@@ -14,8 +14,3 @@ export function writePreference(key: string, value: string) {
     unsaved.set(key, value);
   }
 }
-
-export function prefersDark() {
-  const saved = readPreference('dark');
-  return saved === null ? matchMedia('(prefers-color-scheme: dark)').matches : saved === 'true';
-}

@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { pageFor, interactive } = require('./browser.cjs');
+const { pageFor, interactive, openAbout } = require('./browser.cjs');
 const { readFile } = require('node:fs/promises');
 const { join } = require('node:path');
 
@@ -19,8 +19,8 @@ for (const phone of [false, true]) {
   const device = phone ? 'phone' : 'desktop';
   test(`Cancel leaves About Me open on ${device}`, async t => {
     const p = await pageFor(t, { phone });
-    await p.goto(phone ? '/#about' : '/');
-    const about = p.locator(phone ? '#m-about' : '.mac-window[aria-label="About Me"]');
+    await p.goto(phone ? '/mac#about' : '/mac');
+    const about = phone ? p.locator('#m-about') : await openAbout(p);
     await about.getByRole('link', { name: 'Resume', exact: true }).click();
     const resume = p.getByRole('alertdialog');
     await resume.getByRole('button', { name: /Download/ }).waitFor();
@@ -31,10 +31,10 @@ for (const phone of [false, true]) {
 
   test(`Confirm downloads the public resume on ${device}`, async t => {
     const p = await pageFor(t, { phone });
-    await p.goto('/');
+    await p.goto('/mac');
     if (phone) await interactive(p);
     else await p.locator('.mac-window').first().waitFor();
-    const opener = p.getByRole('button', { name: phone ? 'Resume' : 'Download Resume', exact: true });
+    const opener = p.getByRole('button', { name: phone ? 'Resume' : 'Download Resume', exact: true }).first();
     const confirm = p.getByRole('alertdialog').getByRole('button', { name: 'Download', exact: true });
     const action = phone ? 'tap' : 'click';
     await opener[action]();

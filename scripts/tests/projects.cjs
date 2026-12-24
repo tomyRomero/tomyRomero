@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { pageFor } = require('./browser.cjs');
+const { pageFor, openAbout } = require('./browser.cjs');
 
 async function spotlightProject(p, title) {
   await p.keyboard.press('Control+k');
@@ -11,11 +11,10 @@ async function spotlightProject(p, title) {
 
 test('Switching windows in the Dock preserves the Spotlight project and search query', async t => {
   const p = await pageFor(t);
-  await p.goto('/');
-  const about = p.locator('.mac-window[aria-label="About Me"]');
+  await p.goto('/mac');
   const projects = p.locator('.mac-window[aria-label="Projects"]');
   const focusAbout = p.locator('[data-dock-id="about"]');
-  await about.waitFor();
+  await openAbout(p);
   const search = projects.getByRole('searchbox');
   await p.locator('[data-dock-id="projects"]').click();
   await projects.getByRole('button', { name: /^Mobile apps/ }).click();
@@ -40,8 +39,8 @@ test('Switching windows in the Dock preserves the Spotlight project and search q
 
 test('Desktop Spotlight opens each project and Back returns to the project list', async t => {
   const p = await pageFor(t);
-  await p.goto('/');
-  await p.locator('.mac-window[aria-label="About Me"]').waitFor();
+  await p.goto('/mac');
+  await p.locator('.mac-window').first().waitFor();
   const projects = p.locator('.mac-window[aria-label="Projects"]');
   for (const title of ['StoreOperations', 'ArtifyMe', 'Sparks']) {
     await spotlightProject(p, title);

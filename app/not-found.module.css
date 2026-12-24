@@ -1,0 +1,30 @@
+/* A wrong address: the home page's paint, letters and buttons */
+.page { --paper: #f4f1e9; display: flex; flex-direction: column; background: var(--paper); }
+:global(html[data-theme='dark']) .page { --paper: #0b0c13; }
+
+/* The strokes keep to the right of the words */
+.painting { position: absolute; inset: 0; overflow: hidden; }
+.painting > span { inset: -2vw -23vw auto auto; width: max(172vw, 275vh); aspect-ratio: 2880 / 1795; }
+.painting::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--paper) 45%, transparent 54%); }
+
+.page > header { position: relative; flex: none; height: 64px; display: flex; align-items: center; }
+.page > main { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 24px 0 13vh; }
+.page h1 { max-width: 5em; font-size: clamp(56px, min(7.2vw, 13vh), 116px); font-weight: 700; line-height: 1; letter-spacing: -.05em; text-wrap: balance; }
+.page p { margin: 20px 0 30px; color: var(--soft); font-size: 22px; line-height: 1.35; }
+.page main a:last-child { background: var(--tile); }
+
+/* Upright phones and tablets: the paint above, the words under it */
+@media (orientation: portrait) {
+  .painting { inset: 0 0 auto; height: 50vh; -webkit-mask: linear-gradient(#000 62%, transparent); mask: linear-gradient(#000 62%, transparent); }
+  .painting > span { inset: -8vw 0 auto auto; width: 146vmax; }
+  .painting::after { display: none; }
+  .page > header { visibility: hidden; }
+  .page > main { justify-content: flex-end; padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
+  .page h1 { font-size: clamp(52px, 17vw, 84px); }
+  .page p { margin: 14px 0 24px; font-size: 20px; }
+}
+/* A phone on its side */
+@media (orientation: landscape) and (max-height: 480px) {
+  .page p { margin: 14px 0 18px; }
+  .page > main { padding-bottom: 24px; }
+}

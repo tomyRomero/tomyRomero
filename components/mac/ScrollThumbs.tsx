@@ -1,9 +1,10 @@
 'use client';
 import { useEffect, useRef } from 'react';
 
-// Overlay scrollbars for a window. Native bars are hidden inside windows
-// (globals.css) so they take no room; these float over the content while a
-// pane is hovered or scrolling, and can be dragged. Color comes from --thumb.
+// Overlay scrollbars for a window or a card. The native bars are hidden inside
+// them, since with a mouse plugged in they take room and square off the corners;
+// these float over the content while a pane is hovered or scrolling, and can be
+// dragged. Color comes from --thumb. `ends` keeps them out of large round corners.
 
 type Axis = 'y' | 'x';
 const INSET = 3, SIZE = 7, MIN = 32, LINGER = 800;
@@ -20,7 +21,7 @@ const scrollerAt = (t: Element | null, host: Element, a: Axis) => {
   return null;
 };
 
-export default function ScrollThumbs({ host }: { host: React.RefObject<HTMLElement> }) {
+export default function ScrollThumbs({ host, ends = INSET }: { host: React.RefObject<HTMLElement>; ends?: number }) {
   const yBar = useRef<HTMLDivElement>(null);
   const xBar = useRef<HTMLDivElement>(null);
 
@@ -37,7 +38,7 @@ export default function ScrollThumbs({ host }: { host: React.RefObject<HTMLEleme
     const metrics = (a: Axis, el: HTMLElement) => {
       const size = a === 'y' ? el.clientHeight : el.clientWidth;
       const full = a === 'y' ? el.scrollHeight : el.scrollWidth;
-      const track = size - INSET * 2;
+      const track = size - ends * 2;
       const len = Math.max(MIN, track * size / full);
       return { track, len, range: full - size };
     };
@@ -50,10 +51,10 @@ export default function ScrollThumbs({ host }: { host: React.RefObject<HTMLEleme
       const at = (track - len) * (a === 'y' ? el.scrollTop : el.scrollLeft) / range;
       const b = bar[a].style;
       if (a === 'y') {
-        b.transform = `translate(${x0 + el.clientWidth - SIZE - INSET}px, ${y0 + INSET + at}px)`;
+        b.transform = `translate(${x0 + el.clientWidth - SIZE - INSET}px, ${y0 + ends + at}px)`;
         b.height = `${len}px`;
       } else {
-        b.transform = `translate(${x0 + INSET + at}px, ${y0 + el.clientHeight - SIZE - INSET}px)`;
+        b.transform = `translate(${x0 + ends + at}px, ${y0 + el.clientHeight - SIZE - INSET}px)`;
         b.width = `${len}px`;
       }
       b.background = getComputedStyle(el).getPropertyValue('--thumb') || 'rgba(0,0,0,.32)';
@@ -154,7 +155,7 @@ export default function ScrollThumbs({ host }: { host: React.RefObject<HTMLEleme
       bar.y.removeEventListener('pointerdown', dragY);
       bar.x.removeEventListener('pointerdown', dragX);
     };
-  }, [host]);
+  }, [host, ends]);
 
   const base: React.CSSProperties = {
     position: 'absolute', left: 0, top: 0, zIndex: 15, borderRadius: SIZE / 2,

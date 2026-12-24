@@ -1,7 +1,8 @@
 'use client';
 import NextLink from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, type ComponentProps } from 'react';
+import { useEffect, useRef, type ComponentProps } from 'react';
+import { still, useIsoLayoutEffect } from '@/components/effects';
 
 // Route changes run inside a view transition where the browser has them: the
 // old page is held while Next renders the new one, then they crossfade.
@@ -16,9 +17,12 @@ let traversal = false;                  // the route change came from Back/Forwa
 let replaying = false;
 let known: NextState = null;
 
+// The page, the Mac and the desk stay mounted together (home/Stage.tsx), which
+// animates between them itself
+const onStage = (path: string) => path === '/' || path === '/mac' || path === '/desk';
+
 const canAnimate = () =>
-  typeof (document as VTDocument).startViewTransition === 'function' &&
-  !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  typeof (document as VTDocument).startViewTransition === 'function' && !still();
 
 function transition(update: () => void) {
   (document as VTDocument).startViewTransition!(() => new Promise<void>(resolve => {
@@ -34,7 +38,8 @@ function transition(update: () => void) {
 // Next's window scrolling has nothing to do
 function navigate(router: Router, href: string) {
   const go = () => router.push(href, { scroll: false });
-  if (new URL(href, location.href).pathname === location.pathname || !canAnimate()) go();
+  const to = new URL(href, location.href).pathname;
+  if (to === location.pathname || (onStage(to) && onStage(location.pathname)) || !canAnimate()) go();
   else transition(go);
 }
 
@@ -45,6 +50,26 @@ export const useNavigate = () => {
 
 export const isTraversal = () => traversal;
 export const cameFromPortfolio = () => history.state?.fromPortfolio === true;
+// Which of the three views opened this one
+export const openedFrom = (): string | undefined => history.state?.openedFrom;
+
+// Back to the page, wherever this view was opened from
+export const useLeave = () => {
+  const router = useRouter();
+  return () => (openedFrom() === '/' ? router.back() : navigate(router, '/'));
+};
+
+// The Mac stays mounted when Back leaves it, so whatever covers the whole
+// window has to close itself
+export function useCloseOnBack(close: () => void) {
+  const latest = useRef(close);
+  latest.current = close;
+  useEffect(() => {
+    const onPop = () => latest.current();
+    addEventListener('popstate', onPop);
+    return () => removeEventListener('popstate', onPop);
+  }, []);
+}
 
 type LinkProps = Omit<ComponentProps<typeof NextLink>, 'href'> & { href: string };
 
@@ -69,11 +94,16 @@ export function Link({ href, onClick, ...rest }: LinkProps) {
 export function NavEvents() {
   const path = usePathname();
 
-  useEffect(() => {
+  // Before any other effect of the new route, which may ask where it came from
+  useIsoLayoutEffect(() => {
     // Track the source per entry so Back can still return to a shared link.
-    if (!traversal && shown === '/' && path.startsWith('/project/')) {
-      history.replaceState({ ...history.state, fromPortfolio: true }, '');
+    if (!traversal && onStage(shown) && path !== shown) {
+      if (path.startsWith('/project/')) history.replaceState({ ...history.state, fromPortfolio: true }, '');
+      else if (onStage(path)) history.replaceState({ ...history.state, openedFrom: shown }, '');
     }
+  }, [path]);
+
+  useEffect(() => {
     shown = path;
     traversal = false;
     known = history.state ?? known;
@@ -92,6 +122,7 @@ export function NavEvents() {
     const onPop = (e: PopStateEvent) => {
       if (replaying || location.pathname === shown) return;
       traversal = true;
+      if (onStage(location.pathname) && onStage(shown)) return;
       if (!e.state?.__NA || !canAnimate() || (e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition) return;
       e.stopImmediatePropagation();
       const state = e.state;

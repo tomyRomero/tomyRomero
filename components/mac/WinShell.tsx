@@ -418,6 +418,7 @@ export default function WinShell({ win, dark, dispatch, focused, suspended, away
       ref={el}
       className="mac-window"
       aria-label={win.title}
+      onFocus={e => { if (!focused && e.target.matches(':focus-visible')) onFocus(win.id); }}
       onMouseDown={e => {
         onFocus(win.id);
         if (e.button !== 0 || !canDrag(e.target)) return;

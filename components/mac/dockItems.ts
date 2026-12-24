@@ -4,7 +4,7 @@ export const DOCK_ITEMS = [
   { id: 'about',      label: 'About Me',   glow: 'rgba(46,125,233,.48)' },
   { id: 'projects',   label: 'Projects',   glow: 'rgba(42,174,79,.44)'  },
   { id: 'experience', label: 'Experience', glow: 'rgba(138,66,216,.44)' },
-  { id: 'skills',     label: 'Skills',     glow: 'rgba(40,46,58,.55)'   },
+  { id: 'skills',     label: 'Skills',     glow: 'rgba(247,140,30,.5)'   },
   { id: 'contact',    label: 'Contact',    glow: 'rgba(232,64,79,.44)'  },
   { id: 'resume',     label: 'Resume',     glow: 'rgba(232,67,42,.44)'  },
 ] as const;
@@ -14,6 +14,7 @@ export const EXTRA_APPS = [
   { id: 'terminal', label: 'Terminal', sub: 'Shell',   glow: 'rgba(52,211,153,.36)' },
   { id: 'photos',   label: 'Photos',   sub: 'Gallery', glow: 'rgba(140,110,220,.36)' },
   { id: 'weather',  label: 'Weather',  sub: 'Ocala',   glow: 'rgba(42,134,232,.44)' },
+  { id: 'desk',     label: 'My Desk',  sub: 'Play',    glow: 'rgba(255,122,41,.46)' },
 ] as const;
 
 export type DockItem = (typeof DOCK_ITEMS)[number] | (typeof EXTRA_APPS)[number];
@@ -41,10 +42,10 @@ export function influence(distance: number) {
 export function dockLayout(vw: number, extraCount: number) {
   const slotCount  = DOCK_ITEMS.length + extraCount + 2;
   const divCount   = extraCount > 0 ? 2 : 1;
-  const gap        = vw < 980 ? 10 : Math.min(24, Math.max(12, Math.round(vw * 0.017)));
+  const gap        = vw < 980 ? (slotCount > 12 ? 8 : 10) : Math.min(24, Math.max(12, Math.round(vw * 0.017)));
   const padX       = vw < 980 ? 14 : 20;
   const avail      = vw - 24 - padX * 2 - divCount * 5 - (slotCount + divCount - 1) * gap;
-  const slot       = Math.max(46, Math.min(64, Math.floor(avail / slotCount)));
+  const slot       = Math.max(44, Math.min(64, Math.floor(avail / slotCount)));
   // Two neighboring icons expand furthest together at their midpoint.
   // Leave a pixel between them when the full 30% zoom would overlap.
   const zoom = Math.min(.30, (gap - 1) / (slot * influence((slot + gap) / 2)));

@@ -1,20 +1,16 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { pageFor, interactive } = require('./browser.cjs');
+const { pageFor, interactive, openAbout } = require('./browser.cjs');
 
-for (const view of ['phone', 'Classic', 'desktop']) {
+for (const view of ['phone', 'desktop']) {
   test(`Gallery traps focus and closes with Back or Escape on ${view}`, async t => {
     const p = await pageFor(t, { phone: view === 'phone' });
-    const path = { phone: '/#about', Classic: '/classic', desktop: '/' }[view];
+    const path = view === 'phone' ? '/mac#about' : '/mac';
     // A second Back would leave the portfolio view. Phone already has Home before About.
     if (view !== 'phone') await p.goto('/project/Sparks');
     await p.goto(path, { waitUntil: 'domcontentloaded' });
-    if (view === 'Classic') await interactive(p);
-    let trigger = p.locator('[aria-label^="Open photo gallery"]');
-    if (view !== 'Classic') {
-      const about = p.locator(view === 'phone' ? '#m-about' : '.mac-window[aria-label="About Me"]');
-      trigger = about.getByRole('button', { name: 'Open photo: Graduation' });
-    }
+    const about = view === 'phone' ? p.locator('#m-about') : await openAbout(p);
+    const trigger = about.getByRole('button', { name: 'Open photo: Basketball Hall of Fame' });
     await trigger.waitFor();
     const underlyingUrl = p.url();
     await trigger.click();
@@ -35,15 +31,11 @@ for (const view of ['phone', 'Classic', 'desktop']) {
     await dialog.locator('[aria-label="Next photo"]').click();
     const start = await img.getAttribute('alt');
     const seen = new Set();
-    for (let i = 0; i < 15; i++) seen.add(await arrow('ArrowRight'));
-    assert.equal(seen.size, 15);
+    for (let i = 0; i < 13; i++) seen.add(await arrow('ArrowRight'));
+    assert.equal(seen.size, 13);
     assert.equal(await img.getAttribute('alt'), start);
     await img.click();
     await arrow('ArrowLeft');
-    if (view === 'Classic') {
-      await dialog.getByRole('option').first().click();
-      await arrow('ArrowRight');
-    }
     await p.goBack({ waitUntil: 'commit' });
     await dialog.waitFor({ state: 'hidden' });
     await trigger.waitFor();
@@ -78,16 +70,16 @@ for (const view of ['phone', 'Classic', 'desktop']) {
 
 test('Tapping Close once returns focus to About Me on phones', async t => {
   const p = await pageFor(t, { phone: true });
-  await p.goto('/');
+  await p.goto('/mac');
   await interactive(p);
   await p.locator('nav [data-app=about]').tap();
-  const graduation = p.locator('#m-about').getByRole('button', { name: 'Open photo: Graduation' });
-  await graduation.tap();
+  const print = p.locator('#m-about').getByRole('button', { name: 'Open photo: Basketball Hall of Fame' });
+  await print.tap();
   const dialog = p.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Close', exact: true }).tap();
   await dialog.waitFor({ state: 'hidden' });
-  await graduation.waitFor();
-  assert(await graduation.evaluate(b => document.activeElement === b));
+  await print.waitFor();
+  assert(await print.evaluate(b => document.activeElement === b));
   assert.equal(new URL(p.url()).hash, '#about');
   await p.goBack({ waitUntil: 'commit' });
   await p.locator('#m-about').waitFor({ state: 'hidden' });

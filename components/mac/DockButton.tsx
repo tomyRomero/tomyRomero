@@ -1,14 +1,15 @@
 import { useRef } from 'react';
-import { EXTRA_APPS, influence, type DockId } from './dockItems';
+import { influence, type DockId } from './dockItems';
 import { APP_BG, appGlyph } from './appIcons';
 import styles from './dock.module.css';
 import PortfolioIcon, { type PortfolioIconId } from '../PortfolioIcon';
 
-// Static artwork stays mounted while the pointer moves across the Dock.
-const EXTRA_ICONS = new Map<string, React.ReactNode>(EXTRA_APPS.map(({ id }) => [id, appGlyph(id, 'dk')]));
+// The apps drawn here rather than from a file. They stay mounted while the
+// pointer moves across the Dock.
+const DRAWN_ICONS = new Map<string, React.ReactNode>(Object.keys(APP_BG).map(id => [id, appGlyph(id, 'dk')]));
 
 function isPortfolioIcon(id: DockId): id is PortfolioIconId {
-  return !EXTRA_ICONS.has(id);
+  return !DRAWN_ICONS.has(id);
 }
 
 function magnify(mx: number | null, el: HTMLElement | null) {
@@ -67,7 +68,7 @@ export default function DockButton({
             <PortfolioIcon id={id} shake={shake} />
           </span>
         ) : (
-          <span className={styles.tile} style={{ background: APP_BG[id] }}>{EXTRA_ICONS.get(id)}</span>
+          <span className={styles.tile} style={{ background: APP_BG[id] }}>{DRAWN_ICONS.get(id)}</span>
         )}
       </button>
       {!menuOpen && (

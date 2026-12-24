@@ -1,12 +1,12 @@
 import Image from 'next/image';
 import { Link } from './nav';
-import { experiences, shotsFor } from '@/constants';
+import { experiences, job, shotsFor } from '@/constants';
 import styles from './featured.module.css';
 
 const selected = [
-  { title: 'StoreOperations', photo: '17-phone-home.jpg', tone: styles.store },
-  { title: 'ArtifyMe', photo: '01-gallery.png', darkPhoto: '11-gallery-dark.png', tone: styles.art },
-  { title: 'Sparks', photo: '10-spark-mobile-dark.png', tone: styles.sparks },
+  { title: 'StoreOperations', photo: '18-phone-home.png', darkPhoto: '19-phone-home-dark.png', tone: styles.store },
+  { title: 'ArtifyMe', photo: '01-my-drawings.png', darkPhoto: '12-my-drawings-dark.png', tone: styles.art },
+  { title: 'Sparks', photo: '09-phone-home.png', darkPhoto: '08-phone-film-dark.png', tone: styles.sparks },
 ];
 
 export function SelectedWork({ dark, onAll }: {
@@ -40,13 +40,16 @@ export function SelectedWork({ dark, onAll }: {
   );
 }
 
-export function CurrentRole({ onClick }: { onClick: React.MouseEventHandler<HTMLButtonElement> }) {
+export function MyJob({ onClick }: { onClick: React.MouseEventHandler<HTMLButtonElement> }) {
   const role = experiences[0];
   return (
-    <button className={styles.mobileRole} onClick={onClick}>
-      <span aria-hidden="true" className={styles.initial}>{role.logo}</span>
-      <span><strong>{role.title}</strong><small>{role.company}</small></span>
-      <span aria-hidden="true" className={styles.more}>›</span>
-    </button>
+    <section aria-label="My job" className={`${styles.mobileJob} m-press`} data-app="experience">
+      <div className={styles.heading}>
+        <h2>{role.title}</h2>
+        <button onClick={onClick}>Experience →</button>
+      </div>
+      <p>{role.company}</p>
+      <dl>{job.words.map(([word, text]) => <div key={word}><dt>{word}</dt><dd>{text}</dd></div>)}</dl>
+    </section>
   );
 }

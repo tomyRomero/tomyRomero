@@ -133,6 +133,8 @@ export default function SketchWindow({
   const appliedTimer = useRef(0);
 
   const paperBg = darkPaper ? '#18181c' : '#fcfbf8';
+  // On paper of its own, so the dot grid does not run through the words
+  const hint: React.CSSProperties = { padding: '2px 10px', borderRadius: 8, background: paperBg, color: darkPaper ? 'rgba(255,255,255,.66)' : 'rgba(29,29,31,.68)' };
 
   useEffect(() => () => clearTimeout(appliedTimer.current), []);
 
@@ -690,10 +692,10 @@ export default function SketchWindow({
                 position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
                 alignItems: 'center', justifyContent: 'center', gap: 4, pointerEvents: 'none',
               }}>
-                <span style={{ fontSize: 14, fontWeight: 500, color: darkPaper ? 'rgba(255,255,255,.32)' : 'rgba(29,29,31,.34)' }}>
+                <span style={{ ...hint, fontSize: 14, fontWeight: 500 }}>
                   Click and drag to sketch
                 </span>
-                <span style={{ fontSize: 12, color: darkPaper ? 'rgba(255,255,255,.22)' : 'rgba(29,29,31,.24)' }}>
+                <span style={{ ...hint, fontSize: 12.5 }}>
                   Keys 1-4 tools · [ ] brush size · ⌘Z undo
                 </span>
               </div>

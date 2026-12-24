@@ -6,10 +6,10 @@ import type { PhotoGallery } from '@/components/usePhotoGallery';
 import { aboutPlacement } from './winTypes';
 
 const PINNED = [
-  { idx: 11, tilt: -7 },
-  { idx: 5, tilt: 5 },
-  { idx: 6, tilt: -4 },
-];
+  { title: 'Winter in CT', tilt: -7 },
+  { title: 'New York City', tilt: 5 },
+  { title: 'University of the Virgin Islands', tilt: -4 },
+].map(p => ({ ...p, idx: aboutPhotos.findIndex(x => x.title === p.title) }));
 const W = 118;
 
 const subscribe = (cb: () => void) => {
@@ -68,7 +68,7 @@ export default function DesktopPhotos({ dark, openPhoto }: { dark: boolean; open
                 position: 'relative', width: '100%', aspectRatio: '1',
                 overflow: 'hidden', background: '#d0ccc4',
               }}>
-                <Image src={img.img} alt="" fill style={{ objectFit: 'cover' }} sizes="104px" />
+                <Image src={img.img} alt="" fill style={{ objectFit: 'cover' }} sizes="190px" />
               </div>
               <div style={{
                 marginTop: 5, fontSize: 10, color: '#555', textAlign: 'center',

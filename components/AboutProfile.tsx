@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
-import { ME, aboutPhotos, bioParagraphs, education, experiences, profilePhoto, resumeFile } from '@/constants';
+import { ME, aboutPhotos, education, experiences, job, profilePhoto, resumeFile } from '@/constants';
 import { requestResume } from './mac/ResumeDialog';
 import { Briefcase, CheckIcon, ChevronLeft, ChevronRight, Envelope, GradCap, PinLine, ShareIcon } from './mac/Native';
 import { copyText } from './copyText';
@@ -38,7 +38,7 @@ type Props = {
 const role = experiences[0];
 const school = education[0];
 const historyRows = [
-  { section: 'work', title: role.title, place: role.company, dates: role.date },
+  { section: 'work', title: 'All experience', place: experiences.map(e => e.short).join(', '), dates: `${experiences[experiences.length - 1].start.slice(0, 4)} - Present` },
   { section: 'education', title: `${school.degree === 'Bachelor of Science' ? 'B.S.' : school.degree} ${school.field}`, place: school.institution, dates: school.years },
 ] as const;
 
@@ -91,9 +91,13 @@ export default function AboutProfile({ dark, openPhoto, onContact, onExperience,
           </div>
         </header>
         <div className={styles.content}>
-          <div className={styles.bio}>
-            {bioParagraphs.map(text => <p key={text}>{text}</p>)}
-          </div>
+          <section className={styles.job} aria-label="My job">
+            <h3>{role.title}</h3>
+            <p className={styles.company}>{role.company}, since {role.date.split(' - ')[0]}</p>
+            <p>{job.about}</p>
+            <dl>{job.words.map(([word, text]) => <div key={word}><dt>{word}</dt><dd>{text}</dd></div>)}</dl>
+            <p>{ME.after}</p>
+          </section>
           <div className={styles.history}>
             {historyRows.map(({ section, title, place, dates }) => (
               <button key={section} onClick={() => onExperience(section)}>

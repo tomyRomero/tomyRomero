@@ -20,7 +20,7 @@ const SECTIONS: { id: Section; label: string; icon: React.ReactNode; count: numb
 
 const firstYear = Math.min(...experiences.map(e => Number(e.start.slice(0, 4))));
 const SUBTITLE: Record<Section, string> = {
-  work:      `${experiences.length} roles · ${firstYear} - today`,
+  work:      `${experiences.length} roles · ${firstYear} - Present`,
   education: education.map(e => e.years).join(', '),
   certs:     `${certifications.length} credentials`,
 };
@@ -52,8 +52,8 @@ export default function ExperienceWindow({ dark }: { dark: boolean }) {
     const reveal = () => {
       const target = consumeExperienceSection();
       if (!target) return;
-      setSection(target);
-      setPicked(p => ({ ...p, [target]: 0 }));
+      setSection(target.section);
+      setPicked(p => ({ ...p, [target.section]: target.pick }));
     };
     window.addEventListener('openExperienceSection', reveal);
     reveal();
@@ -167,7 +167,7 @@ export default function ExperienceWindow({ dark }: { dark: boolean }) {
                   borderBottom: on || lastBeforeSel ? '1px solid transparent' : `1px solid ${tk.sep}`,
                 }}>
                   <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                    <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 14, fontWeight: 600 }}>
+                    <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, lineHeight: 1.3, textWrap: 'balance' }}>
                       {r.name}
                     </span>
                     <span style={{ flexShrink: 0, fontSize: 12, color: on ? 'rgba(255,255,255,.9)' : tk.label2 }}>{r.meta}</span>

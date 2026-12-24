@@ -20,12 +20,12 @@ html, body {
 
 /* Matches theme-color in layout.tsx so dark mode doesn't flash white. The
    site's own toggle wins once set; page transitions show this between pages */
-html { background: #f4f5f7; }
+html { background: #f6f4ee; }
 @media (prefers-color-scheme: dark) {
-  html { background: #0a0c11; }
+  html { background: #0e0f12; }
 }
-html[data-theme="light"] { background: #f4f5f7; }
-html[data-theme="dark"] { background: #0a0c11; }
+html[data-theme="light"] { background: #f6f4ee; }
+html[data-theme="dark"] { background: #0e0f12; }
 
 /* Placeholder color for both themes */
 ::placeholder {
@@ -38,6 +38,10 @@ input:focus-visible, textarea:focus-visible {
   outline: 2px solid #0a84ff !important;
   outline-offset: -2px;
 }
+/* A field with a box of its own is ringed there, not around its text. One that
+   fills its panel, like Spotlight or the Terminal, shows focus by its caret. */
+.focus-box:focus-within { outline: 2px solid #0a84ff; outline-offset: -1px; }
+.focus-box input:focus-visible, .focus-caret:focus-visible { outline: none !important; }
 
 img, svg, video {
   display: block;
@@ -121,18 +125,6 @@ html.win-grabbing, html.win-grabbing * { cursor: grabbing !important; }
   0%   { opacity: 0; transform: translateX(-50%) translateY(-8px); }
   100% { opacity: 1; transform: translateX(-50%) translateY(0); }
 }
-@keyframes welcomeIn {
-  0%   { opacity: 0; transform: translateX(28px); }
-  100% { opacity: 1; transform: translateX(0);    }
-}
-@keyframes welcomeOut {
-  0%   { opacity: 1; transform: translateX(0);    }
-  100% { opacity: 0; transform: translateX(28px); }
-}
-@keyframes drainBar {
-  from { width: 100%; }
-  to   { width: 0%;   }
-}
 @keyframes slideRight {
   0%   { opacity: 0; transform: translateX(14px); }
   100% { opacity: 1; transform: translateX(0); }
@@ -187,22 +179,7 @@ html.win-grabbing, html.win-grabbing * { cursor: grabbing !important; }
   50%      { opacity: .25; }
 }
 
-/* Bubbles wallpaper: rise, sway and wobble are separate layers. Base opacity
-   is 0, so reduced motion leaves just the water. */
-@keyframes bubbleRise {
-  0%   { transform: translateY(0); opacity: 0; }
-  5%   { opacity: 1; }
-  88%  { opacity: .95; }
-  100% { transform: translateY(-112vh); opacity: 0; }
-}
-@keyframes bubbleSway {
-  0%   { transform: translateX(calc(var(--sway, 20px) * -.5)); }
-  100% { transform: translateX(calc(var(--sway, 20px) * .5)); }
-}
-@keyframes bubbleWobble {
-  0%   { transform: scale(calc(1 + var(--wob, .04)), calc(1 - var(--wob, .04))); }
-  100% { transform: scale(calc(1 - var(--wob, .04)), calc(1 + var(--wob, .04))); }
-}
+/* Bubbles wallpaper, without WebGL */
 @keyframes bubbleFilm {
   to { transform: rotate(360deg); }
 }
@@ -323,18 +300,11 @@ html.win-grabbing, html.win-grabbing * { cursor: grabbing !important; }
 
 /* Print styles */
 @media print {
-  .mac-dock, .mac-menubar, .mac-notif { display: none !important; }
-  .mac-window {
-    position: static !important;
-    width: 100% !important;
-    height: auto !important;
-    transform: none !important;
-    box-shadow: none !important;
-    border: 1px solid #e0e0e0 !important;
-    margin-bottom: 20px;
-    page-break-inside: avoid;
-  }
-  html, body { overflow: auto !important; height: auto !important; }
+  html, body { overflow: visible !important; height: auto !important; background: #fff !important; }
+  .skip-to-content { display: none; }
+  /* Preview draws soft shadows as solid blocks, and nothing may print half way to its color */
+  *, *::before, *::after { box-shadow: none !important; transition: none !important; }
+  h1, h2, h3, h4 { break-after: avoid; }
 }
 
 /* Photos window hover states */
@@ -346,50 +316,21 @@ html.win-grabbing, html.win-grabbing * { cursor: grabbing !important; }
   .ph-row:hover .ph-page, .ph-row .ph-page:focus-visible { opacity: 1; }
 }
 
-/* Focus rings */
+/* Focus rings follow the control's own shape; the radius is for plain ones */
 :focus-visible {
   outline: 2px solid #0A84FF;
   outline-offset: 2px;
-  border-radius: 4px;
 }
+:where(:focus-visible) { border-radius: 4px; }
 
 /* Widgets clip overflow, so their focus ring goes inside */
 .widget-hit:focus-visible { outline-offset: -3px; }
-
-/* Server-rendered summary for screen readers and crawlers (ProfileDocument).
-   Mobile shows the same content, so it's dropped there. */
-.profile-doc {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
-}
 
 /* Before hydration both layouts are in the page; same rule as Desktop.tsx */
 .ssr-mobile { display: none; }
 @media (max-width: 767px), (pointer: coarse) and (max-height: 499px) {
   .ssr-mobile  { display: block; }
   .ssr-desktop { display: none; }
-  .profile-doc { display: none; }
-}
-
-/* Project page */
-.pp-head    { padding: 18px 24px 24px; }
-.pp-title   { font-size: 40px; }
-.pp-card    { margin: 0 16px; padding: 24px 0 4px; border-radius: 22px; }
-@media (max-width: 760px) {
-  .pp-head    { padding: 10px 20px 20px; }
-  .pp-title   { font-size: 34px; }
-  .pp-actions { width: 100%; }
-  .pp-actions > a { flex: 1; }
-  .pp-card    { margin: 0; padding: 16px 0 4px; border-radius: 0; }
-  .pp-card .showcase { padding-left: 16px !important; padding-right: 16px !important; }
-  .pp-card .showcase-cols { grid-template-columns: minmax(0, 1fr) !important; }
 }
 
 /* Skip to content link (hidden until focused) */
@@ -416,19 +357,18 @@ html.win-grabbing, html.win-grabbing * { cursor: grabbing !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .001ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
-    transition-duration: .001ms !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
-  .mac-window {
+  /* In place from the first frame, so a quick click lands where it aims */
+  .mac-window, .mac-dock, .mac-menubar {
     animation: none !important;
   }
-  /* The toast's drain bar dismisses it on animationend, so it keeps its duration */
-  .toast-drain {
-    animation-duration: 7000ms !important;
-  }
   /* Wallpaper pieces fall back to their static base styles */
-  .wp-bubble, .wp-splat-drop, .wp-splat-ring, .wp-splat-body,
+  .wp-splat-drop, .wp-splat-ring, .wp-splat-body,
   .wp-splat-drip, .wp-splat-ejx, .wp-splat-ejy {
     animation: none !important;
   }
@@ -450,6 +390,5 @@ html.win-grabbing, html.win-grabbing * { cursor: grabbing !important; }
     --home-pad: 9px;
     --home-gap: 10px;
     --home-icon: 49px;
-    --profile-height: 124px;
   }
 }

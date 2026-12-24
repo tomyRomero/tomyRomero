@@ -2,7 +2,9 @@
 import Image from 'next/image';
 import type { Shot } from '@/constants';
 
-// shot.framed images already include the device, so they aren't framed again
+// shot.framed images already include the device, so they aren't framed again.
+// The rest are web pages, which start at the very top of their picture, so the
+// frame draws no camera over them.
 
 export function Phone({ shot, width, alt = '', sizes, priority, shadow = '0 16px 30px rgba(0,0,0,.26)', style }: {
   shot: Shot; width: number | string; alt?: string; sizes: string; priority?: boolean;
@@ -25,10 +27,6 @@ export function Phone({ shot, width, alt = '', sizes, priority, shadow = '0 16px
     }}>
       <div style={{ position: 'relative', width: '100%', height: '100%', borderRadius: '12% / 5.6%', overflow: 'hidden', background: '#fff' }}>
         <Image src={shot.src} alt={alt} fill sizes={sizes} priority={priority} style={{ objectFit: 'cover', objectPosition: 'top' }} />
-        <span style={{
-          position: 'absolute', top: '2.2%', left: '50%', width: '30%', height: '3.4%', transform: 'translateX(-50%)',
-          borderRadius: 99, background: '#000',
-        }} />
       </div>
     </div>
   );

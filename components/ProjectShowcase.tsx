@@ -7,11 +7,16 @@ import { projects, projectDetails, shotsFor, isTallShot, shotLabel, type Shot } 
 import ProjectCover from '@/components/ProjectCover';
 import { Browser, Phone } from '@/components/DeviceFrames';
 import { CheckIcon } from '@/components/mac/Native';
+import { useCloseOnBack } from '@/components/nav';
 
 type Project = (typeof projects)[number];
 export const stackOf = (p: Project) => p.techStack.split(', ');
 export const PLATFORM = { web: 'Web app', mobile: 'Mobile app' } as const;
-const repoPath = (url: string) => url.replace(/^https:\/\/github\.com\//, '');
+// Breaks after the slash when it has to
+const repoPath = (url: string) => {
+  const [owner, repo] = url.replace(/^https:\/\/github\.com\//, '').split('/');
+  return <>{owner}/<wbr />{repo}</>;
+};
 
 const walkthroughLink: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', minHeight: 44, textDecoration: 'underline',
@@ -31,6 +36,7 @@ function Lightbox({ title, shots, startIdx, onClose }: {
   const closeRef  = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const closeRefFn = useRef(onClose); closeRefFn.current = onClose;
+  useCloseOnBack(onClose);
   const prev = useCallback(() => setIdx(i => (i - 1 + shots.length) % shots.length), [shots.length]);
   const next = useCallback(() => setIdx(i => (i + 1) % shots.length), [shots.length]);
   const prevRef = useRef(prev); prevRef.current = prev;
@@ -149,10 +155,12 @@ function Lightbox({ title, shots, startIdx, onClose }: {
   );
 }
 
-// stacked: single column for narrow windows. level: heading level for the tagline.
-export default function Showcase({ title, dark, stacked = false, level = 3, animate = true }: {
-  title: string; dark: boolean; stacked?: boolean; level?: 2 | 3; animate?: boolean;
+// stacked: single column for narrow windows. page: on the project's own page,
+// which reads larger than a window and has the line and year in its heading.
+export default function Showcase({ title, dark, stacked = false, page = false }: {
+  title: string; dark: boolean; stacked?: boolean; page?: boolean;
 }) {
+  const z = page ? 1.17 : 1;
   const tk = T(dark);
   const p = projects.find(x => x.title === title)!;
   const d = projectDetails.find(x => x.title === title)!;
@@ -162,13 +170,16 @@ export default function Showcase({ title, dark, stacked = false, level = 3, anim
   const [moved, setMoved] = useState(false);
   const setIdx = (i: number) => { setMoved(true); setIdxRaw(i); };
   const [lightbox, setLightbox] = useState<number | null>(null);
-  const H = `h${level}` as 'h2' | 'h3';
-  const H2 = `h${level + 1}` as 'h3' | 'h4';
+  const H2 = page ? 'h2' : 'h4';
+  const card = page ? 'var(--tile)' : tk.paneAlt;
   const cur = shots[idx];
   const tall = isTallShot(cur);
   const phoneShot = shots.find(isTallShot);
   // A web project's first slide shows desktop and phone together
   const pair = !tall && idx === 0 && !!phoneShot;
+  // The phones on either side go round, so the first has one on its left too
+  const n = shots.length;
+  const beside = n > 2 ? [(idx + n - 1) % n, idx, (idx + 1) % n] : [idx - 1, idx, idx + 1];
   const stripRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -177,35 +188,30 @@ export default function Showcase({ title, dark, stacked = false, level = 3, anim
     if (strip && t) strip.scrollTo({ left: t.offsetLeft - strip.clientWidth / 2 + t.clientWidth / 2, behavior: 'smooth' });
   }, [idx]);
 
-  const facts: [string, React.ReactNode][] = [
-    ['Year', d.year],
-    ['Screenshots', String(shots.length)],
-  ];
-
   return (
-    <div className="showcase" style={{ padding: '0 24px 30px', animation: animate ? 'slideRight .22s ease' : undefined }}>
+    <div className="showcase" style={page ? undefined : { padding: '0 24px 30px', animation: 'slideRight .22s ease' }}>
       {lightbox !== null && <Lightbox title={title} shots={shots} startIdx={lightbox} onClose={() => setLightbox(null)} />}
 
       {cur ? (
         <div
           onClick={() => setLightbox(idx)}
           style={{
-            position: 'relative', height: 'clamp(280px, 42vh, 440px)', borderRadius: 18, overflow: 'hidden', cursor: 'zoom-in',
-            background: dark ? '#232428' : '#eef1f6',
+            position: 'relative', height: page ? 'clamp(300px, 50vh, 520px)' : 'clamp(280px, 42vh, 440px)', borderRadius: 18, overflow: 'hidden', cursor: 'zoom-in',
+            background: page ? `linear-gradient(150deg, ${p.tint.join()})` : dark ? '#232428' : '#eef1f6',
           }}
         >
-          <div style={{ position: 'absolute', inset: 0, backgroundImage: `radial-gradient(${dark ? 'rgba(255,255,255,.06)' : 'rgba(30,50,90,.09)'} 1px, transparent 1px)`, backgroundSize: '16px 16px' }} />
+          {!page && <div style={{ position: 'absolute', inset: 0, backgroundImage: `radial-gradient(${dark ? 'rgba(255,255,255,.06)' : 'rgba(30,50,90,.09)'} 1px, transparent 1px)`, backgroundSize: '16px 16px' }} />}
           {tall ? (
             <div key={idx} style={{ position: 'absolute', inset: '26px 0 0', animation: moved ? 'fadeIn .25s ease' : undefined }}>
-              {[idx - 1, idx, idx + 1].map(j => {
+              {beside.map((j, side) => {
                 const s = shots[j];
                 if (!s || !isTallShot(s)) return null;
-                const main = j === idx;
+                const main = side === 1;
                 const place: React.CSSProperties = main
                   ? { left: '50%', transform: 'translateX(-50%)' }
-                  : j < idx ? { right: 'calc(50% + 117px)', top: 36 } : { left: 'calc(50% + 117px)', top: 36 };
+                  : side === 0 ? { right: 'calc(50% + 117px)', top: 36 } : { left: 'calc(50% + 117px)', top: 36 };
                 return (
-                  <div key={j} onClick={main ? undefined : e => { e.stopPropagation(); setIdx(j); }} style={{
+                  <div key={side} onClick={main ? undefined : e => { e.stopPropagation(); setIdx(j); }} style={{
                     position: 'absolute', top: 0, ...place, opacity: main ? 1 : .55, cursor: main ? 'zoom-in' : 'pointer',
                     transition: 'opacity .2s',
                   }}>
@@ -224,13 +230,6 @@ export default function Showcase({ title, dark, stacked = false, level = 3, anim
               <Phone shot={phoneShot} width="100%" sizes="160px" priority alt={`${title}: ${shotLabel(phoneShot)}`} shadow="0 18px 40px rgba(0,0,0,.28)" />
             </div>
           )}
-          <span style={{
-            position: 'absolute', left: 14, bottom: 14, padding: '5px 11px', borderRadius: 9, fontSize: 12.5, fontWeight: 500,
-            background: dark ? 'rgba(40,40,44,.85)' : 'rgba(255,255,255,.88)', color: tk.label,
-            backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', boxShadow: `0 0 0 .5px ${tk.sep}`,
-          }}>
-            {pair ? 'Web and mobile' : shotLabel(cur)} · {idx + 1} of {shots.length}
-          </span>
           <button
             onClick={e => { e.stopPropagation(); setLightbox(idx); }}
             aria-label={`View ${shotLabel(cur)} full size`}
@@ -253,8 +252,14 @@ export default function Showcase({ title, dark, stacked = false, level = 3, anim
         </div>
       )}
 
+      {cur && (
+        <p style={{ margin: '11px 3px 0', fontSize: 13.5, fontWeight: 500, color: tk.label2 }}>
+          {pair ? 'Web and mobile' : shotLabel(cur)} · {idx + 1} of {shots.length}
+        </p>
+      )}
+
       {shots.length > 1 && (
-        <div ref={stripRef} className="hscroll" style={{ ...thumbVars(dark), display: 'flex', gap: 8, marginTop: 12, overflowX: 'auto', padding: '3px 3px 12px' }}>
+        <div ref={stripRef} className="hscroll" style={{ ...thumbVars(dark), display: 'flex', gap: 8, marginTop: 7, overflowX: 'auto', padding: '3px 3px 12px' }}>
           {shots.map((s, i) => (
             <button
               key={s.src}
@@ -278,10 +283,10 @@ export default function Showcase({ title, dark, stacked = false, level = 3, anim
 
       <div className="showcase-cols" style={{ marginTop: 22, display: 'grid', gridTemplateColumns: stacked ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) 260px', gap: 28, alignItems: 'start' }}>
         <div>
-          <H style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.4px', lineHeight: 1.2, textWrap: 'balance' }}>{p.tagline}</H>
-          <p className="text-pretty" style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.65, color: tk.label }}>{d.description}</p>
+          {!page && <h3 style={{ marginBottom: 10, fontSize: 22, fontWeight: 700, letterSpacing: '-.4px', lineHeight: 1.2, textWrap: 'balance' }}>{p.tagline}</h3>}
+          <p className="text-pretty" style={{ fontSize: 14.5 * z, lineHeight: page ? 1.55 : 1.65, color: tk.label }}>{d.description}</p>
           {d.walkthrough && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 16px', fontSize: 14, color: tk.accent }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 16px', fontSize: 14 * z, color: tk.accent }}>
               <a href={d.walkthrough.video} target="_blank" rel="noopener noreferrer" style={walkthroughLink}>
                 {d.walkthrough.label} ({d.walkthrough.seconds}s, MP4)
               </a>
@@ -292,11 +297,13 @@ export default function Showcase({ title, dark, stacked = false, level = 3, anim
           )}
           {d.features.length > 0 && (
             <>
-              <H2 style={{ marginTop: 20, fontSize: 14, fontWeight: 600 }}>Key features</H2>
+              <H2 style={{ marginTop: 20 * z, fontSize: 14 * z, fontWeight: 600 }}>Key features</H2>
               <ul style={{ marginTop: 10, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(clamp(45%, 240px, 100%), 1fr))', gap: '10px 24px' }}>
                 {d.features.map(f => (
-                  <li key={f} style={{ display: 'flex', gap: 9, fontSize: 14, lineHeight: 1.45, textWrap: 'balance' }}>
-                    <span style={{ color: tk.accent, flexShrink: 0, marginTop: 1 }}><CheckIcon s={15} /></span>{f}
+                  <li key={f} style={{ display: 'flex', gap: 9, fontSize: 14 * z, lineHeight: 1.45, textWrap: 'balance' }}>
+                    <span style={{ color: tk.accent, flexShrink: 0, marginTop: 1 }}><CheckIcon s={15} /></span>
+                    {/* A word with a hyphen stays on one line */}
+                    <span>{f.split(/(\w+-\w+)/).map((w, i) => (i % 2 ? <span key={i} style={{ whiteSpace: 'nowrap' }}>{w}</span> : w))}</span>
                   </li>
                 ))}
               </ul>
@@ -304,44 +311,42 @@ export default function Showcase({ title, dark, stacked = false, level = 3, anim
           )}
           {d.decisions.length > 0 && (
             <>
-              <H2 style={{ marginTop: 22, fontSize: 14, fontWeight: 600 }}>Architecture &amp; decisions</H2>
+              <H2 style={{ marginTop: 22 * z, fontSize: 14 * z, fontWeight: 600 }}>Architecture &amp; decisions</H2>
               <div style={{
-                marginTop: 10, borderRadius: 14, background: tk.paneAlt, overflow: 'hidden',
+                marginTop: 10, borderRadius: 14, background: card, overflow: 'hidden',
                 boxShadow: `inset 0 0 0 .5px ${tk.sep}`,
               }}>
                 {d.decisions.map((item, i) => (
                   <div key={item.title} style={{
                     padding: '12px 15px',
                     borderTop: i > 0 ? `1px solid ${tk.sep}` : 'none',
-                    display: 'flex', flexDirection: 'column', gap: 3,
+                    display: 'flex', flexDirection: 'column', gap: 3, breakInside: 'avoid',
                   }}>
-                    <div style={{ fontSize: 13.5, fontWeight: 600, color: tk.label }}>{item.title}</div>
-                    <p className="text-pretty" style={{ fontSize: 13.5, lineHeight: 1.5, color: tk.label2 }}>{item.body}</p>
+                    <div style={{ fontSize: 13.5 * z, fontWeight: 600, color: tk.label }}>{item.title}</div>
+                    <p className="text-pretty" style={{ fontSize: 13.5 * z, lineHeight: 1.5, color: tk.label2 }}>{item.body}</p>
                   </div>
                 ))}
               </div>
             </>
           )}
         </div>
-        <aside style={{ borderRadius: 16, background: tk.paneAlt, padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <Fact label="Type" dark={dark}>{d.type}</Fact>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            {facts.map(([k, v]) => <Fact key={k} label={k} dark={dark}>{v}</Fact>)}
-          </div>
-          <Fact label="Stack" dark={dark}>
+        <aside style={{ borderRadius: 16, background: card, padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {!page && <Fact label="Type" dark={dark}>{d.type}</Fact>}
+          {!page && <Fact label="Year" dark={dark}>{d.year}</Fact>}
+          <Fact label="Stack" dark={dark} z={z}>
             <span style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 3 }}>
               {stackOf(p).map(t => (
-                <span key={t} style={{ padding: '3px 9px', borderRadius: 7, fontSize: 12.5, fontWeight: 500, background: tk.pane, boxShadow: `0 0 0 .5px ${tk.sep}` }}>{t}</span>
+                <span key={t} style={{ padding: '3px 9px', borderRadius: 7 * z, fontSize: 12.5 * z, fontWeight: 500, background: page ? 'var(--fill)' : tk.pane, boxShadow: `0 0 0 .5px ${tk.sep}` }}>{t}</span>
               ))}
             </span>
           </Fact>
           {d.githubrepo && (
-            <Fact label="Source" dark={dark}>
+            <Fact label="Source" dark={dark} z={z}>
               <a href={d.githubrepo} target="_blank" rel="noopener noreferrer" style={{ color: tk.accent, wordBreak: 'break-word' }}>{repoPath(d.githubrepo)}</a>
             </Fact>
           )}
           {d.isLive && d.livelink && (
-            <Fact label="Live demo" dark={dark}>
+            <Fact label="Live demo" dark={dark} z={z}>
               <a href={d.livelink} target="_blank" rel="noopener noreferrer" style={{ color: tk.accent, wordBreak: 'break-word' }}>{d.livelink.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a>
             </Fact>
           )}
@@ -351,11 +356,11 @@ export default function Showcase({ title, dark, stacked = false, level = 3, anim
   );
 }
 
-function Fact({ label, dark, children }: { label: string; dark: boolean; children: React.ReactNode }) {
+function Fact({ label, dark, z = 1, children }: { label: string; dark: boolean; z?: number; children: React.ReactNode }) {
   const tk = T(dark);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 14, color: tk.label }}>
-      <span style={{ fontSize: 12.5, color: tk.label2 }}>{label}</span>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 14 * z, color: tk.label }}>
+      <span style={{ fontSize: 12.5 * z, color: tk.label2 }}>{label}</span>
       {children}
     </div>
   );

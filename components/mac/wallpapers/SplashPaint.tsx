@@ -1,9 +1,12 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { afterLoad, getGL, hexRGB, makeProgram, nextIdle, prefersStill, whenLinked } from './gl';
+import { still } from '@/components/effects';
+import { hexRGB, makeProgram, runLoop, uniformsOf, whenLinked } from './gl';
+import SplashSVG from './SplashSVG';
+import { useScene } from './useScene';
 
-// Splash wallpaper. Each splat draws into offscreen color and thickness
-// textures, then a full-screen pass lights the thickness.
+// Splash wallpaper. Each splat draws its color and coverage offscreen; blurred
+// copies of the coverage build a rounded wet surface, which the last pass lights.
 
 const ARRIVE = .22;        // seconds a thrown blob is in the air
 const MAX_SPOKES = 40, MAX_SATS = 24, MAX_SPAT = 16, MAX_DRIPS = 3;
@@ -33,7 +36,7 @@ uniform int uKind;
 uniform vec3 uColor;
 uniform float uSpokes[${MAX_SPOKES}];
 uniform int uN;
-uniform vec3 uSats[${MAX_SATS}];
+uniform vec4 uSats[${MAX_SATS}];
 uniform int uNS;
 uniform vec4 uSpat[${MAX_SPAT}];
 uniform int uNP;
@@ -88,12 +91,16 @@ void main() {
       float spread = .35 + .65 * (1. - exp(-tau * 11.) * cos(tau * 13.));
       float grow = smoothstep(.02, .26, tau);
       d = (length(q) - radiusAt(atan(q.y, q.x), grow) * spread) * .82;
-      // droplets pinching off the finger tips, merging where they touch
+      // fingers: a thread of paint with a bead at its tip, webbed into the
+      // body; loose droplets merge where they touch
       float sa = smoothstep(.04, .12, tau);
       for (int k = 0; k < ${MAX_SATS}; k++) {
         if (k >= uNS) break;
-        vec3 s = uSats[k];
-        d = smin(d, length(q - s.xy * mix(.66, 1., smoothstep(.03, .3, tau)) * spread) - s.z * sa, .1);
+        vec4 s = uSats[k];
+        vec2 c = s.xy * mix(.66, 1., smoothstep(.03, .3, tau)) * spread;
+        float e = length(q - c) - s.z * sa;
+        if (s.w > 0.) e = smin(e, capsule(q, normalize(s.xy) * .72, c, s.w * 2.1, s.w * .8) , .07);
+        d = smin(d, e, s.w > 0. ? .16 : .1);
       }
     }
     // spatter: flies out, the furthest landing last, and lands as a
@@ -125,22 +132,68 @@ void main() {
       d = smin(d, dd, .14);
     }
   }
-  float dpx = d * uScale;
-  float cov = clamp(.5 - dpx / soft, 0., 1.);
+  float cov = clamp(.5 - d * uScale / soft, 0., 1.);
   if (cov <= 0.) discard;
-  float rim = clamp(uScale * .11, 2., 4.5);
-  float h = smoothstep(0., rim, -dpx) * .8 + smoothstep(0., rim * 5., -dpx) * .2;
-  float wet = 1. - .72 * smoothstep(.2, 5., uAge);
+  float wet = 1. - .4 * smoothstep(1., 9., uAge);
   // a blob still in the air is fading into view
   float air = uAge < 0. ? smoothstep(-${ARRIVE}, -${ARRIVE} * .6, uAge) : 1.;
-  oColor = vec4(uColor * cov, cov) * uFade * air;
-  oGeo = vec4(h * cov, wet * cov, 0., cov) * uFade * air;
+  float shown = uFade * air;
+  oColor = vec4(uColor * cov, cov) * shown;
+  oGeo = vec4(wet, shown, 0., 1.) * cov;
+}`;
+
+const UV_VS = `#version 300 es
+in vec2 aPos;
+out vec2 uv;
+void main() { uv = aPos; gl_Position = vec4(aPos * 2. - 1., 0., 1.); }`;
+
+const BLUR_FS = `#version 300 es
+precision highp float;
+in vec2 uv;
+out vec4 o;
+uniform sampler2D uSrc;
+uniform vec2 uStep;
+void main() {
+  o = texture(uSrc, uv) * .1964;
+  o += (texture(uSrc, uv + uStep * 1.411) + texture(uSrc, uv - uStep * 1.411)) * .2969;
+  o += (texture(uSrc, uv + uStep * 3.294) + texture(uSrc, uv - uStep * 3.294)) * .0945;
+  o += (texture(uSrc, uv + uStep * 5.176) + texture(uSrc, uv - uStep * 5.176)) * .0104;
+}`;
+
+// Thickness in CSS pixels, from three widths of blurred coverage. Bicubic, so
+// the small blur textures leave no facets in the reflections.
+const HEIGHT_FS = `#version 300 es
+precision highp float;
+in vec2 uv;
+out vec4 o;
+uniform sampler2D uSmall, uMid, uLarge, uGeo;
+float cubic(sampler2D t, vec2 u) {
+  vec2 z = vec2(textureSize(t, 0));
+  u = u * z - .5;
+  vec2 f = fract(u);
+  u -= f;
+  vec2 w0 = (1. - f) * (1. - f) * (1. - f) / 6., w1 = (4. - 6. * f * f + 3. * f * f * f) / 6.;
+  vec2 w3 = f * f * f / 6., w2 = 1. - w0 - w1 - w3, g0 = w0 + w1, g1 = w2 + w3;
+  vec2 h0 = (u - .5 + w1 / g0) / z, h1 = (u + 1.5 + w3 / g1) / z;
+  return (texture(t, h0).a * g0.x + texture(t, vec2(h1.x, h0.y)).a * g1.x) * g0.y
+       + (texture(t, vec2(h0.x, h1.y)).a * g0.x + texture(t, h1).a * g1.x) * g1.y;
+}
+float dome(float b) { b = clamp((b - .4) * 1.68, 0., 1.); return sqrt(b * (2. - b)); }
+void main() {
+  vec4 geo = texture(uGeo, uv);
+  geo.rg = geo.a > .01 ? geo.rg / geo.a : vec2(.6, 1.);
+  // A splat fading out keeps its shape: undo the fade, then apply it to the lot
+  float shown = max(geo.g, .02);
+  float s = cubic(uSmall, uv) / shown, m = cubic(uMid, uv) / shown, l = cubic(uLarge, uv) / shown;
+  float cov = clamp((s - .42) / max(fwidth(s), .02) + .5, 0., 1.);
+  o = vec4(dome(s) * 1.7 + dome(m) * 3.3 + dome(l) * 5., cov * min(geo.g, 1.), geo.r, 1.);
 }`;
 
 const LIGHT_FS = `#version 300 es
 precision highp float;
+in vec2 uv;
 out vec4 outColor;
-uniform sampler2D uPaint, uGeo;
+uniform sampler2D uPaint, uSmall, uMid, uLarge, uHeight;
 uniform vec2 uRes;
 uniform vec3 uPaper;
 uniform float uDark, uPx;
@@ -149,33 +202,50 @@ float n2(vec2 p) {
   vec2 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f);
   return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), u.x), u.y);
 }
+float box(vec2 p, vec2 c, vec2 r, float s) {
+  vec2 d = abs(p - c) - r;
+  return (1. - smoothstep(-s, s, d.x)) * (1. - smoothstep(-s, s, d.y));
+}
 void main() {
-  vec2 uv = gl_FragCoord.xy / uRes;
-  vec2 tx = 1. / uRes;
-  vec4 c = texture(uPaint, uv);
-  vec4 g = texture(uGeo, uv);
-  float o = 1.5 * uPx;
-  float hL = texture(uGeo, uv - vec2(tx.x * o, 0.)).r, hR = texture(uGeo, uv + vec2(tx.x * o, 0.)).r;
-  float hD = texture(uGeo, uv - vec2(0., tx.y * o)).r, hU = texture(uGeo, uv + vec2(0., tx.y * o)).r;
-  vec3 n = normalize(vec3((hL - hR) * 1.5, (hD - hU) * 1.5, 1.));
+  vec2 tx = uPx / uRes;                                  // one CSS pixel
+  vec4 H = texture(uHeight, uv);
+  float hx = texture(uHeight, uv - vec2(tx.x, 0.)).r - texture(uHeight, uv + vec2(tx.x, 0.)).r;
+  float hy = texture(uHeight, uv - vec2(0., tx.y)).r - texture(uHeight, uv + vec2(0., tx.y)).r;
+  vec3 n = normalize(vec3(hx, hy, 2.));
 
   // Paper with a little tooth
   vec2 p = gl_FragCoord.xy / uPx;
   float grain = n2(p * .45) * .45 + n2(p * 1.3) * .35 + n2(p * .06) * .2;
   vec3 paper = uPaper * (.968 + .05 * grain);
-  // paint lifts off the page: a soft shadow down and to the right
-  float sh = 0.;
-  for (int k = 1; k <= 4; k++) sh += texture(uPaint, uv + vec2(-.8, 1.2) * tx * float(k) * uPx).a;
-  paper *= 1. - (.05 + .07 * (1. - uDark)) * sh * (1. - c.a);
+  // The paint sits on the page: a tight contact shadow, a soft longer one, and
+  // a little of its own color bounced back
+  float s1 = texture(uSmall, uv + vec2(-.8, 1.2) * tx).a;
+  float s2 = texture(uMid, uv + vec2(-2.4, 3.6) * tx).a;
+  float s3 = texture(uLarge, uv + vec2(-5., 7.5) * tx).a;
+  paper *= 1. - (.24 * s1 + .17 * s2 + .13 * s3) * mix(1., 1.5, uDark);
+  vec4 near = texture(uSmall, uv), c = texture(uPaint, uv), wide = texture(uMid, uv);
+  paper = mix(paper, paper * (.55 + .75 * wide.rgb / max(wide.a, .05)), .2 * s2 * (1. - uDark * .5));
 
-  vec3 paint = c.a > .001 ? c.rgb / c.a : vec3(0.);
-  float gloss = g.a > .001 ? g.g / g.a : 0.;
-  vec3 L = normalize(vec3(-.45, .55, .72));
-  float diff = clamp(dot(n, L), 0., 1.);
-  float spec = pow(max(dot(n, normalize(L + vec3(0., 0., 1.))), 0.), 90.) * (.1 + .9 * gloss);
-  float edge = 1. - n.z;
-  vec3 lit = paint * (.86 + .2 * diff - .18 * edge) + spec * (.7 + .25 * uDark);
-  vec3 col = mix(paper, lit, c.a);
+  vec3 paint = near.rgb / max(near.a, .002);
+  if (c.a > .35) paint = c.rgb / c.a;
+  float wet = H.b;
+  vec3 L = normalize(vec3(-.5, .62, .62));
+  float diff = clamp(dot(n, L) * .62 + .42, 0., 1.4);
+  vec3 lit = mix(paint * paint * (.55 + .3 * paint), paint * 1.08, smoothstep(.12, .8, diff));
+  lit += paint * .16 * clamp(-n.x * .4 - n.y * .8, 0., 1.);
+  // What the wet surface mirrors: a window up and to the left, a strip light on
+  // the right, the pale room overhead
+  vec3 r = reflect(vec3(0., 0., -1.), n);
+  vec2 m = r.xy / (1.2 + r.z);
+  float fresnel = .1 + .9 * pow(1. - n.z, 3.);
+  float win = box(m, vec2(-.36, .44), vec2(.17, .13), .03);
+  float strip = box(m, vec2(.62, -.08), vec2(.035, .3), .06);
+  lit += vec3(1., .99, .97) * win * (.3 + .6 * wet);
+  lit += vec3(.85, .92, 1.) * strip * .34 * wet;
+  lit += smoothstep(-.1, .9, m.y) * .2 * fresnel * wet;
+  lit += pow(max(dot(n, normalize(L + vec3(0., 0., 1.))), 0.), 160.) * .5 * wet;
+
+  vec3 col = mix(paper, lit, H.g);
   col += (h21(gl_FragCoord.xy) - .5) / 255.;
   outColor = vec4(col, 1.);
 }`;
@@ -245,23 +315,28 @@ function makeSplat(rnd: () => number, x: number, y: number, born: number, force?
       let r = (.88 + rnd() * .18) * (1 + oval * Math.cos(2 * (ang - tilt))) * (1 + .5 * strength * front * front - .15 * strength * back);
       if (rnd() < .3) r += .06 + rnd() * .14;
       if (rnd() < .1 + .42 * strength * front * front) {
-        r = (1.3 + rnd() * .75) * (1 + .55 * strength * front);
-        if (sats.length < MAX_SATS * 3) sats.push(Math.cos(ang) * (r - .04), Math.sin(ang) * (r - .04), .09 + rnd() * .05);
+        const reach = (1.3 + rnd() * .75) * (1 + .55 * strength * front);
+        if (sats.length < MAX_SATS * 4) {
+          const bead = .09 + rnd() * .05;
+          sats.push(Math.cos(ang) * (reach - .04), Math.sin(ang) * (reach - .04), bead * 1.25, bead * .75);
+        }
+        r = Math.max(r, 1.02);
         const drops = Math.floor(rnd() * 3);
-        for (let k = 0; k < drops && sats.length < MAX_SATS * 3; k++) {
-          const dist = r * (1.16 + rnd() * .4 + k * .26), j = (rnd() - .5) * .16;
-          sats.push(Math.cos(ang + j) * dist, Math.sin(ang + j) * dist, Math.max(.035, .12 - k * .04 - rnd() * .04));
+        for (let k = 0; k < drops && sats.length < MAX_SATS * 4; k++) {
+          const dist = reach * (1.16 + rnd() * .4 + k * .26), j = (rnd() - .5) * .16;
+          sats.push(Math.cos(ang + j) * dist, Math.sin(ang + j) * dist, Math.max(.05, .13 - k * .04 - rnd() * .04), 0);
           ext = Math.max(ext, dist + .2);
         }
+        ext = Math.max(ext, reach + .3);
       }
       spokes[i] = r;
       ext = Math.max(ext, r + .2);
     }
     // a fine spray around the rim
     const spray = 4 + Math.floor(rnd() * 6);
-    for (let k = 0; k < spray && sats.length < MAX_SATS * 3; k++) {
+    for (let k = 0; k < spray && sats.length < MAX_SATS * 4; k++) {
       const a = kind === Kind.Angled ? (rnd() - .5) * 2.4 : rnd() * Math.PI * 2, dist = 1.25 + rnd() * .8;
-      sats.push(Math.cos(a) * dist, Math.sin(a) * dist, .025 + rnd() * .045);
+      sats.push(Math.cos(a) * dist, Math.sin(a) * dist, .04 + rnd() * .045, 0);
       ext = Math.max(ext, dist + .15);
     }
     // spatter thrown further: all around when it hit head-on, fanned out
@@ -299,74 +374,72 @@ function makeSplat(rnd: () => number, x: number, y: number, born: number, force?
   const lift = (rnd() - .4) * .16;
   const color = base.map(c => Math.min(1, Math.max(0, c + lift * (lift > 0 ? 1 - c : c))));
   const size = 11 + Math.pow(rnd(), 1.6) * 24;
+  const scale = kind === Kind.Flick ? size * .8 : size;
+  // Specks under about a pixel would leave a shadow and no paint
+  const least = 1.25 / scale;
+  for (let i = 2; i < sats.length; i += 4) sats[i] = Math.max(sats[i], least);
+  for (let i = 2; i < spat.length; i += 4) spat[i] = Math.max(spat[i], least);
   return {
-    x, y, scale: kind === Kind.Flick ? size * .8 : size, rot, color, kind,
+    x, y, scale, rot, color, kind,
     spokes, n,
-    sats: new Float32Array([...sats, ...new Array(MAX_SATS * 3 - sats.length).fill(0)]), ns: sats.length / 3,
+    sats: new Float32Array([...sats, ...new Array(MAX_SATS * 4 - sats.length).fill(0)]), ns: sats.length / 4,
     spat: new Float32Array([...spat, ...new Array(MAX_SPAT * 4 - spat.length).fill(0)]), np: spat.length / 4,
     drips, dripT, nd,
     born, life: 15 + rnd() * 9, ext: Math.max(ext, kind === Kind.Angled ? 4.8 : 1.4),
   };
 }
 
-export default function SplashPaint({ dark, onFail }: { dark: boolean; onFail: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
-  const darkRef = useRef(dark);
-  darkRef.current = dark;
-  const failRef = useRef(onFail);
-  failRef.current = onFail;
-  const redraw = useRef<() => void>(() => {});
-  useEffect(() => { redraw.current(); }, [dark]);
+export default function SplashPaint({ dark }: { dark: boolean }) {
+  const [failed, setFailed] = useState(false);
+  const night = useRef(dark);
+  night.current = dark;
 
-  useEffect(() => {
-    const canvas = document.createElement('canvas');
-    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
-    ref.current!.appendChild(canvas);
-    let dead = false, raf = 0, gl: WebGL2RenderingContext | null = null;
-    const cleanups: (() => void)[] = [];
+  const { layer, scene } = useScene(async (g, canvas) => {
+    // The thickness needs more than 8 bits, or its reflections band
+    if (!g.getExtension('EXT_color_buffer_float') && !g.getExtension('EXT_color_buffer_half_float')) return null;
+    const splatProg = makeProgram(g, QUAD_VS, SPLAT_FS);
+    const blurProg = makeProgram(g, UV_VS, BLUR_FS);
+    const heightProg = makeProgram(g, UV_VS, HEIGHT_FS);
+    const lightProg = makeProgram(g, UV_VS, LIGHT_FS);
+    const progs = [splatProg, blurProg, heightProg, lightProg];
+    const linked = await Promise.all(progs.map(p => whenLinked(g, p)));
+    if (!linked.every(Boolean)) return null;
 
-    const release = (ctx: WebGL2RenderingContext | null) => {
-      ctx?.getExtension('WEBGL_lose_context')?.loseContext();
-    };
-
-    const cancel = afterLoad(async () => {
-      const ctx = await getGL(canvas);
-      if (dead) { release(ctx); return; }
-      if (!ctx) { failRef.current(); return; }
-      gl = ctx;
-      const g = ctx;
-      const splatProg = makeProgram(g, QUAD_VS, SPLAT_FS);
-      const lightProg = makeProgram(g, `#version 300 es
-in vec2 aPos;
-void main() { gl_Position = vec4(aPos * 2. - 1., 0., 1.); }`, LIGHT_FS);
-      const ok = (await whenLinked(g, splatProg)) && (await whenLinked(g, lightProg));
-      if (dead) { release(gl); gl = null; return; }
-      if (!ok) { release(gl); gl = null; failRef.current(); return; }
-      await nextIdle();
-      if (dead) { release(gl); gl = null; return; }
-
-      const still = prefersStill();
+    return () => {
+      const held = still();
       const vao = g.createVertexArray();
       g.bindVertexArray(vao);
-      const buf = g.createBuffer();
-      g.bindBuffer(g.ARRAY_BUFFER, buf);
+      g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
       g.bufferData(g.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1]), g.STATIC_DRAW);
-      for (const prog of [splatProg, lightProg]) {
-        const l = g.getAttribLocation(prog, 'aPos');
-        g.enableVertexAttribArray(l);
-        g.vertexAttribPointer(l, 2, g.FLOAT, false, 0, 0);
+      for (const prog of progs) {
+        const at = g.getAttribLocation(prog, 'aPos');
+        g.enableVertexAttribArray(at);
+        g.vertexAttribPointer(at, 2, g.FLOAT, false, 0, 0);
       }
-      const U = (prog: WebGLProgram) => {
-        const m = new Map<string, WebGLUniformLocation | null>();
-        return (n: string) => { if (!m.has(n)) m.set(n, g.getUniformLocation(prog, n)); return m.get(n)!; };
-      };
-      const us = U(splatProg), ul = U(lightProg);
+      const us = uniformsOf(g, splatProg), ub = uniformsOf(g, blurProg);
+      const uh = uniformsOf(g, heightProg), ul = uniformsOf(g, lightProg);
 
-      // Offscreen color + thickness targets, rebuilt on resize
-      const fb = g.createFramebuffer();
-      const texs = [g.createTexture()!, g.createTexture()!];
+      // Offscreen targets, rebuilt on resize
+      type Target = { fb: WebGLFramebuffer; tex: WebGLTexture[]; w: number; h: number };
+      const target = (w: number, h: number, count = 1): Target => {
+        const fb = g.createFramebuffer()!;
+        g.bindFramebuffer(g.FRAMEBUFFER, fb);
+        const tex = Array.from({ length: count }, (_, i) => {
+          const t = g.createTexture()!;
+          g.bindTexture(g.TEXTURE_2D, t);
+          g.texImage2D(g.TEXTURE_2D, 0, g.RGBA16F, w, h, 0, g.RGBA, g.HALF_FLOAT, null);
+          g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+          g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+          g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+          g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+          g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0 + i, g.TEXTURE_2D, t, 0);
+          return t;
+        });
+        g.drawBuffers(tex.map((_, i) => g.COLOR_ATTACHMENT0 + i));
+        return { fb, tex, w, h };
+      };
       let W = 0, H = 0, dpr = 1;
+      let to: Record<'paint' | 'small' | 'mid' | 'large' | 'temp1' | 'temp2' | 'temp3' | 'height', Target> | null = null;
       const size = () => {
         const cw = canvas.clientWidth, ch = canvas.clientHeight;
         dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -374,18 +447,38 @@ void main() { gl_Position = vec4(aPos * 2. - 1., 0., 1.); }`, LIGHT_FS);
         const w = Math.max(1, Math.round(cw * dpr)), h = Math.max(1, Math.round(ch * dpr));
         if (w === W && h === H) return;
         W = canvas.width = w; H = canvas.height = h;
-        g.bindFramebuffer(g.FRAMEBUFFER, fb);
-        texs.forEach((t, i) => {
-          g.bindTexture(g.TEXTURE_2D, t);
-          g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, W, H, 0, g.RGBA, g.UNSIGNED_BYTE, null);
-          g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
-          g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
-          g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
-          g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
-          g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0 + i, g.TEXTURE_2D, t, 0);
-        });
-        g.drawBuffers([g.COLOR_ATTACHMENT0, g.COLOR_ATTACHMENT1]);
+        if (to) for (const t of Object.values(to)) { t.tex.forEach(x => g.deleteTexture(x)); g.deleteFramebuffer(t.fb); }
+        // The wider the blur, the coarser its texture, in CSS pixels per texel
+        const at = (css: number) => {
+          const k = Math.max(1, css * dpr);
+          return [Math.max(1, Math.ceil(W / k)), Math.max(1, Math.ceil(H / k))] as const;
+        };
+        to = {
+          paint: target(W, H, 2), height: target(W, H),
+          temp1: target(...at(.5)), small: target(...at(.5)),
+          temp2: target(...at(1.2)), mid: target(...at(1.2)),
+          temp3: target(...at(3)), large: target(...at(3)),
+        };
         g.bindFramebuffer(g.FRAMEBUFFER, null);
+      };
+      const bind = (u: (n: string) => WebGLUniformLocation, tex: Record<string, WebGLTexture>) => {
+        Object.entries(tex).forEach(([name, t], i) => {
+          g.activeTexture(g.TEXTURE0 + i);
+          g.bindTexture(g.TEXTURE_2D, t);
+          g.uniform1i(u(name), i);
+        });
+      };
+      // sigma in CSS pixels (the kernel's own is 1.95 steps)
+      const blur = (src: Target, temp: Target, out: Target, sigma: number) => {
+        const step = sigma * dpr / 1.95;
+        g.useProgram(blurProg);
+        for (const [from, dst, x, y] of [[src, temp, step / W, 0], [temp, out, 0, step / H]] as const) {
+          g.bindFramebuffer(g.FRAMEBUFFER, dst.fb);
+          g.viewport(0, 0, dst.w, dst.h);
+          bind(ub, { uSrc: from.tex[0] });
+          g.uniform2f(ub('uStep'), x, y);
+          g.drawArrays(g.TRIANGLES, 0, 6);
+        }
       };
 
       // Splats: a painting already under way, then one throw at a time
@@ -411,7 +504,7 @@ void main() { gl_Position = vec4(aPos * 2. - 1., 0., 1.); }`, LIGHT_FS);
       const t0 = now();
       for (let i = 0; i < SLOTS; i++) {
         const at = place(splats);
-        splats.push(makeSplat(rnd, at.x, at.y, t0 - (still ? 8 : .5 + rnd() * 13)));
+        splats.push(makeSplat(rnd, at.x, at.y, t0 - (held ? 8 : .5 + rnd() * 13)));
       }
       const clicks: Splat[] = [];
       // Throws are spaced out on their own clock, so even after the tab has
@@ -433,7 +526,7 @@ void main() { gl_Position = vec4(aPos * 2. - 1., 0., 1.); }`, LIGHT_FS);
         g.uniform3fv(us('uColor'), s.color);
         g.uniform1fv(us('uSpokes'), s.spokes);
         g.uniform1i(us('uN'), s.n);
-        g.uniform3fv(us('uSats'), s.sats);
+        g.uniform4fv(us('uSats'), s.sats);
         g.uniform1i(us('uNS'), s.ns);
         g.uniform4fv(us('uSpat'), s.spat);
         g.uniform1i(us('uNP'), s.np);
@@ -445,10 +538,9 @@ void main() { gl_Position = vec4(aPos * 2. - 1., 0., 1.); }`, LIGHT_FS);
 
       const draw = () => {
         if (g.isContextLost()) return;
-        size();
-        const t = still ? t0 : now();
+        const t = held ? t0 : now();
         // retire finished splats; each replacement waits for its turn
-        if (!still) {
+        if (!held) {
           splats.forEach((s, i) => {
             if (t - s.born > s.life) {
               const at = place(splats.filter((_, j) => j !== i));
@@ -458,7 +550,8 @@ void main() { gl_Position = vec4(aPos * 2. - 1., 0., 1.); }`, LIGHT_FS);
             }
           });
         }
-        g.bindFramebuffer(g.FRAMEBUFFER, fb);
+        const { paint, small, mid, large, temp1, temp2, temp3, height } = to!;
+        g.bindFramebuffer(g.FRAMEBUFFER, paint.fb);
         g.viewport(0, 0, W, H);
         g.clearColor(0, 0, 0, 0);
         g.clear(g.COLOR_BUFFER_BIT);
@@ -470,66 +563,56 @@ void main() { gl_Position = vec4(aPos * 2. - 1., 0., 1.); }`, LIGHT_FS);
         // oldest first, so newer paint lands on top
         [...splats, ...clicks].sort((a, b) => a.born - b.born).forEach(s => drawSplat(s, t));
         g.disable(g.BLEND);
-        g.bindFramebuffer(g.FRAMEBUFFER, null);
+        blur(paint, temp1, small, .8);
+        blur(small, temp2, mid, 2.2);
+        blur(mid, temp3, large, 5.6);
         g.viewport(0, 0, W, H);
+        g.bindFramebuffer(g.FRAMEBUFFER, height.fb);
+        g.useProgram(heightProg);
+        bind(uh, { uSmall: small.tex[0], uMid: mid.tex[0], uLarge: large.tex[0], uGeo: paint.tex[1] });
+        g.drawArrays(g.TRIANGLES, 0, 6);
+        g.bindFramebuffer(g.FRAMEBUFFER, null);
         g.useProgram(lightProg);
-        texs.forEach((tex, i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, tex); });
-        g.uniform1i(ul('uPaint'), 0);
-        g.uniform1i(ul('uGeo'), 1);
+        bind(ul, { uPaint: paint.tex[0], uSmall: small.tex[0], uMid: mid.tex[0], uLarge: large.tex[0], uHeight: height.tex[0] });
         g.uniform2f(ul('uRes'), W, H);
         g.uniform1f(ul('uPx'), dpr);
-        g.uniform1f(ul('uDark'), darkRef.current ? 1 : 0);
-        g.uniform3fv(ul('uPaper'), hexRGB(darkRef.current ? '#141416' : '#f7f5f0'));
+        g.uniform1f(ul('uDark'), night.current ? 1 : 0);
+        g.uniform3fv(ul('uPaper'), hexRGB(night.current ? '#141416' : '#f7f5f0'));
         g.drawArrays(g.TRIANGLES, 0, 6);
       };
 
-      // Full frame rate only while paint is moving; 15fps otherwise, idle once settled
-      let last = 0;
-      const frame = () => {
-        raf = requestAnimationFrame(frame);
-        if (document.hidden) return;
-        const t = now();
-        const all = [...splats, ...clicks];
-        const lateRun = (s: Splat) => Math.max(0, ...Array.from({ length: s.nd }, (_, k) => s.dripT[k * 2] + s.dripT[k * 2 + 1] * 3));
-        const fast = all.some(s => t - s.born > -ARRIVE - .05 && t - s.born < .7);
-        const slow = all.some(s => t - s.born > -ARRIVE - .05 && (t - s.born < Math.max(5.5, lateRun(s)) || t - s.born > s.life - 2.1));
-        const gap = fast ? 0 : slow ? 1 / 15 : 1;
-        if (t - last < gap) return;
-        last = t;
-        draw();
+      // Full frame rate only while paint is flying; 30fps while it runs, once a second when settled
+      const lateRun = (s: Splat) => Math.max(0, ...Array.from({ length: s.nd }, (_, k) => s.dripT[k * 2] + s.dripT[k * 2 + 1] * 3));
+      const pace = () => {
+        const ages = [...splats, ...clicks].map(s => ({ s, age: now() - s.born })).filter(x => x.age > -ARRIVE - .05);
+        if (ages.some(({ age }) => age < .7)) return Infinity;
+        return ages.some(({ s, age }) => age < Math.max(5.5, lateRun(s)) || age > s.life - 2.1) ? 30 : 1;
       };
-      redraw.current = () => draw();
-      draw();
-      setReady(true);
-      if (!still) raf = requestAnimationFrame(frame);
 
       // A click on the empty desktop throws paint there
-      const onDown = (e: PointerEvent) => {
+      const throwPaint = (e: PointerEvent) => {
         if (!(e.target as HTMLElement | null)?.hasAttribute?.('data-desktop')) return;
-        const s = makeSplat(rnd, e.clientX, e.clientY, still ? now() - 8 : now() + ARRIVE);
         if (clicks.length >= CLICK_SLOTS) clicks.shift();
-        clicks.push(s);
-        if (still) draw();
+        clicks.push(makeSplat(rnd, e.clientX, e.clientY, held ? now() - 8 : now() + ARRIVE));
+        if (held) draw();
       };
-      window.addEventListener('pointerdown', onDown);
-      const onResize = () => draw();
-      window.addEventListener('resize', onResize);
-      cleanups.push(() => { window.removeEventListener('pointerdown', onDown); window.removeEventListener('resize', onResize); });
-    });
 
-    const lost = (e: Event) => { e.preventDefault(); cancelAnimationFrame(raf); failRef.current(); };
-    canvas.addEventListener('webglcontextlost', lost);
-    return () => {
-      dead = true;
-      cancel();
-      cancelAnimationFrame(raf);
-      cleanups.forEach(f => f());
-      redraw.current = () => {};
-      canvas.removeEventListener('webglcontextlost', lost);
-      gl?.getExtension('WEBGL_lose_context')?.loseContext();
-      canvas.remove();
+      size();
+      draw();
+      window.addEventListener('pointerdown', throwPaint);
+      const rest = held ? undefined : runLoop(canvas, draw, pace);
+      return {
+        draw,
+        resize: size,
+        stop: () => {
+          rest?.();
+          window.removeEventListener('pointerdown', throwPaint);
+        },
+      };
     };
-  }, []);
+  }, () => setFailed(true));
 
-  return <div ref={ref} aria-hidden="true" style={{ position: 'absolute', inset: 0, opacity: ready ? 1 : 0, transition: 'opacity .9s ease' }} />;
+  useEffect(() => { scene.current?.draw(); }, [scene, dark]);
+
+  return failed ? <SplashSVG dark={dark} /> : <div {...layer} />;
 }

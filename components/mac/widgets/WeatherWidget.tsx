@@ -1,5 +1,6 @@
 'use client';
-import { WidgetFrame, S } from './WidgetFrame';
+import { WidgetFrame } from './WidgetFrame';
+import { S } from '../winTypes';
 import { useWeather, useUnits, condition, skyOf, WeatherIcon, ocalaNow } from '../weather';
 
 // fluid: fill the cell (phone home screen) instead of the fixed desktop size

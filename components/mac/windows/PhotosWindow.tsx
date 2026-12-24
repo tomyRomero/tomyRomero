@@ -3,30 +3,34 @@ import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { T } from '../tokens';
-import { projects, shotsFor, shotLabel, isTallShot, type Shot } from '@/constants';
+import { ownPhotos, projects, shotsFor, shotLabel, isTallShot, type Shot } from '@/constants';
 import { albumTint } from '@/components/projectColors';
 import { requestProjectDetail } from './windowBus';
-import { useNavigate } from '@/components/nav';
+import { useCloseOnBack, useNavigate } from '@/components/nav';
 import {
   Sidebar, SidebarHeading, SidebarItem, Toolbar, ToolbarButton, useWidthClass,
   ChevronLeft, ChevronRight,
 } from '../Native';
 
-// Project screenshots as a Photos-style library
+// Tomy's own photos and the project screenshots, as a Photos-style library
 
 // Library
-export type Photo = Shot & { album: string; year: string; label: string };
+export type Photo = Shot & { album: string; year: string; label: string; own?: true };
 
-export const ALBUMS = projects
+const OWN = 'My Photos';
+const myPhotos = ownPhotos.map(({ img, title }): Photo => ({
+  src: img.src, w: img.width, h: img.height, album: OWN, year: '', label: title, own: true,
+}));
+
+const PROJECT_ALBUMS = projects
   .map(p => ({
     title: p.title,
     year: p.year,
     photos: shotsFor(p.title).map((s): Photo => ({ ...s, album: p.title, year: p.year, label: shotLabel(s) })),
   }))
   .filter(a => a.photos.length > 0);
+const ALBUMS = [{ title: OWN, year: '', photos: myPhotos }, ...PROJECT_ALBUMS];
 const LIBRARY = ALBUMS.flatMap(a => a.photos);
-
-export { albumTint };
 
 // Deep link from the widget: read on mount; the event covers an open window
 let pendingPhoto: string | null = null;
@@ -45,6 +49,7 @@ export function rememberShown(src: string, img: HTMLImageElement | null | undefi
 const TILE = [112, 150, 204];
 const PHONE_TILE = 104;   // three across on a phone
 const plural = (n: number) => `${n} Photo${n === 1 ? '' : 's'}`;
+const dot = (...parts: string[]) => parts.filter(Boolean).join(' · ');
 
 // Icons
 const LibraryIcon = () => (
@@ -58,7 +63,7 @@ const Plus  = () => <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden=
 const Expand = () => <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5" /></svg>;
 const Shrink = () => <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10h-6V4M4 14h6v6M14 10l6.5-6.5M10 14l-6.5 6.5" /></svg>;
 
-// Tile: the screenshot on the album's colors
+// Tile: a photo fills it, a screenshot sits on the album's colors
 function Tile({ p, tile, dark, onOpen }: { p: Photo; tile: number; dark: boolean; onOpen: () => void }) {
   const wide = p.w >= p.h;
   return (
@@ -73,7 +78,9 @@ function Tile({ p, tile, dark, onOpen }: { p: Photo; tile: number; dark: boolean
         boxShadow: `inset 0 0 0 .5px ${dark ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.06)'}`,
       }}
     >
-      <span style={{
+      {p.own ? (
+        <Image src={p.src} alt="" fill sizes={`${Math.round(tile * 1.35)}px`} style={{ objectFit: 'cover' }} />
+      ) : <span style={{
         position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)',
         ...(wide ? { width: '86%' } : { height: p.framed ? '92%' : '86%' }),
         aspectRatio: `${p.w} / ${p.h}`,
@@ -82,7 +89,7 @@ function Tile({ p, tile, dark, onOpen }: { p: Photo; tile: number; dark: boolean
         filter: p.framed ? `drop-shadow(0 6px 10px rgba(0,0,0,${dark ? .45 : .2}))` : undefined,
       }}>
         <Image src={p.src} alt="" fill sizes={`${Math.round(tile * 0.9)}px`} style={{ objectFit: 'cover', objectPosition: 'top' }} />
-      </span>
+      </span>}
     </button>
   );
 }
@@ -268,6 +275,7 @@ function FullScreen({ list, at, setAt, onClose }: {
 }) {
   const box = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose); closeRef.current = onClose;
+  useCloseOnBack(onClose);
   const [idle, setIdle] = useState(false);
   const timer = useRef(0);
   const wake = () => {
@@ -465,11 +473,11 @@ export default function PhotosWindow({ dark, onOpen, nav }: { dark: boolean; onO
               <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                 <h2 style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{cur.label}</h2>
                 <span style={{ fontSize: 11.5, color: tk.label2, whiteSpace: 'nowrap' }}>
-                  {album ? `${cur.year} · ${at + 1} of ${list.length}` : `${cur.album} · ${at + 1} of ${list.length}`}
+                  {dot(album ? cur.year : cur.album, `${at + 1} of ${list.length}`)}
                 </span>
               </div>
               <span style={{ flex: 1 }} />
-              {textButton('View Project', () => openProject(cur.album))}
+              {!cur.own && textButton('View Project', () => openProject(cur.album))}
               <ToolbarButton dark={dark} label="Full Screen" onClick={() => setFull(true)}><Expand /></ToolbarButton>
             </>
           ) : (
@@ -477,11 +485,11 @@ export default function PhotosWindow({ dark, onOpen, nav }: { dark: boolean; onO
               <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                 <h2 style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.2 }}>{album ?? 'Library'}</h2>
                 <span style={{ fontSize: 11.5, color: tk.label2 }}>
-                  {albumInfo ? `${albumInfo.year} · ${plural(albumInfo.photos.length)}` : plural(LIBRARY.length)}
+                  {albumInfo ? dot(albumInfo.year, plural(albumInfo.photos.length)) : plural(LIBRARY.length)}
                 </span>
               </div>
               <span style={{ flex: 1 }} />
-              {albumInfo && textButton('View Project', () => openProject(albumInfo.title))}
+              {albumInfo && album !== OWN && textButton('View Project', () => openProject(albumInfo.title))}
               {!nav && (
                 <div role="group" aria-label="Zoom" style={{ display: 'flex', borderRadius: 8, background: tk.fill }}>
                   <ToolbarButton dark={dark} label="Zoom out" disabled={zoom === 0} onClick={() => setZoom(z => Math.max(0, z - 1))}><Minus /></ToolbarButton>
@@ -535,7 +543,7 @@ export default function PhotosWindow({ dark, onOpen, nav }: { dark: boolean; onO
                             background: albumTint(a.title, dark), boxShadow: `inset 0 0 0 .5px ${dark ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.06)'}`,
                           }}>
                             <Image src={c.src} alt="" fill sizes="240px"
-                              style={{ objectFit: 'cover', objectPosition: isTallShot(c) ? 'center 18%' : 'center top' }} />
+                              style={{ objectFit: 'cover', objectPosition: isTallShot(c) && !c.own ? 'center 18%' : 'center top' }} />
                           </span>
                           <span style={{ display: 'flex', flexDirection: 'column', gap: 1, padding: '0 2px' }}>
                             <span style={{ fontSize: 14, fontWeight: 600, color: tk.label }}>{a.title}</span>
@@ -548,7 +556,7 @@ export default function PhotosWindow({ dark, onOpen, nav }: { dark: boolean; onO
                 </section>
                 {ALBUMS.map(a => (
                   <section key={a.title} aria-label={a.title}>
-                    {heading(a.title, `${a.year} · ${plural(a.photos.length)}`, () => pickAlbum(a.title))}
+                    {heading(a.title, dot(a.year, plural(a.photos.length)), () => pickAlbum(a.title))}
                     <Carousel tile={tile} dark={dark}>
                       {a.photos.map(p => <Tile key={p.src} p={p} tile={tile} dark={dark} onOpen={() => setViewing(p.src)} />)}
                     </Carousel>

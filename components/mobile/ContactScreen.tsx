@@ -54,12 +54,12 @@ export default function ContactScreen({ dark }: { dark: boolean }) {
         </div>
         <label style={line}>
           <span style={{ color: tk.label2 }}>Subject:</span>
-          <input value={subject} onChange={e => setSubject(e.target.value)} placeholder={SUBJECT}
-            style={{ flex: 1, minWidth: 0, height: 44, border: 'none', outline: 'none', background: 'transparent', fontSize: 16, color: tk.label }} />
+          <input value={subject} onChange={e => setSubject(e.target.value)} placeholder={SUBJECT} className="focus-caret"
+            style={{ caretColor: tk.accent, flex: 1, minWidth: 0, height: 44, border: 'none', outline: 'none', background: 'transparent', fontSize: 16, color: tk.label }} />
         </label>
         <label style={{ display: 'flex', padding: '12px 16px 0' }}>
-          <textarea value={body} onChange={e => setBody(e.target.value)} placeholder="Write your message" aria-label="Message"
-            style={{ flex: 1, height: 110, border: 'none', outline: 'none', resize: 'none', background: 'transparent', fontSize: 16, lineHeight: 1.45, color: tk.label }} />
+          <textarea value={body} onChange={e => setBody(e.target.value)} placeholder="Write your message" aria-label="Message" className="focus-caret"
+            style={{ caretColor: tk.accent, flex: 1, height: 110, border: 'none', outline: 'none', resize: 'none', background: 'transparent', fontSize: 16, lineHeight: 1.45, color: tk.label }} />
         </label>
         <div style={{ padding: '10px 12px 12px' }}>
           <button type="submit" style={{
