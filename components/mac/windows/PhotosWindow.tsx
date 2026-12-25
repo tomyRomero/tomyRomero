@@ -404,7 +404,7 @@ export default function PhotosWindow({ dark, onOpen, nav }: { dark: boolean; onO
       scroller.current?.querySelector<HTMLElement>(`[data-src="${src}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
   };
-  // The phone has no Projects window: its project pages stand alone
+  // The phone has no Projects window: its Photos opens a project's own page
   const openProject = (title: string) => {
     if (nav) { go(`/project/${encodeURIComponent(title)}`); return; }
     requestProjectDetail(title);

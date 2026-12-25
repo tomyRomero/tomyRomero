@@ -1,17 +1,16 @@
 import { useState } from 'react';
 import { MoonIcon, SunIcon } from '@/components/mac/Icons';
 import { ChevronLeft } from '@/components/mac/Native';
-import type { AppId } from './Home';
 import { T } from '@/components/mac/tokens';
 
-export default function Screen({ id, title, dark, setDark, hidden, scrollRef, onHome, children }: {
-  id: AppId; title: string; dark: boolean; setDark: (v: boolean) => void; hidden: boolean;
+export default function Screen({ title, dark, setDark, scrollRef, onHome, children }: {
+  title: string; dark: boolean; setDark: (v: boolean) => void;
   scrollRef: (el: HTMLDivElement | null) => void; onHome: () => void; children: React.ReactNode;
 }) {
   const tk = T(dark);
   const [tucked, setTucked] = useState(false);
   return (
-    <section id={`m-${id}`} aria-label={title} style={{ position: 'absolute', inset: 0, display: hidden ? 'none' : 'block' }}>
+    <>
       <div style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, paddingTop: 'env(safe-area-inset-top, 0px)', pointerEvents: 'none' }}>
         <div aria-hidden="true" style={{
           position: 'absolute', inset: 0,
@@ -46,7 +45,7 @@ export default function Screen({ id, title, dark, setDark, hidden, scrollRef, on
           {children}
         </div>
       </div>
-    </section>
+    </>
   );
 }
 

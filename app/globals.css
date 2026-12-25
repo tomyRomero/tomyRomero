@@ -328,7 +328,7 @@ html.win-grabbing, html.win-grabbing * { cursor: grabbing !important; }
 
 /* Before hydration both layouts are in the page; same rule as Desktop.tsx */
 .ssr-mobile { display: none; }
-@media (max-width: 767px), (pointer: coarse) and (max-height: 499px) {
+@media (max-width: 767px), (pointer: coarse) {
   .ssr-mobile  { display: block; }
   .ssr-desktop { display: none; }
 }
@@ -374,8 +374,16 @@ html.win-grabbing, html.win-grabbing * { cursor: grabbing !important; }
   }
 }
 
-/* Phone home screen grid */
-:root { --m-pad: clamp(16px, 6.4vw, 28px); --m-gap: clamp(14px, 6.4vw, 28px); }
+/* A finger needs more room than a window's small tools show */
+@media (pointer: coarse) {
+  .tool-button { position: relative; }
+  .tool-button::after { content: ""; position: absolute; inset: -8px -2px; }
+  .round-tool::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; }
+  .thumb { min-width: 46px; }
+  .text-link { display: inline-block; margin: -11px 0; padding: 11px 0; }
+}
+
+/* A press on the phone's controls */
 .m-press { transition: transform .16s ease; -webkit-tap-highlight-color: transparent; }
 .m-press:active { transform: scale(.93); }
 @media (prefers-reduced-motion: reduce) { .m-press:active { transform: none; } }
@@ -383,12 +391,4 @@ html.win-grabbing, html.win-grabbing * { cursor: grabbing !important; }
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
-}
-
-@media (max-height: 685px) {
-  .m-grid {
-    --home-pad: 9px;
-    --home-gap: 10px;
-    --home-icon: 49px;
-  }
 }

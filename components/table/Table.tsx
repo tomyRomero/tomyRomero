@@ -4,18 +4,19 @@ import { Gabarito } from 'next/font/google';
 import { useRouter } from 'next/navigation';
 import { flushSync } from 'react-dom';
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
-import { ME, certifications, contactHello, job, projectDetails, projects, resumeFile, skills } from '@/constants';
-import { still } from '@/components/effects';
+import { ME, certifications, contactHello, job, projects, resumeFile, skills } from '@/constants';
+import { focusOn, still } from '@/components/effects';
 import { career } from '@/components/home/career';
 import { CopyAddress } from '@/components/home/HomeTools';
 import Icon from '@/components/home/icons';
 import { useLeave } from '@/components/nav';
 import Cards from './Cards';
+import { Hoop, loadHoop } from './hoop';
 import Keys, { pressKey } from './Keys';
 import { Laptop, RIG } from './laptop';
-import Questions from './Questions';
+import { settle, watchPullBack } from './pullBack';
 import { Springs, pictureSize } from './springs';
-import { CM, MARGIN, SIZES, WIDE, WIDE_LAYOUT, narrowLayout, type ThingName } from './things';
+import { CM, LAYOUTS, MARGIN, SIZES, shapeOf, upClose, type Shape, type ThingName } from './things';
 import t from './table.module.css';
 
 const gabarito = Gabarito({ subsets: ['latin'], preload: false, variable: '--font-desk' });
@@ -30,118 +31,114 @@ type Props = {
   // Filling the browser window: the laptop on it opens Stage's real Mac, which
   // it borrows to draw in its screen
   stage?: { handle: MutableRefObject<DeskHandle | null>; lend: () => HTMLElement; takeBack: () => void };
-  // An app on the Mac or the phone: the laptop or phone on it puts the app away
-  onMac?: { isFront: () => boolean; putAway: () => void };
+  // An app on the Mac or the phone: the laptop or phone on it puts the app away.
+  // The phone's has no window around it, so it shows a way home, and says when it does.
+  onMac?: { isFront: () => boolean; putAway: () => void; ready?: () => void };
 };
 
 // What is open, kept in the history entry so Back puts it away
 type Open = { thing?: ThingName; card?: number };
 
-const isNarrow = (width: number, height: number) => width <= 760 || width / height <= 1.1 || height <= 480;
 const away = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
 const LABELS: Record<ThingName, string> = {
   badge: 'My job', keyboard: 'Skills', lid: 'My Mac', myphone: 'My apps', resume: 'Resume',
-  box: `${projects.length} projects`, ball: 'How I think', envelope: 'Contact',
+  box: `${projects.length} projects`, ball: 'Shoot hoops', envelope: 'Contact',
 };
-
-// One question from each project, a real question where it has one
-const NUMBERS = ['One thing', 'Two things', 'Three things', 'Four things'];
-const asked = projectOrder().slice(0, NUMBERS.length);
-function projectOrder() {
-  return projects.flatMap(p => {
-    const all = projectDetails.find(d => d.title === p.title)?.decisions ?? [];
-    const one = all.find(d => d.title.endsWith('?')) ?? all[0];
-    return one ? [{ ...one, from: p.title }] : [];
-  });
-}
 
 // Everything on the desk is measured against this frame, whatever holds it
 export default function Table(props: Props) {
   const frame = useRef<HTMLDivElement>(null);
-  const [narrow, setNarrow] = useState<boolean | null>(null);
+  const [look, setLook] = useState<{ shape: Shape; touch: boolean } | null>(null);
+  const turned = useRef<Open>({});
   useLayoutEffect(() => {
     const el = frame.current!;
     // It has no size while the desk is hidden; it opens as large as the window
-    const look = () => setNarrow(isNarrow(el.clientWidth || innerWidth, el.clientHeight || innerHeight));
-    look();
-    const watch = new ResizeObserver(look);
+    const measure = () => {
+      const shape = shapeOf(el.clientWidth || innerWidth, el.clientHeight || innerHeight), touch = matchMedia('(pointer: coarse)').matches;
+      setLook(was => (was?.shape === shape && was.touch === touch ? was : { shape, touch }));
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
     watch.observe(el);
     return () => watch.disconnect();
   }, []);
-  return <div ref={frame} className={t.frame}>{narrow !== null && <Desk key={String(narrow)} narrow={narrow} {...props} />}</div>;
+  return <div ref={frame} className={t.frame}>{look && <Desk key={`${look.shape} ${look.touch}`} {...look} turned={turned} {...props} />}</div>;
 }
 
-function Desk({ narrow, active, stage, onMac }: Props & { narrow: boolean }) {
+let taught = false;   // the hint about dragging down shows once
+
+// turned: what the last desk held, when the phone is turned and this one takes its place
+function Desk({ shape, touch, turned, active, stage, onMac }: Props & { shape: Shape; touch: boolean; turned: MutableRefObject<Open> }) {
   const router = useRouter();
   const leave = useLeave();
   const root = useRef<HTMLDivElement>(null);
   const desk = useRef<HTMLDivElement>(null);
-  const heading = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLButtonElement>(null);
   const rig = useRef<HTMLDivElement>(null);
   const springs = useRef<Springs>(null!);
   const laptop = useRef<Laptop>(null!);
+  const court = useRef<HTMLElement>(null);
+  const hoop = useRef<Hoop>(null!);
   const now = useRef<Open>({});
-  const scrolled = useRef(0);
   const [open, setOpen] = useState<Open>({});
   const [messy, setMessy] = useState(false);
   const [macOpen, setMacOpen] = useState(false);
   const macRef = useRef(false);
+  const [teach, setTeach] = useState(false);
 
-  const mac: ThingName = narrow ? 'myphone' : 'lid';
-  const names: ThingName[] = narrow
-    ? ['badge', 'box', 'myphone', 'ball', 'keyboard', 'resume', 'envelope']
-    : ['badge', 'keyboard', 'lid', 'resume', 'box', 'ball', 'envelope'];
+  // Pulled down by a finger, the ball goes back to the desk. A mouse can flick it too.
+  const flicks = matchMedia('(any-pointer: coarse)').matches;
+  // On a phone or a tablet the Mac's place is a phone, which opens its apps
+  const wide = shape === 'wide', phone = touch || !wide, mac: ThingName = phone ? 'myphone' : 'lid';
+  const names: ThingName[] = wide
+    ? ['badge', 'keyboard', mac, 'resume', 'box', 'ball', 'envelope']
+    : ['badge', 'box', 'ball', 'keyboard', mac, 'resume', 'envelope'];
 
-  const measure = () => {
-    if (!narrow) { springs.current.arrange(WIDE_LAYOUT, WIDE); return; }
-    const { clientWidth: W, clientHeight: H } = root.current!;
-    const width = H <= 480 && W > H ? 860 : W > 760 ? 520 : 390;
-    const f = desk.current!.clientWidth / width, beside = W > 760, name = heading.current!;
-    name.toggleAttribute('data-beside', beside);
-    name.style.top = `${beside ? Math.max(24, 205 * f - name.offsetHeight / 2) : 400 * f}px`;
-    const { places, height } = narrowLayout(width, beside ? 390 : 400 + name.offsetHeight / f, beside);
-    desk.current!.style.height = `${height * f}px`;
-    springs.current.arrange(places, { width, height });
+  // Where a thing is looked at. The box goes to the edge of the desk, for its cards.
+  const close = (name: ThingName) => {
+    const s = springs.current, { width, height } = s, k = s.home(name)[2];
+    if (name === 'ball') return hoop.current.spot(width, height);
+    if (name !== 'box') return upClose(name, shape, width, height);
+    return { x: width / 2, y: wide ? height * 1.07 : height + 230 * k, scale: wide ? k * 1.25 : k, turn: 0 };
   };
-
-  // Brings a thing up close, or its box of cards to the edge of the desk
+  // The desk's ball goes on from where the game's is
+  const takeBall = (from: ReturnType<Hoop['lend']>) => {
+    const { x, y, scale, turn } = springs.current.get('ball');
+    if (from) [x.at, y.at, scale.at, turn.at] = [from.x, from.y, from.scale, 0];
+  };
   const hold = (name: ThingName) => {
-    const s = springs.current, b = s.get(name), W = s.width, H = s.view, k = b.scale.to;
-    scrolled.current = root.current!.scrollTop;
-    root.current!.scrollTop = 0;
-    if (name === 'box') {
-      b.stiff = 90; b.damp = 17;
-      s.pose(b, narrow ? { x: W / 2, y: H + 230 * k, scale: k } : { x: W / 2, y: H * 1.07, scale: k * 1.25 });
-    } else {
-      const across = name === 'keyboard';
-      const tall = H * (narrow ? 0.27 : across ? 0.4 : 0.74), wide = W * (narrow ? 0.8 : across ? 0.66 : 0.38);
-      const room = { badge: narrow ? 1.37 : 1.18, ball: narrow ? 0.9 : 1, envelope: narrow ? 1 : 0.92 }[name as string] ?? 1;
-      const at = narrow
-        ? { badge: [0.5 * W, 0.219 * H], ball: [0.45 * W, 0.225 * H], keyboard: [0.5 * W, 0.1 * H + 0.155 * W] }[name as string] ?? [0.5 * W, 0.236 * H]
-        : { badge: [0.235 * W, 0.41 * H], keyboard: [0.5 * W, 0.27 * H] }[name as string] ?? [0.235 * W, 0.5 * H];
-      b.stiff = 120; b.damp = 18;
-      s.pose(b, { x: at[0], y: at[1], scale: Math.min(tall / (b.h * CM), wide / (b.w * CM)) * room, turn: narrow || across ? 0 : -4, lift: 1 });
-    }
+    if (name === 'ball') hoop.current.keep();
+    const s = springs.current, b = s.get(name), box = name === 'box';
+    b.stiff = box ? 90 : 120;
+    b.damp = box ? 17 : 18;
+    s.pose(b, { ...close(name), lift: box || name === 'ball' ? 0 : 1 });
     s.raise(b);
-    s.sendAway(name, 0, narrow ? 1.25 : 0.9);
+    s.sendAway(name);
   };
+
+  const focusHeld = () => focusOn(now.current.thing === 'ball' ? court.current!.querySelector('canvas') : back.current);
 
   const show = (next: Open, quiet = false) => {
     const was = now.current;
     if (next.thing === was.thing && next.card === was.card) return;
     now.current = next;
+    if (next.thing !== was.thing && next.thing) settle(root.current!);
     // Drawn at once, so what it shows can take the focus
     if (quiet) setOpen(next); else flushSync(() => setOpen(next));
     if (next.thing === was.thing) return;
     if (next.thing) {
+      const game = next.thing === 'ball';
+      if (game) hoop.current.enter(quiet);
       hold(next.thing);
-      if (!quiet) back.current!.focus({ preventScroll: true });
+      if (quiet) return;
+      focusHeld();
+      if (touch && !game && !taught && !still()) { taught = true; setTeach(true); }
     } else {
+      setTeach(false);
+      if (was.thing === 'ball') takeBall(hoop.current.leave());
       springs.current.bringBack();
-      root.current!.scrollTop = scrolled.current;
-      if (!quiet) springs.current.get(was.thing!).el.focus({ preventScroll: true });
+      if (!quiet) focusOn(springs.current.get(was.thing!).el);
     }
   };
   // On the Mac, Back belongs to the Mac and not to one of its windows
@@ -157,11 +154,11 @@ function Desk({ narrow, active, stage, onMac }: Props & { narrow: boolean }) {
     if (still()) { router.push('/mac', { scroll: false }); return; }
     macRef.current = true;
     setMacOpen(true);
-    const s = springs.current, b = s.get(mac), top = root.current!.scrollTop;
+    const s = springs.current, b = s.get(mac);
     b.el.style.visibility = b.shadow.style.visibility = 'hidden';
-    laptop.current.aim({ x: b.x.at, y: b.y.at - top, scale: b.scale.at, turn: b.turn.at });
+    laptop.current.aim({ x: b.x.at, y: b.y.at, scale: b.scale.at, turn: b.turn.at });
     s.pose(b, { x: b.x.at, y: b.y.at, scale: b.scale.at, turn: b.turn.at });
-    s.sendAway(mac, top, narrow ? 1.25 : 0.9);
+    s.sendAway(mac);
     // Back may have left the desk while it opened
     if (await laptop.current.play(true, stage.lend()) && location.pathname === '/desk') router.push('/mac', { scroll: false });
   };
@@ -180,12 +177,12 @@ function Desk({ narrow, active, stage, onMac }: Props & { narrow: boolean }) {
       if (!macRef.current) { takeBack(); return; }
       const screen = lend(), s = springs.current;
       const [x, y, scale] = s.home(mac);
-      laptop.current.aim({ x, y: y - root.current!.scrollTop, scale, turn: 0 });
+      laptop.current.aim({ x, y, scale, turn: 0 });
       if (!(await laptop.current.play(false, screen))) return;
       takeBack();
       const thing = macClosed();
       s.jump(mac);
-      thing.el.focus({ preventScroll: true });
+      focusOn(thing.el);
     },
     halt: home => {
       laptop.current.stop();
@@ -197,17 +194,36 @@ function Desk({ narrow, active, stage, onMac }: Props & { narrow: boolean }) {
     },
   }));
 
+  const goBackRef = useRef(goBack);
+  goBackRef.current = goBack;
+
   useLayoutEffect(() => {
     const find = (kind: string, name: ThingName) => desk.current!.querySelector<HTMLElement>(`[data-${kind}="${name}"]`)!;
     const s = new Springs(desk.current!, names.map(name => {
       const el = find('thing', name);
       return { name, el, shadow: find('shadow', name), label: find('label', name), grip: el.querySelector<HTMLElement>('[data-grip]')! };
-    }), { narrow, clear: [0.03, 0.31, 0.45, 0.56], onMessy: setMessy });
+    }), LAYOUTS[shape], setMessy);
     springs.current = s;
     now.current = {};
-    if (rig.current) laptop.current = new Laptop(rig.current, narrow);
+    if (rig.current) laptop.current = new Laptop(rig.current, phone);
+    const [game, told, how] = ['canvas', '[role=status]', '[data-how]'].map(part => court.current!.querySelector<HTMLElement>(part)!);
+    hoop.current = new Hoop(game as HTMLCanvasElement, {
+      show: whose => { if (whose) root.current!.dataset.game = whose; else delete root.current!.dataset.game; },
+      hint: on => { how.toggleAttribute('data-on', on); },
+      say: text => { told.textContent = text; },
+      failed: () => goBackRef.current(),
+      desk: () => { const { x, y, scale } = s.get('ball'); return { x: x.at, y: y.at, scale: scale.at }; },
+      gone: () => Number(root.current!.style.getPropertyValue('--p')),
+    });
+    const unwatch = watchPullBack(root.current!, s, {
+      held: () => (now.current.card === undefined && !macRef.current ? now.current.thing : undefined),
+      close, take: name => { if (name === 'ball') takeBall(hoop.current.lend()); }, keep: hold, putBack: () => goBackRef.current(),
+    });
     return () => {
+      turned.current = now.current;
+      unwatch();
       s.dispose();
+      hoop.current.dispose();
       laptop.current?.stop();
       if (macRef.current) stage!.takeBack();
     };
@@ -216,10 +232,14 @@ function Desk({ narrow, active, stage, onMac }: Props & { narrow: boolean }) {
 
   useLayoutEffect(() => {
     if (!active) return;
-    measure();
-    const saved: Open | undefined = onMac ? undefined : history.state?.desk;
+    springs.current.arrange();
+    const saved: Open | undefined = onMac ? turned.current : history.state?.desk;
+    turned.current = {};
     if (macRef.current) { /* shut() takes it from here */ }
-    else if (saved?.thing && names.includes(saved.thing)) { springs.current.jump(); show(saved, true); springs.current.jump(); }
+    else if (saved?.thing && names.includes(saved.thing)) {
+      springs.current.jump(); show(saved, true); springs.current.jump();
+      if (onMac && document.activeElement === document.body) focusHeld();
+    }
     else springs.current.arrive();
 
     const el = root.current!;
@@ -230,12 +250,12 @@ function Desk({ narrow, active, stage, onMac }: Props & { narrow: boolean }) {
       if (size === was || !el.clientWidth) return;
       const { thing, card } = now.current;
       if (thing) show({}, true);
-      measure();
+      springs.current.arrange();
       if (thing) show({ thing, card }, true);
     };
     const onPop = () => { if (stage && location.pathname === '/desk') show(history.state?.desk ?? {}); };
     let on = true;
-    document.fonts.ready.then(() => { if (on && !now.current.thing) measure(); });
+    document.fonts.ready.then(() => { if (on && !now.current.thing) springs.current.arrange(); });
     const watch = new ResizeObserver(onResize);
     watch.observe(el);
     addEventListener('popstate', onPop);
@@ -252,10 +272,28 @@ function Desk({ narrow, active, stage, onMac }: Props & { narrow: boolean }) {
       if (macRef.current || (stage && now.current.card !== undefined)) return;
       if (e.key === 'Escape') { if (e.repeat) return; if (now.current.thing) goBack(); else if (stage) leave(); return; }
       if (now.current.thing === 'keyboard') pressKey(desk.current!, e);
+      // Enter and Space still press the button in focus
+      const pressing = (e.key === 'Enter' || e.key === ' ') && (e.target as Element).closest?.('a, button');
+      if (now.current.thing === 'ball' && !pressing && hoop.current.key(e)) e.preventDefault();
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
   });
+
+  // The hoop's pictures come once everything else is here, so that it opens at once
+  useEffect(() => {
+    if (!active) return;
+    const timer = setTimeout(() => { loadHoop().catch(() => {}); }, 2500);
+    return () => clearTimeout(timer);
+  }, [active]);
+
+  const home = !!onMac?.ready;
+  useLayoutEffect(() => { onMac?.ready?.(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!teach) return;
+    const timer = setTimeout(() => setTeach(false), 3200);
+    return () => clearTimeout(timer);
+  }, [teach]);
 
   const tap = (name: ThingName) => { if (name === mac) openMac(); else go({ thing: name }); };
   const panel = (name: ThingName, children: ReactNode, className = '') => (
@@ -269,29 +307,31 @@ function Desk({ narrow, active, stage, onMac }: Props & { narrow: boolean }) {
 
   return (
     <div
-      ref={root} className={`${t.root} ${gabarito.variable}`} data-narrow={narrow || undefined}
-      data-messy={messy || undefined} data-held={open.thing || macOpen || undefined} data-window={!!onMac || undefined}
+      ref={root} className={`${t.root} ${gabarito.variable} ${teach ? t.teach : ''}`} data-shape={shape} data-own-pull={open.thing && ''}
+      data-messy={messy || undefined} data-held={open.thing || macOpen || undefined} data-window={onMac && (home ? 'app' : 'mac')}
     >
       <div ref={desk} className={t.desk}>
         {names.map(name => (
           <div key={name} data-shadow={name} className={t.shadow} style={box(name)}><Picture name={name} shadow /></div>
         ))}
-        <div ref={el => { (heading as MutableRefObject<HTMLDivElement | null>).current = el; if (el) el.inert = !!open.thing || macOpen; }} className={t.heading}>
+        <div ref={el => { if (el) el.inert = !!open.thing || macOpen; }} className={t.heading}>
           <h1>{ME.name}</h1>
           <p>{ME.line}</p>
           <div className={t.row}>
             {stage && <button type="button" className={t.button} onClick={leave} aria-label="Back to the page"><Icon name="back" w={2.2} />Back</button>}
-            <button type="button" className={t.button} onClick={() => go({ thing: 'envelope' })}><Icon name="mail" />Email</button>
-            {stage && <button type="button" className={t.button} onClick={openMac}><Icon name="mac" w={2} />{LABELS[mac]}</button>}
+            {home && <button type="button" className={t.button} data-home="" onClick={onMac!.putAway}><Icon name="back" w={2.2} />Home</button>}
+            {/* On a phone they stay on one row: the envelope and the phone under them do the same */}
+            {shape !== 'tall' && <button type="button" className={t.button} onClick={() => go({ thing: 'envelope' })}><Icon name="mail" />Email</button>}
+            {stage && !phone && <button type="button" className={t.button} onClick={openMac}><Icon name="mac" w={2} />{LABELS.lid}</button>}
             <button type="button" className={t.button} onClick={() => (messy ? springs.current.tidy() : springs.current.mess())}>{messy ? 'Tidy up' : 'Mess it up'}</button>
           </div>
         </div>
         {names.map(name => {
           const props = { 'data-thing': name, className: t.thing, style: box(name), 'aria-label': LABELS[name] };
-          const inside = <><Picture name={name} /><b data-grip="" style={gripOf(name)} />{name === 'keyboard' && <Keys />}</>;
+          const inside = <><Picture name={name} /><b data-grip="" data-own-pull="" style={gripOf(name)} />{name === 'keyboard' && <Keys />}</>;
           return name === 'resume'
             ? <a key={name} {...props} href={resumeFile.href} {...away} draggable={false}>{inside}</a>
-            : <button key={name} type="button" {...props} onClick={() => tap(name)}>{inside}</button>;
+            : <button key={name} type="button" {...props} onClick={() => tap(name)} onPointerEnter={name === 'ball' ? () => { loadHoop().catch(() => {}); } : undefined}>{inside}</button>;
         })}
         {names.map(name => <div key={name} data-label={name} className={t.label} aria-hidden="true">{LABELS[name]}</div>)}
       </div>
@@ -300,7 +340,7 @@ function Desk({ narrow, active, stage, onMac }: Props & { narrow: boolean }) {
         open={open.thing === 'box'} card={open.card} modal={!onMac} onPutBack={goBack}
         from={dealing => {
           const b = springs.current.get('box');
-          return dealing ? { x: b.x.at, y: b.y.at } : { x: springs.current.width / 2, y: springs.current.view + 140 };
+          return dealing ? { x: b.x.at, y: b.y.at } : { x: springs.current.width / 2, y: springs.current.height + 140 };
         }}
         onPick={card => go({ thing: 'box', card })}
         onNext={card => {
@@ -314,7 +354,7 @@ function Desk({ narrow, active, stage, onMac }: Props & { narrow: boolean }) {
       {panel('badge', <>
         <h2>{career[0].title}</h2>
         <p className={t.lead}>{career[0].place}, since {career[0].dates.split(' to ')[0]}. {job.about}</p>
-        <dl className={t.words}>{job.words.map(([word, text]) => <div key={word}><dt>{word}</dt><dd>{text}</dd></div>)}</dl>
+        <Words of={job.words} />
         <ul className={t.before}>{career.slice(1).map(r => <li key={r.place}><b>{r.title}</b><span>{r.place}</span><span>{r.dates}</span></li>)}</ul>
         <h3>Certificates</h3>
         <div className={t.certificates}>
@@ -328,11 +368,15 @@ function Desk({ narrow, active, stage, onMac }: Props & { narrow: boolean }) {
           {Object.entries(skills).map(([area, list]) => <div key={area}><h3>{area}</h3><ul>{list.map(x => <li key={x}>{x}</li>)}</ul></div>)}
         </div>
       </>, t.below)}
-      {panel('ball', <>
-        <h2>How I think</h2>
-        <p className={t.lead}>{NUMBERS[asked.length - 1]} I had to work out before I could build.</p>
-        <Questions items={asked} onOpen={() => springs.current.nudge('ball')} />
-      </>)}
+      <section ref={el => { (court as MutableRefObject<HTMLElement | null>).current = el; if (el) el.inert = open.thing !== 'ball'; }} aria-label={LABELS.ball} className={t.court}>
+        <h2 className="sr-only">{LABELS.ball}</h2>
+        <canvas tabIndex={0} role="application" aria-roledescription="game" aria-label={`A basketball and a hoop. ${touch ? 'Flick the ball up to shoot.' : 'Left and right arrows aim. Hold Space for strength, and let go to shoot.'}`} />
+        <p data-how="" className={`${t.how} ${wide && !touch ? t.corner : ''}`} aria-hidden="true">
+          {touch || flicks ? 'Flick the ball at the hoop' : 'Pull the ball back and let go'}
+          {!touch && <span>Or aim with <kbd><Icon name="back" w={3} /></kbd><kbd><Icon name="back" w={3} /></kbd> then hold <kbd>Space</kbd> and let go</span>}
+        </p>
+        <p role="status" className="sr-only" />
+      </section>
       {panel('envelope', <>
         <h2>Write to me</h2>
         <p className={t.lead}>{contactHello}</p>
@@ -349,17 +393,23 @@ function Desk({ narrow, active, stage, onMac }: Props & { narrow: boolean }) {
         ref={el => { (back as MutableRefObject<HTMLButtonElement | null>).current = el; if (el) el.inert = !open.thing; }}
         type="button" className={`${t.button} ${t.back}`} onClick={goBack} aria-label="Back to my desk"
       >
-        <Icon name="back" w={2.2} />{narrow ? 'Back' : 'Back to my desk'}
+        <Icon name="back" w={2.2} />{wide ? 'Back to my desk' : 'Back'}
       </button>
+      {touch && <button ref={el => { if (el) el.inert = !open.thing; }} type="button" tabIndex={-1} aria-hidden="true" className={t.grab} data-grab="" onClick={goBack}><i /></button>}
+      {touch && <span className={t.hint} aria-hidden="true"><b>Drag down to put it back</b></span>}
 
       {stage && (
         <div ref={rig} className={t.laptop} aria-hidden="true">
-          <LaptopRig phone={narrow} />
+          <LaptopRig phone={phone} />
         </div>
       )}
     </div>
   );
 }
+
+const Words = ({ of }: { of: [string, string][] }) => (
+  <dl className={t.words}>{of.map(([word, text]) => <div key={word}><dt>{word}</dt><dd>{text}</dd></div>)}</dl>
+);
 
 const box = (name: ThingName) => {
   const { width, height } = pictureSize(name);

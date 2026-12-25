@@ -1,5 +1,5 @@
 'use client';
-import dynamic from 'next/dynamic';
+import { onDemand } from '@/components/onDemand';
 import { Toolbar } from '../Native';
 import {
   useWeather, useUnits, loadWeather, condition, skyOf, tempColor, WeatherIcon, SunEventIcon,
@@ -7,7 +7,7 @@ import {
 } from '../weather';
 
 // The Dynamic wallpaper's scene, set to Ocala's own hour and weather
-const Sky = dynamic(() => import('../DynamicScene'), { ssr: false });
+const Sky = onDemand(() => import('../DynamicScene').then(m => m.default));
 
 const INK_SOFT = 'rgba(255,255,255,.86)';
 const RAIN = '#8fd8ff';

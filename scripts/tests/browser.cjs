@@ -45,7 +45,8 @@ async function pageFor(t, {
 } = {}) {
   const page = await browser.newPage({ baseURL: origin, viewport, screen: viewport, isMobile: phone, hasTouch: phone, reducedMotion: motion ? 'no-preference' : 'reduce', colorScheme: 'dark' });
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  // WebKit reports a link's early fetch as an error when the page is left before it arrives
+  page.on('pageerror', error => { if (!/_rsc=\S+ due to access control checks/.test(error.message)) errors.push(error.message); });
   t.after(async () => { await page.close(); assert.deepEqual(errors, []); });
   page.setDefaultTimeout(30000);
   page.setDefaultNavigationTimeout(30000);
@@ -85,4 +86,18 @@ async function openAbout(page) {
   return about;
 }
 
-module.exports = { pageFor, interactive, openAbout, tab };
+// One finger down a path of [x, y, wait] from its first point, then up after rest ms
+const finger = (page, path, rest = 0) => page.evaluate(async ([path, rest]) => {
+  const on = document.elementFromPoint(path[0][0], path[0][1]);
+  const send = (type, x, y) => on.dispatchEvent(Object.assign(new Event(type, { bubbles: true, cancelable: true }), { touches: type === 'touchend' ? [] : [{ clientX: x, clientY: y }] }));
+  const wait = ms => new Promise(done => setTimeout(done, ms));
+  send('touchstart', path[0][0], path[0][1]);
+  let kept = false;   // whether the page would still have scrolled
+  for (const [x, y, ms] of path.slice(1)) { await wait(ms); kept = send('touchmove', x, y); }
+  await wait(rest);
+  send('touchend');
+  return kept;
+}, [path, rest]);
+const line = (x0, y0, x1, y1, steps, ms) => Array.from({ length: steps + 1 }, (_, i) => [x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps, ms]);
+
+module.exports = { pageFor, interactive, openAbout, tab, finger, line };

@@ -1,7 +1,8 @@
 import { useEffect, useReducer, type ComponentType } from 'react';
 
 // Code that loads as its window or app first opens, or before with ahead().
-// next/dynamic would show it 300ms late even when it is already here: React
+// What can't be fetched stays empty, where next/dynamic would take the whole page
+// down. It would also show it 300ms late even when it is already here: React
 // holds back whatever a Suspense fallback stood in for.
 export function onDemand<P extends object>(load: () => Promise<ComponentType<P>>) {
   let Loaded: ComponentType<P> | null = null;
@@ -14,9 +15,9 @@ export function onDemand<P extends object>(load: () => Promise<ComponentType<P>>
     useEffect(() => {
       if (Loaded) return;
       let on = true;
-      ahead().then(() => { if (on) redraw(); });
+      ahead().then(() => { if (on && Loaded) redraw(); });
       return () => { on = false; };
-    }, []);
+    });
     return Loaded && <Loaded {...props} />;
   }
   return Object.assign(OnDemand, { ahead });

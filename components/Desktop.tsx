@@ -69,20 +69,21 @@ const subscribeResize = (cb: () => void) => {
   window.addEventListener('resize', cb);
   return () => window.removeEventListener('resize', cb);
 };
-// Phones: smallest physical screen side under 500px. Otherwise mobile below
-// 768px wide and desktop above 820px, so resizing near the edge doesn't flip.
+// Phones and tablets: fingers first, or the smallest physical screen side under
+// 500px. Otherwise mobile below 768px wide and desktop above 820px, so resizing
+// near the edge doesn't flip. The Mac needs a pointer.
 let mobileLatch = false;
 const isMobileSnapshot = () => {
-  const phone = Math.min(window.screen.width, window.screen.height) < 500;
+  const touch = window.matchMedia('(pointer: coarse)').matches || Math.min(window.screen.width, window.screen.height) < 500;
   const w = window.innerWidth;
   if (mobileLatch) {
-    if (w >= 820 && !phone) mobileLatch = false;
+    if (w >= 820 && !touch) mobileLatch = false;
   } else {
-    if (w < 768 || phone) mobileLatch = true;
+    if (w < 768 || touch) mobileLatch = true;
   }
   return mobileLatch;
 };
-// iPad portrait: no room for the widgets column
+// A narrow window: no room for the widgets column
 const isCompactSnapshot = () => window.innerWidth < 1000;
 const isRowSnapshot = () => isWidgetRow(window.innerWidth, window.innerHeight);
 // Room for pinned polaroids left of the centered About window
@@ -405,7 +406,7 @@ export default function Desktop({ active }: { active: boolean }) {
           </WinShell>
         ))}
 
-        {/* A row on portrait tablets, hidden on other compact widths; desktop only */}
+        {/* A row in tall narrow windows, hidden on other compact widths; desktop only */}
         {(!isCompact || isRow) && isMobile === false && <Widgets
           dark={dark}
           row={isCompact}
@@ -434,13 +435,14 @@ export default function Desktop({ active }: { active: boolean }) {
     </div>
   );
 
-  // The wrappers keep their slots so the chosen layout isn't remounted
+  // The wrappers keep their slots so the chosen layout isn't remounted. The
+  // address is only the phone's to read once it is a phone.
   const pending = isMobile === null;
   return (
     <>
       {isMobile !== false && (
         <div className={pending ? 'ssr-mobile' : undefined}>
-          <MobileView active={active} dark={dark} gallery={gallery} setDark={(v: boolean) => toggleDark(v)} />
+          <MobileView active={active && isMobile === true} dark={dark} gallery={gallery} setDark={(v: boolean) => toggleDark(v)} />
         </div>
       )}
       <div hidden={isMobile === true} className={pending ? 'ssr-desktop' : undefined}>

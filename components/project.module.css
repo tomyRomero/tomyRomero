@@ -1,10 +1,11 @@
 /* A project's own page, in the front page's frame */
 .page { --wide: 1080px; }
+.app { position: absolute; }
 .back { margin: 0 12px 0 0 !important; padding: 0 17px 0 12px !important; }
 .head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px; padding: 40px 0 30px; }
 .head > :first-child { flex: 1; min-width: 260px; }
 .head p { color: var(--soft); font-size: 19px; }
-.head h1 { margin: 6px 0 10px; font-size: clamp(44px, 5.4vw, 72px); font-weight: 700; line-height: 1; letter-spacing: -.045em; }
+.head :is(h1, h2) { margin: 6px 0 10px; font-size: clamp(min(44px, 12vw), 5.4vw, 72px); font-weight: 700; line-height: 1; letter-spacing: -.045em; }
 .head a { background: var(--fill2); }
 .head a:hover { background: color-mix(in srgb, var(--fill2) 90%, var(--ink)); }
 .body { margin-bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
@@ -12,7 +13,7 @@
   .body :global(.showcase-cols) { grid-template-columns: minmax(0, 1fr) !important; }
 }
 @media (max-width: 640px) {
-  .back { width: 40px; padding: 0 !important; }
+  .back { flex: none; width: 44px; padding: 0 !important; }
   .head { padding: 18px 0 22px; }
   .head p { font-size: 17px; }
   .head > :last-child { width: 100%; }

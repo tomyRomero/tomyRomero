@@ -110,7 +110,7 @@ export function ToolbarButton({ label, onClick, disabled, dark, children }: {
   const tk = T(dark);
   return (
     <button
-      aria-label={label} title={label} onClick={onClick} disabled={disabled}
+      className="tool-button" aria-label={label} title={label} onClick={onClick} disabled={disabled}
       style={{
         width: 28, height: 28, borderRadius: 7, flexShrink: 0,
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',

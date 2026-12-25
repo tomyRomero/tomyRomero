@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { pageFor, openAbout } = require('./browser.cjs');
+const { pageFor, interactive, openAbout } = require('./browser.cjs');
 
 async function spotlightProject(p, title) {
   await p.keyboard.press('Control+k');
@@ -77,4 +77,49 @@ test('StoreOperations offers the demo on demand with a text equivalent', async t
   await transcript.waitForLoadState();
   assert.match(await transcript.locator('body').innerText(), /checkout[\s\S]+confirmation[\s\S]+orders console/i);
   await transcript.close();
+});
+
+test("Everything to tap on a project's page has room for a finger", async t => {
+  const p = await pageFor(t, { phone: true });
+  await p.goto('/project/StoreOperations');
+  await interactive(p);
+  const roomy = async item => {
+    await item.scrollIntoViewIfNeeded();
+    return item.evaluate(el => {
+      const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+      return [[-21, 0], [21, 0], [0, -21], [0, 21]].every(([dx, dy]) => el.contains(document.elementFromPoint(x + dx, y + dy)));
+    });
+  };
+  const page = p.locator('.showcase');
+  for (const button of await p.locator('header').locator('button, a:visible').all()) if (!await button.evaluate(el => el.matches('[href="/"]'))) assert(await roomy(button), await button.innerText());
+  for (const button of await page.getByRole('button').all()) assert(await roomy(button), await button.getAttribute('aria-label'));
+  for (const link of await page.getByRole('link').all()) assert(await roomy(link), await link.innerText());
+  await page.getByRole('button', { name: /full size$/ }).tap();
+  for (const button of await p.getByRole('dialog').getByRole('button').all()) assert(await roomy(button), await button.getAttribute('aria-label'));
+});
+
+test("A project's name fits the smallest phone", async t => {
+  const p = await pageFor(t, { phone: true, viewport: { width: 320, height: 568 } });
+  for (const title of ['StoreOperations', 'ArtifyMe', 'Sparks']) {
+    await p.goto(`/project/${title}`);
+    const name = p.getByRole('heading', { name: title, exact: true, level: 1 });
+    assert(await name.evaluate(el => el.scrollWidth <= el.clientWidth), title);
+  }
+});
+
+test('A phone in a picture shows the whole width of its screen', async t => {
+  for (const [path, viewport] of [['/project/StoreOperations', { width: 390, height: 844 }], ['/mac#work', { width: 390, height: 844 }], ['/mac#work', { width: 820, height: 1100 }], ['/project/Sparks', { width: 1180, height: 740 }]]) {
+    const p = await pageFor(t, { phone: true, viewport });
+    await p.goto(path);
+    await interactive(p);
+    const phones = p.locator('img[src*="-phone-"]:visible');
+    await phones.first().waitFor();
+    const cut = await phones.evaluateAll(all => all.filter(img => img.offsetHeight > img.offsetWidth).map(img => {
+      // The pictures of a phone's screen are all 1170 by 2532
+      const scale = Math.max(img.offsetWidth / 1170, img.offsetHeight / 2532);
+      return +(1170 * scale - img.offsetWidth).toFixed(1);
+    }));
+    assert(cut.length, path);
+    assert(cut.every(px => px < 1.5), `${path}: ${cut}`);
+  }
 });
