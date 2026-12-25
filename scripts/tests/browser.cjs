@@ -41,7 +41,7 @@ after(async () => {
 });
 
 async function pageFor(t, {
-  phone = false, motion = false, storage, viewport = phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+  phone = false, motion = false, told = true, storage, viewport = phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
 } = {}) {
   const page = await browser.newPage({ baseURL: origin, viewport, screen: viewport, isMobile: phone, hasTouch: phone, reducedMotion: motion ? 'no-preference' : 'reduce', colorScheme: 'dark' });
   const errors = [];
@@ -58,13 +58,14 @@ async function pageFor(t, {
     if (url.pathname === '/api/weather') return route.fulfill({ status: 502, json: {} });
     return route.continue();
   });
-  await page.addInitScript(mode => {
+  await page.addInitScript(([mode, told]) => {
     localStorage.setItem('welcomed', '1');
+    if (told) sessionStorage.setItem('notified', '1');   // the iPhone's first notification is over the page for a while
     if (mode === 'deny') Object.defineProperty(window, 'localStorage', {
       get() { throw new DOMException('Unavailable', 'SecurityError'); },
     });
     if (mode === 'full') Storage.prototype.setItem = () => { throw new DOMException('Full', 'QuotaExceededError'); };
-  }, storage);
+  }, [storage, told]);
   return page;
 }
 

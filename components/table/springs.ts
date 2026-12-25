@@ -113,9 +113,10 @@ export class Springs {
     this.setMessy(true);
   }
 
-  // Everything lands on the desk from outside it, then straightens itself
-  arrive() {
-    if (this.still) { this.tidy(); return; }
+  // Everything lands on the desk from outside it, then straightens itself, unless
+  // it is to stay a mess
+  arrive(messy = false) {
+    if (this.still) { if (messy) this.mess(); else this.tidy(); return; }
     this.bodies.forEach(b => {
       const angle = Math.random() * Math.PI * 2;
       b.x.at = this.width / 2 + Math.cos(angle) * this.width * 0.8;
@@ -124,7 +125,11 @@ export class Springs {
       b.scale.at = this.spot(b).scale;
     });
     this.mess();
-    this.landing = window.setTimeout(() => { if (this.messy && !this.grabbed && !this.held) this.tidy(); }, 1150);
+    if (messy) return;
+    this.landing = window.setTimeout(() => {
+      this.landing = 0;
+      if (this.messy && !this.grabbed && !this.held) this.tidy();
+    }, 1150);
   }
 
   // Clears the desk around one thing
@@ -150,6 +155,9 @@ export class Springs {
     this.tidy();
     if (lead) { lead.stiff = 170; lead.damp = 21; lead.wait = 0; }
   }
+
+  // A mess somebody made, not one that is still landing
+  get leftMessy() { return this.messy && !this.landing; }
 
   sleep() { cancelAnimationFrame(this.frame); this.frame = 0; }
   dispose() { clearTimeout(this.landing); this.sleep(); this.events.abort(); }

@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { afterLoad, getGL, nextIdle } from './gl';
 
+// Dispatched on a canvas, it fills this with what is drawn along the window's top and
+// bottom. The canvas keeps nothing: it is drawn again and read in the same breath.
+export type Edges = { top?: Uint8Array; bottom?: Uint8Array };
+
 export type Scene = { draw: () => void; resize?: () => void; stop?: () => void };
 
 // Compiles the shaders, then returns a function that starts the scene. null if they fail.
@@ -56,7 +60,19 @@ export function useScene(build: Build, onFail?: () => void) {
       release();
       latest.current.onFail?.();
     };
+    const edges = (e: Event) => {
+      if (!scene.current || !gl) return;
+      scene.current.draw();
+      const { top, height } = canvas.getBoundingClientRect();
+      const at = (y: number) => {
+        const color = new Uint8Array(4), row = Math.round((1 - (y - top) / height) * canvas.height);
+        gl!.readPixels(canvas.width >> 1, Math.max(0, Math.min(canvas.height - 1, row)), 1, 1, gl!.RGBA, gl!.UNSIGNED_BYTE, color);
+        return color;
+      };
+      Object.assign((e as CustomEvent<Edges>).detail, { top: at(1), bottom: at(window.innerHeight - 1) });
+    };
     window.addEventListener('resize', resize);
+    canvas.addEventListener('edges', edges);
     canvas.addEventListener('webglcontextlost', lost);
     return () => {
       gone = true;
@@ -64,6 +80,7 @@ export function useScene(build: Build, onFail?: () => void) {
       clearTimeout(settled);
       release();
       window.removeEventListener('resize', resize);
+      canvas.removeEventListener('edges', edges);
       canvas.removeEventListener('webglcontextlost', lost);
       canvas.remove();
     };

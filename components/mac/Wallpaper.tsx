@@ -1,6 +1,6 @@
 'use client';
-import dynamic from 'next/dynamic';
 import Image from 'next/image';
+import { onDemand } from '@/components/onDemand';
 import type { WallpaperVariant } from './wallpaperList';
 
 const BASES: Record<WallpaperVariant, { dark: string; light: string }> = {
@@ -65,9 +65,9 @@ const Paint = ({ dark }: { dark: boolean }) => (
 const SCENES: Record<WallpaperVariant, React.ComponentType<{ dark: boolean }>> = {
   paint: Paint,
   mesh: Mesh,
-  splash: dynamic(() => import('./wallpapers/SplashPaint'), { ssr: false }),
-  bubbles: dynamic(() => import('./wallpapers/BubbleSea'), { ssr: false }),
-  dynamic: dynamic(() => import('./DynamicScene'), { ssr: false }),
+  splash: onDemand(() => import('./wallpapers/SplashPaint').then(m => m.default)),
+  bubbles: onDemand(() => import('./wallpapers/BubbleSea').then(m => m.default)),
+  dynamic: onDemand(() => import('./DynamicScene').then(m => m.default)),
 };
 
 export default function Wallpaper({ dark, variant, customBg }: { dark: boolean; variant: WallpaperVariant; customBg?: string | null }) {

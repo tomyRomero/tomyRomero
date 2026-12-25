@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { pageFor, interactive } = require('./browser.cjs');
 
-test('An app on the phone runs to the bottom edge, with no home bar drawn on it', async t => {
+test('An app on the phone runs to the bottom edge, under the home bar', async t => {
   const p = await pageFor(t, { phone: true });
   await p.goto('/mac');
   await interactive(p);
@@ -10,13 +10,7 @@ test('An app on the phone runs to the bottom edge, with no home bar drawn on it'
     await p.locator(`nav [data-app=${app}]`).tap();
     const screen = p.locator(`#m-${app}`);
     await screen.waitFor();
-    assert(await screen.evaluate(el => {
-      const at = document.elementFromPoint(innerWidth / 2, innerHeight - 6);
-      return el.contains(at) && ![...document.querySelectorAll('div, span')].some(x => {
-        const r = x.getBoundingClientRect();
-        return r.width > 100 && r.width < 200 && r.height > 3 && r.height < 7 && r.top > innerHeight - 30;
-      });
-    }), app);
+    assert(await screen.evaluate(el => el.contains(document.elementFromPoint(30, innerHeight - 6))), app);
     await screen.locator('[data-home]').tap();
     await screen.waitFor({ state: 'hidden' });
   }
@@ -32,7 +26,7 @@ test('The whole home screen shows at once on every phone and tablet, each way up
     await p.evaluate(() => document.fonts.ready);
     const found = await p.locator('nav:has([data-app=work])').evaluate(nav => {
       const home = nav.closest('[class*="home_home"]'), wrong = [];
-      const all = [...home.querySelectorAll('button, a')];
+      const all = [...home.querySelectorAll('button, a')].filter(el => !el.closest('[inert]'));
       for (const el of all) {
         const r = el.getBoundingClientRect(), name = el.getAttribute('aria-label') ?? el.textContent.trim();
         if (r.width < 44 || r.height < 44) wrong.push(`${name} is ${r.width} by ${r.height}`);
@@ -229,27 +223,28 @@ test('My Desk, Photos and Weather open from their own icons', async t => {
   await desk.getByRole('heading', { name: 'Software Engineer I' }).waitFor();
   await desk.getByRole('button', { name: 'Back to my desk' }).tap();
   // The phone on it puts the app away: this already is the phone
-  await desk.locator('[data-thing=myphone]').press('Enter');
+  await desk.locator('[data-thing=iphone]').press('Enter');
   await desk.waitFor({ state: 'hidden' });
   assert.equal(new URL(p.url()).pathname, '/mac');
 });
 
-test('The bar an app is pulled by takes no taps from the buttons under it', async t => {
-  for (const [width, height] of [[320, 568], [390, 664], [844, 390], [820, 1100]]) {
+test('Whatever an app ends with can be scrolled clear of the home bar', async t => {
+  for (const [width, height] of [[320, 568], [402, 714], [844, 390], [820, 1100]]) {
     const p = await pageFor(t, { phone: true, viewport: { width, height } });
     await p.goto('/mac');
     await interactive(p);
-    const ids = await p.locator('button[data-app]').evaluateAll(all => [...new Set(all.map(el => el.dataset.app))]);
+    // All but the desk, which shows whole, and Classic, which is the page
+    const ids = await p.locator('button[data-app]').evaluateAll(all => [...new Set(all.map(el => el.dataset.app))].filter(id => id !== 'desk' && id !== 'classic'));
     for (const id of ids) {
       await p.locator(`button[data-app="${id}"]`).first().tap();
       const app = p.locator(`[id="m-${id}"]`);
       await app.waitFor();
       const covered = await app.evaluate(el => {
-        const bar = el.parentElement.querySelector(':scope > [data-grab]').getBoundingClientRect();
+        for (const x of el.querySelectorAll('*')) if (x.scrollHeight > x.clientHeight) x.scrollTop = x.scrollHeight;
+        const bar = document.querySelector('[data-bar] i').getBoundingClientRect();
         return [...el.querySelectorAll('button, a')].filter(x => {
-          const r = x.getBoundingClientRect(), y = Math.max(r.top, 12);
-          if (!r.width || r.top > 60 || r.bottom < 14 || r.right <= bar.left || r.left >= bar.right) return false;
-          return document.elementFromPoint((Math.max(r.left, bar.left) + Math.min(r.right, bar.right)) / 2, y)?.closest('[data-grab]');
+          const r = x.getBoundingClientRect();
+          return r.width && r.left < bar.right && r.right > bar.left && r.top < bar.bottom && r.bottom > bar.top && getComputedStyle(x).visibility === 'visible';
         }).map(x => x.getAttribute('aria-label') ?? x.textContent);
       });
       assert.deepEqual(covered, [], `${id} at ${width}`);

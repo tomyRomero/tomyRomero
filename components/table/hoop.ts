@@ -1,5 +1,7 @@
 import { still } from '@/components/effects';
-import { CM, clamp } from './things';
+import { keepStreak } from '@/components/visit';
+import { clamp } from '@/components/spring';
+import { CM } from './things';
 
 // The hoop on the wall behind the desk. The middle of its ring is 0, 0, 0: x is
 // right, y is away from you, z is up, all in cm. You sit EYE cm in front of it
@@ -85,7 +87,7 @@ export class Hoop {
   private landed = 0;
   private scored = false;
   private row = 0;
-  private best = 0;
+  private record = false;
   private bump = 0;
   private net = weave();
 
@@ -120,7 +122,7 @@ export class Hoop {
   // a desk that was only measured again: it goes on as it was.
   async enter(quick: boolean) {
     const visit = ++this.visit;
-    if (!quick) { this.row = this.best = 0; this.learned = false; }
+    if (!quick) { this.row = 0; this.record = this.learned = false; }
     this.told.say('');
     try { await loadHoop(); } catch {
       if (visit === this.visit) this.told.failed();
@@ -230,6 +232,7 @@ export class Hoop {
     if (was > 0 && p[2] <= 0 && flat < RING - 1 && !this.scored) {
       this.scored = true;
       this.row++;
+      this.record = keepStreak(this.row);
       this.bump = 1;
       this.learned = true;
       this.told.say(`In. ${this.row} in a row`);
@@ -297,9 +300,7 @@ export class Hoop {
   }
   private over() {
     if (!this.scored) {
-      const record = this.row > 2 && this.row > this.best;
-      this.told.say(record ? `Missed. ${this.row} in a row is your best yet` : 'Missed');
-      this.best = Math.max(this.best, this.row);
+      this.told.say(this.record && this.row > 2 ? `Missed. ${this.row} in a row is your best yet` : 'Missed');
       this.row = 0;
     }
     this.state = 'back';

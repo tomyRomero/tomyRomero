@@ -14,6 +14,6 @@ export default function DeskWindow({ isFront, putAway }: Props) {
 }
 
 // And on a phone or a tablet, the whole screen
-export function DeskApp({ isFront, putAway, ready }: Props & { ready: () => void }) {
-  return <Table active onMac={{ isFront, putAway, ready }} />;
+export function DeskApp({ isFront, putAway, ready, start }: Props & { ready: () => void; start?: 'ball' }) {
+  return <Table active start={start} onMac={{ isFront, putAway, ready }} />;
 }

@@ -49,12 +49,12 @@ test("A link to one of the Mac's windows opens that app on a tablet and a phone"
   }
 });
 
-test('The page offers a tablet the apps, not the Mac', async t => {
+test('The page offers a tablet the iPhone, not the Mac', async t => {
   const p = await pageFor(t, { phone: true, viewport: { width: 820, height: 1100 } });
   await p.goto('/');
   await interactive(p);
   assert.equal(await p.getByText('Mac view').isVisible(), false);
-  await p.getByText('My work, as apps').waitFor();
+  await p.getByText('My iPhone, with my work on it').waitFor();
   // The small screen on the page shows the whole home screen
   const [screen, dock] = [await p.locator('[class*="home_screen"]').first().boundingBox(), await p.locator('nav:has([data-app=work])').boundingBox()];
   assert(dock.y + dock.height <= screen.y + screen.height + 1, `${dock.y + dock.height} ${screen.y + screen.height}`);

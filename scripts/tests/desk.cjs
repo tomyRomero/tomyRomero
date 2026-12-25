@@ -177,7 +177,7 @@ test('Going back shrinks the desk into its tile, and it is never full size again
 for (const phone of [false, true]) test(`Leaving while the ${phone ? 'phone' : 'laptop'} opens or closes still leads to the page`, async t => {
   const p = await pageFor(t, { phone, motion: true });
   const desk = p.getByRole('region', { name: "Tomy's desk" });
-  const thing = desk.locator(`[data-thing=${phone ? 'myphone' : 'lid'}]`);
+  const thing = desk.locator(`[data-thing=${phone ? 'iphone' : 'lid'}]`);
   // The page shows again, with the Mac back in its tile
   const settled = () => p.waitForFunction(() => {
     const mac = document.querySelector('[aria-label="Tomy\'s Mac"]');
@@ -198,6 +198,9 @@ for (const phone of [false, true]) test(`Leaving while the ${phone ? 'phone' : '
     await thing.press('Enter');
     await p.waitForTimeout(wait);
     await p.evaluate(() => history.back());
+    // Once it is open that leads to the desk, and the next one to the page
+    await p.waitForTimeout(600);
+    if (new URL(p.url()).pathname !== '/') await p.evaluate(() => history.back());
     await settled();
   }
   for (const wait of [80, 400]) {

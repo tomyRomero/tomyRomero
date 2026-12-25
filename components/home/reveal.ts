@@ -1,4 +1,5 @@
 import { still } from '@/components/effects';
+import { mix } from '@/components/spring';
 
 // Grows a full-window layer out of a tile on the page, or shrinks it back,
 // while what is on it stays where it is. The layer is moved and scaled and its
@@ -8,7 +9,6 @@ import { still } from '@/components/effects';
 const MS = 640, STEPS = 48;
 const EASE = { x1: .32, y1: .06, x2: .1, y2: 1 };
 const curve = (u: number, a: number, b: number) => 3 * (1 - u) ** 2 * u * a + 3 * (1 - u) * u * u * b + u ** 3;
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const part = (t: number, from: number, to: number) => Math.max(0, Math.min(1, (t - from) / (to - from)));
 
 // Back to filling the window

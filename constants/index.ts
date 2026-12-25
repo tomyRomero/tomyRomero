@@ -86,18 +86,19 @@ import winter     from '../public/assets/winter-ct.jpg';
 
 export const profilePhoto = headshot;
 
+// x: where its subject is across, for a crop taller than it is
 export const images = [
-  { img: liberty,      title: 'Statue of Liberty', caption: 'Liberty',                    alt: 'Tomy Romero at the Statue of Liberty' },
+  { img: liberty,      title: 'Statue of Liberty', caption: 'Liberty',                    alt: 'Tomy Romero at the Statue of Liberty', x: '62%' },
   { img: stamford,     title: 'Stamford, CT',                                             alt: 'Tomy Romero in Stamford, Connecticut' },
   { img: river,        title: 'Autumn River', caption: 'Autumn',                          alt: 'A river in autumn' },
   { img: tomy,         title: 'Graduation',                                               alt: 'Tomy Romero at graduation' },
   { img: winter,       title: 'Winter in CT',                                             alt: 'A snowy park in Connecticut' },
   { img: newyork,      title: 'New York City',                                            alt: 'Picture of New York City' },
   { img: uvi,          title: 'University of the Virgin Islands',                         alt: 'University of the Virgin Islands' },
-  { img: hallOfFame,   title: 'Basketball Hall of Fame', caption: 'Hall of Fame',         alt: 'Tomy Romero at the Basketball Hall of Fame' },
+  { img: hallOfFame,   title: 'Basketball Hall of Fame', caption: 'Hall of Fame',         alt: 'Tomy Romero at the Basketball Hall of Fame', x: '14%' },
   { img: president,    title: 'Picture with President of UVI',                            alt: 'Picture with President of University of the Virgin Islands' },
   { img: deanslist,    title: "Dean's List Reception",                                    alt: "Dean's List Reception" },
-  { img: fall,         title: 'Fall Picnic',                                              alt: 'Fall Picnic' },
+  { img: fall,         title: 'Fall Picnic',                                              alt: 'Fall Picnic', x: '25%' },
   { img: rhodeisland,  title: 'Rhode Island',                                             alt: 'Picture of Rhode Island' },
   { img: scholarship,  title: 'Scholarship Award',                                        alt: 'Scholarship Reception' },
   { img: uvilogo,      title: 'University of the Virgin Islands Logo',                    alt: 'University of the Virgin Islands logo' },

@@ -3,8 +3,9 @@ import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { still, useIsoLayoutEffect } from '@/components/effects';
-import { isTraversal } from '@/components/nav';
+import { colorBars, still, useIsoLayoutEffect } from '@/components/effects';
+import { isTraversal, openedFrom, useLeave } from '@/components/nav';
+import { Grip, farEnough, type Way } from '@/components/pull';
 import type { DeskHandle } from '@/components/table/Table';
 import { reveal, settle } from './reveal';
 import { DESK_TILE, KEEP_SCROLL, MAC_SCREEN, RATIO, SCROLL_KEY, SECTIONS } from './shared';
@@ -15,6 +16,9 @@ const Desktop = memo(dynamic(() => import('@/components/Desktop')));
 const Table = dynamic(() => import('@/components/table/Table'), { ssr: false });
 
 const timing = (): KeyframeAnimationOptions => ({ duration: still() ? 0 : 640, easing: 'cubic-bezier(.32,.06,.1,1)' });
+
+// The iPhone's home screen, swiped up by its bar, shrinks back to what it was opened from
+export type Out = { take: (x: number, y: number, way: Way) => void; drag: (x: number, y: number, dt: number) => void; letGo: (speed: number) => void; leave: () => void };
 
 type View = 'home' | 'mac' | 'desk';
 const VIEWS: Record<string, View> = { '/mac': 'mac', '/desk': 'desk' };
@@ -67,6 +71,7 @@ const fill = (el: HTMLElement) => { Object.assign(el.style, FILL); setCorner(el,
 export default function Stage({ page, children }: { page: ReactNode; children: ReactNode }) {
   const view = VIEWS[usePathname()] ?? 'home';
   const router = useRouter();
+  const leave = useLeave();
   const scroller = useRef<HTMLDivElement>(null);
   const mac = useRef<HTMLDivElement | null>(null);
   const desk = useRef<HTMLDivElement | null>(null);
@@ -97,10 +102,10 @@ export default function Stage({ page, children }: { page: ReactNode; children: R
     setCorner(el, corner);
   };
 
-  // The laptop on the desk borrows the Mac's layer to draw its screen
-  const lend = () => {
+  // The laptop or the iPhone on the desk borrows the Mac's layer to draw its screen
+  const lend = (to: 'laptop' | 'iphone') => {
     fill(mac.current!);
-    scroller.current!.dataset.over = 'desk';
+    scroller.current!.dataset.over = to;
     setMacLive(true);
     return mac.current!;
   };
@@ -108,6 +113,36 @@ export default function Stage({ page, children }: { page: ReactNode; children: R
     delete scroller.current!.dataset.over;
     Object.assign(mac.current!.style, { opacity: '', visibility: '' });
     if (shown.current === 'mac') fill(mac.current!); else seatMac();
+  };
+
+  // By the desk, or by itself over the page
+  const held = useRef<{ grip: Grip; at?: Keyframe } | 'desk' | null>(null);
+  const out = useRef<Out>(null!);
+  out.current = {
+    take: (x, y, way) => {
+      if (still()) held.current = { grip: new Grip(x, y, way) };
+      else if (openedFrom() === '/desk' && table.current?.take(x, y, way)) held.current = 'desk';
+      else { mac.current!.getAnimations().forEach(a => a.cancel()); held.current = { grip: new Grip(x, y, way) }; }
+    },
+    drag: (x, y, dt) => {
+      const on = held.current;
+      if (on === 'desk') { table.current!.drag(x, y, dt); return; }
+      if (!on) return;
+      const { left, top, s: scale } = on.grip.move(x, y, innerHeight);
+      if (still()) return;
+      on.at = { transform: `translate(${left}px, ${top}px) scale(${scale})`, clipPath: `inset(0px 0px 0px 0px round ${Math.min(44, (1 - scale) * 900)}px)` };
+      Object.assign(mac.current!.style, on.at);
+    },
+    letGo: speed => {
+      const on = held.current, el = mac.current!;
+      if (on === 'desk') { held.current = null; if (table.current!.letGo(speed)) router.back(); return; }
+      if (!on) return;
+      if (farEnough(on.grip.far, speed, innerHeight)) { out.current.leave(); return; }   // the page takes it from there
+      held.current = null;
+      if (on.at) moveMac(el, on.at, OPEN);
+      fill(el);
+    },
+    leave: () => { if (openedFrom() === '/desk') router.back(); else leave(); },
   };
 
   // First paint, then again whenever the tile moves or changes size
@@ -130,7 +165,8 @@ export default function Stage({ page, children }: { page: ReactNode; children: R
     const from = shown.current;
     if (from === view) return;
     shown.current = view;
-    const el = mac.current!;
+    const el = mac.current!, at = held.current !== 'desk' && held.current?.at;
+    held.current = null;
     el.getAnimations().forEach(a => a.cancel());
     el.classList.remove(s.leaving);
     if (from === 'desk') table.current?.halt(view === 'home');
@@ -140,6 +176,8 @@ export default function Stage({ page, children }: { page: ReactNode; children: R
       const small = from === 'home' && macKeyframe();
       takeBack();
       if (small) moveMac(el, small, OPEN);
+      const phone = el.querySelector('[data-bar]')?.parentElement;
+      if (from === 'desk' && phone) colorBars(phone);
       el.focus({ preventScroll: true });
     }
     if (from === 'mac') {
@@ -156,12 +194,14 @@ export default function Stage({ page, children }: { page: ReactNode; children: R
         el.classList.add(s.leaving);
         setCorner(el, macInTile().corner);
         // It stays small until its own size takes over, or it would fill the window for a frame
-        const { move, stop } = moveMac(el, OPEN, macKeyframe(), 'forwards');
+        const { move, stop } = moveMac(el, at || OPEN, macKeyframe(), 'forwards');
         move.onfinish = () => { el.classList.remove(s.leaving); seatMac(); stop(); };
       }
     }
     if (view === 'desk') {
       settle(desk.current!);
+      // Once the iPhone is clear of them
+      if (from === 'mac') setTimeout(() => { if (shown.current === 'desk') colorBars(desk.current!); }, still() ? 0 : 260);
       if (from === 'home') {
         seatMac();   // it may have been on its way back to its tile
         deskReveal(desk.current!, true);
@@ -260,7 +300,7 @@ export default function Stage({ page, children }: { page: ReactNode; children: R
           ref={el => { mac.current = el; inert(el, view !== 'mac'); }} tabIndex={-1}
           className={`${s.mac} ${view === 'mac' ? s.on : ''}`} role="region" aria-label="Tomy's Mac"
         >
-          {macLive && <div className={first === 'mac' ? undefined : s.boot}><Desktop active={view === 'mac'} /></div>}
+          {macLive && <div className={first === 'mac' ? undefined : s.boot}><Desktop active={view === 'mac'} out={out} /></div>}
         </div>
         <script dangerouslySetInnerHTML={{ __html: KEEP_SCROLL }} />
       </div>

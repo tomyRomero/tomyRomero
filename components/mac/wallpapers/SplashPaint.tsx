@@ -589,24 +589,31 @@ export default function SplashPaint({ dark }: { dark: boolean }) {
         return ages.some(({ s, age }) => age < Math.max(5.5, lateRun(s)) || age > s.life - 2.1) ? 30 : 1;
       };
 
-      // A click on the empty desktop throws paint there
-      const throwPaint = (e: PointerEvent) => {
+      // A click on the empty desktop throws paint there. A finger may be at the
+      // start of a swipe, so it throws as it lifts.
+      let finger = false;
+      const throwPaint = (e: MouseEvent) => {
         if (!(e.target as HTMLElement | null)?.hasAttribute?.('data-desktop')) return;
         if (clicks.length >= CLICK_SLOTS) clicks.shift();
-        clicks.push(makeSplat(rnd, e.clientX, e.clientY, held ? now() - 8 : now() + ARRIVE));
+        const { left, top } = canvas.getBoundingClientRect();
+        clicks.push(makeSplat(rnd, e.clientX - left, e.clientY - top, held ? now() - 8 : now() + ARRIVE));
         if (held) draw();
       };
+      const onDown = (e: PointerEvent) => { finger = e.pointerType === 'touch'; if (!finger) throwPaint(e); };
+      const onTap = (e: MouseEvent) => { if (finger) throwPaint(e); };
 
       size();
       draw();
-      window.addEventListener('pointerdown', throwPaint);
+      window.addEventListener('pointerdown', onDown);
+      window.addEventListener('click', onTap);
       const rest = held ? undefined : runLoop(canvas, draw, pace);
       return {
         draw,
         resize: size,
         stop: () => {
           rest?.();
-          window.removeEventListener('pointerdown', throwPaint);
+          window.removeEventListener('pointerdown', onDown);
+          window.removeEventListener('click', onTap);
         },
       };
     };

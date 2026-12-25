@@ -8,6 +8,7 @@ require('./tests/about.cjs');
 require('./tests/resume.cjs');
 require('./tests/gallery.cjs');
 require('./tests/phone.cjs');
+require('./tests/iphone.cjs');
 require('./tests/drag.cjs');
 require('./tests/tablet.cjs');
 require('./tests/projects.cjs');

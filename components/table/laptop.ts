@@ -1,20 +1,18 @@
+import { mix } from '@/components/spring';
 import { CM } from './things';
 
 // The laptop, opened by hand: its lid turns, it tips up to face you, and its
-// screen grows until it is the window. On a phone, the phone does it.
+// screen grows until it is the window.
 
-type Pose = { x: number; y: number; scale: number; turn: number };
+export type Pose = { x: number; y: number; scale: number; turn: number };
 type Box = { x: number; y: number; w: number; h: number };
 
 const ease = (t: number) => { const c = Math.max(0, Math.min(1, t)); return c * c * c * (c * (c * 6 - 15) + 10); };
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-const PAUSE = 140, GROW = 720;
+// The lid turns until LIFT ms, then the screen grows
+const LIFT = 1050, PAUSE = 140, GROW = 720;
 
-export const RIG = {
-  laptop: { width: 31.2 * CM, height: 22 * CM },
-  phone:  { width: 7.4 * CM, height: 15.2 * CM },
-};
+export const RIG = { width: 31.2 * CM, height: 22 * CM };
 
 export class Laptop {
   private from!: Pose;
@@ -23,18 +21,14 @@ export class Laptop {
   private frame = 0;
   private part = (name: string) => this.root.querySelector<HTMLElement>(`[data-part="${name}"]`);
 
-  constructor(private root: HTMLElement, private phone: boolean) {}
-
-  // The lid turns until `lift` ms, then the screen grows
-  private get lift() { return this.phone ? 620 : 1050; }
+  constructor(private root: HTMLElement) {}
 
   private pose(t: number) {
-    const e = ease(t), lid = ease(t * 1.12), slide = ease(t * 1.45), { from, to, phone } = this;
+    const e = ease(t), lid = ease(t * 1.12), slide = ease(t * 1.45), { from, to } = this;
     const k = mix(from.scale, to.scale, e);
     this.part('rig')!.style.transform =
-      `translate3d(${mix(from.x, to.x, slide)}px, ${mix(from.y, to.y, e)}px, ${phone ? 0 : Math.sin(e * Math.PI) * 90}px)`
-      + ` rotateZ(${mix(from.turn, 0, e)}deg) rotateX(${phone ? 0 : 70 * e}deg) scale3d(${k}, ${k}, ${k})`;
-    if (phone) return;
+      `translate3d(${mix(from.x, to.x, slide)}px, ${mix(from.y, to.y, e)}px, ${Math.sin(e * Math.PI) * 90}px)`
+      + ` rotateZ(${mix(from.turn, 0, e)}deg) rotateX(${70 * e}deg) scale3d(${k}, ${k}, ${k})`;
     this.part('lid')!.style.transform = `translateZ(2px) rotateX(${110 * lid}deg)`;
     this.part('hinge')!.style.opacity = String(Math.max(0, Math.min(1, (lid - 0.5) * 8)));
   }
@@ -45,24 +39,23 @@ export class Laptop {
 
   // Works out the open pose: its screen centered, as large as the window allows
   aim(from: Pose) {
-    const height = (this.phone ? RIG.phone : RIG.laptop).height;
     this.from = from;
-    this.to = { x: innerWidth / 2, y: innerHeight / 2, scale: 0.65 * innerHeight / height, turn: 0 };
+    this.to = { x: innerWidth / 2, y: innerHeight / 2, scale: 0.65 * innerHeight / RIG.height, turn: 0 };
     this.root.style.transform = 'none';
-    const tall = this.phone ? 0.74 * innerHeight : Math.min(0.66 * innerHeight, 0.7 * innerWidth / 1.6);
+    const tall = Math.min(0.66 * innerHeight, 0.7 * innerWidth / 1.6);
     for (let i = 0; i < 3; i++) {
       this.pose(1);
       this.to.scale *= tall / this.screen().h;
       this.pose(1);
       const now = this.screen();
       this.to.x += innerWidth / 2 - (now.x + now.w / 2);
-      this.to.y += innerHeight * (this.phone ? 0.5 : 0.42) - (now.y + now.h / 2);
+      this.to.y += innerHeight * 0.42 - (now.y + now.h / 2);
     }
     this.pose(1);
     const box = this.screen(), scale = Math.max(box.w / innerWidth, box.h / innerHeight);
     this.at = {
       ...box, scale, cutX: (innerWidth - box.w / scale) / 2, cutY: (innerHeight - box.h / scale) / 2,
-      radius: (this.phone ? 34 : 7) / scale,
+      radius: 7 / scale,
     };
   }
 
@@ -77,17 +70,17 @@ export class Laptop {
   }
 
   private show(ms: number, mac: HTMLElement) {
-    this.pose(Math.min(1, ms / this.lift));
-    const lit = Math.max(0, Math.min(1, (ms - this.lift + 190) / 260));
+    this.pose(Math.min(1, ms / LIFT));
+    const lit = Math.max(0, Math.min(1, (ms - LIFT + 190) / 260));
     mac.style.visibility = lit > 0 ? 'visible' : 'hidden';
     mac.style.opacity = String(lit);
-    this.grow((ms - this.lift - PAUSE) / GROW, mac);
+    this.grow((ms - LIFT - PAUSE) / GROW, mac);
   }
 
   // Resolves false when another call takes over
   play(open: boolean, mac: HTMLElement): Promise<boolean> {
     this.stop();
-    const all = this.lift + PAUSE + GROW;
+    const all = LIFT + PAUSE + GROW;
     this.root.style.visibility = 'visible';
     this.show(open ? 0 : all, mac);
     return new Promise(resolve => {

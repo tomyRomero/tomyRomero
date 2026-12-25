@@ -226,7 +226,7 @@
 .profile[data-phone=true] .bar[data-scrolled=false]::before { background: transparent; }
 .profile[data-phone=true] .bar[data-scrolled=false] button { color: inherit; }
 .profile[data-phone=true] .share { right: 12px; }
-.profile[data-phone=true] .scroll { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.profile[data-phone=true] .scroll { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .credits { margin-bottom: 8px; display: grid; place-items: center; min-height: 44px; font-size: 13px; color: var(--muted); }
 
 @container about (min-width: 610px) {

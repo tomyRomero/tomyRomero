@@ -125,7 +125,8 @@ export function uniformsOf(gl: WebGL2RenderingContext, prog: WebGLProgram) {
   };
 }
 
-// Frame loop capped at `fps`, resting while the element is off screen; the
+// Frame loop capped at `fps`, resting while the element is off screen, or
+// under something marked data-rest; the
 // callback gets seconds since start
 export function runLoop(el: HTMLElement, draw: (t: number) => void, fps: number | (() => number)) {
   let raf = 0, last = -1e9, seen = true;
@@ -134,7 +135,7 @@ export function runLoop(el: HTMLElement, draw: (t: number) => void, fps: number 
   const t0 = performance.now();
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
-    if (!seen || document.hidden) return;
+    if (!seen || document.hidden || el.closest('[data-rest]')) return;
     if (now - last < 1000 / (typeof fps === 'number' ? fps : fps()) - 3) return;
     last = now;
     draw((now - t0) / 1000);

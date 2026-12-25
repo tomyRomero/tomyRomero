@@ -2,14 +2,13 @@
 // shadow, which is a picture of its own (<name>-shadow.webp).
 export const MARGIN = 4.5;
 export const CM = 15;   // px, before the desk is scaled to the window
-export const clamp = (n: number, least: number, most: number) => Math.max(least, Math.min(most, n));
 
 // Width and height in cm
 export const SIZES = {
   badge:    [11, 21.5],
   keyboard: [33, 14],
   lid:      [32, 23],
-  myphone:  [9, 17],
+  iphone:   [9, 17],
   resume:   [18, 23],
   box:      [19, 15],
   ball:     [11, 11],
@@ -41,7 +40,7 @@ export const LAYOUTS: Record<Shape, Layout> = {
     badge:    [768, 214, 1.86, 466],
     keyboard: [295, 146, 1.03, 246],
     lid:      [1158, 238, 1.05, 438],
-    myphone:  [1158, 222, 1.34, 438],
+    iphone:   [1158, 222, 1.34, 438],
     resume:   [163, 699, 0.84, 850],
     box:      [508, 710, 1.17, 850],
     ball:     [818, 724, 1.5, 850],
@@ -52,7 +51,7 @@ export const LAYOUTS: Record<Shape, Layout> = {
     box:      [228, 572, 1.02, 716],
     ball:     [612, 566, 1.38, 716],
     keyboard: [282, 834, 0.86, 938],
-    myphone:  [676, 880, 1.04, 1022],
+    iphone:   [676, 880, 1.04, 1022],
     resume:   [158, 1050, 0.46, 1136],
     envelope: [440, 1054, 0.8, 1136],
   } },
@@ -61,7 +60,7 @@ export const LAYOUTS: Record<Shape, Layout> = {
     box:      [106, 332, 0.6, 414],
     ball:     [300, 326, 0.78, 414],
     keyboard: [138, 478, 0.44, 540],
-    myphone:  [328, 506, 0.6, 596],
+    iphone:   [328, 506, 0.6, 596],
     resume:   [80, 610, 0.32, 678],
     envelope: [218, 616, 0.53, 678],
   } },
@@ -69,7 +68,7 @@ export const LAYOUTS: Record<Shape, Layout> = {
     badge:    [92, 84, 0.92, 220],
     box:      [553, 98, 0.54, 176],
     ball:     [676, 92, 0.66, 176],
-    myphone:  [784, 100, 0.6, 190],
+    iphone:   [784, 100, 0.6, 190],
     keyboard: [140, 306, 0.42, 358],
     resume:   [324, 286, 0.31, 358],
     envelope: [478, 296, 0.52, 358],

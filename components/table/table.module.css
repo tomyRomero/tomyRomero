@@ -223,10 +223,15 @@
 .held .questions button::before, .held .questions button::after { right: 18px; top: calc(14px + .5em); }
 .held .answer > div { padding: 0 18px; font-size: calc(17 * var(--u)); }
 
+/* The iPhone, picked up */
+.iphone { position: fixed; left: 0; top: 0; z-index: 960; visibility: hidden; pointer-events: none; will-change: transform; }
+.iphone > div { position: absolute; }
+.under { opacity: calc(1 - var(--up, 0)); }
+
 /* The laptop, opened by hand */
 .laptop { position: fixed; inset: 0; z-index: 960; visibility: hidden; pointer-events: none; perspective: 1900px; transform-origin: 0 0; }
 .laptop :is(div, i) { position: absolute; }
-.thing img, .shadow img, .laptop img { max-width: none; }
+.thing img, .shadow img, .laptop img, .iphone img { max-width: none; }
 .laptop img { display: block; }
 .rig, .lid { transform-style: preserve-3d; -webkit-transform-style: preserve-3d; will-change: transform; }
 .rig { left: 0; top: 0; }
@@ -234,7 +239,6 @@
 .outside, .inside { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .inside { inset: 0; border-radius: 18px; background: #0a0a0c; box-shadow: inset 0 0 0 2px #9da1aa; transform: rotateX(180deg); }
 .screen { inset: 14px 10px 36px; border-radius: 9px; background: linear-gradient(150deg, #1c1e24, #060607 60%); }
-.phoneScreen { inset: 1.8% 4.2%; }
 .hinge { left: 6%; right: 6%; top: -1px; height: 13px; opacity: 0; transform: translateZ(1px); border-radius: 2px 2px 5px 5px; background: linear-gradient(#0b0b0d, #24262b 70%, #3a3d44); }
 .edge { left: 16px; right: 16px; top: 100%; height: 13px; margin-top: -1px; transform-origin: 50% 0; transform: rotateX(-90deg); border-radius: 0 0 8px 8px; background: linear-gradient(#eef0f4, #aeb3bd 60%, #8d929c); }
 .edge::after { content: ''; position: absolute; left: 43%; right: 43%; top: 0; height: 5px; border-radius: 0 0 6px 6px; background: #868b95; }

@@ -1,14 +1,20 @@
 'use client';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MutableRefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { projects } from '@/constants';
 import { focusOn, still, useIsoLayoutEffect } from '@/components/effects';
 import { onDemand, useAhead } from '@/components/onDemand';
+import { onEdge, watchPull } from '@/components/pull';
+import type { Out } from '@/components/home/Stage';
 import { T } from '@/components/mac/tokens';
+import { visit } from '@/components/visit';
 import ResumeDialog from '@/components/mac/ResumeDialog';
 import AboutWindow from '@/components/mac/windows/AboutWindow';
+import { requestExperienceSection } from '@/components/mac/windows/windowBus';
+import type { WallpaperVariant } from '@/components/mac/wallpaperList';
 import AboutProfile from '@/components/AboutProfile';
-import Home, { projectApp, projectOf, type AppId } from '@/components/mobile/Home';
+import { projectApp, projectOf, type AppId, type Part } from '@/components/mobile/Home';
+import HomeScreen, { type Front } from '@/components/mobile/HomeScreen';
 import Screen, { HomeButton } from '@/components/mobile/Screen';
 import PhotoViewer from '@/components/mobile/PhotoViewer';
 import WorkScreen, { type Filter } from '@/components/mobile/WorkScreen';
@@ -75,17 +81,22 @@ const withoutApp = () => {
 
 // Outlives the component, so Back from a project page lands where you were
 const appScroll: Record<string, number> = {};
-let taught = false;   // the hint about dragging down shows once
+let taught = false;   // the hint about swiping up shows once
 
 // active: open at /mac. Small in the home page's tile it ignores the address,
 // whose #names are the page's own sections there.
-export default function MobileView({ active, dark, setDark, gallery }: { active: boolean; dark: boolean; setDark: (v: boolean) => void; gallery: PhotoGallery }) {
+// out: the way back to what the phone was opened from.
+export default function MobileView({ active, dark, setDark, paper, setPaper, gallery, out }: {
+  active: boolean; dark: boolean; setDark: (v: boolean) => void; paper: WallpaperVariant; setPaper: (p: WallpaperVariant) => void;
+  gallery: PhotoGallery; out: MutableRefObject<Out>;
+}) {
   const tk = T(dark);
   const tablet = useSyncExternalStore(watchTablet, () => window.matchMedia(TABLET).matches, () => false);
   const [app, setApp] = useState<AppId | null>(null);
   const [workFilter, setWorkFilter] = useState<Filter>('all');
   const [loaded, setLoaded] = useState<AppId[]>([]);   // apps stay mounted once opened
   const [teach, setTeach] = useState(false);
+  const [part, setPart] = useState<Part>();   // where in the app it opened
   const appRef = useRef(app);
   appRef.current = app;
   const root = useRef<HTMLDivElement>(null);
@@ -95,6 +106,7 @@ export default function MobileView({ active, dark, setDark, gallery }: { active:
   const layer = useRef<HTMLDivElement>(null);
   const skin = useRef<HTMLDivElement>(null);
   const zoom = useRef<Zoom | null>(null);
+  const front = useRef<Front>(null);
   const opener = useRef<HTMLElement | null>(null);   // the icon that opened the app
   const pushed = useRef(false);     // whether we pushed a history entry
   const backing = useRef(false);    // on the way back to the home entry, which the browser reports later
@@ -126,10 +138,20 @@ export default function MobileView({ active, dark, setDark, gallery }: { active:
   };
   const homeReady = (id: AppId) => () => { if (late.current === id) focusHome(id); };
 
-  const show = (id: AppId, from: HTMLElement | null) => {
+  // Where the open app goes when it goes home
+  const homeTo = (icon: HTMLElement | null) => {
+    opener.current = icon;
+    front.current?.turnTo(icon);
+    zoom.current!.retarget(icon);
+  };
+  const toEducation = () => document.getElementById('m-education')?.scrollIntoView({ block: 'start' });
+  const show = (id: AppId, from: HTMLElement | null, at?: Part) => {
     if (zoom.current!.leaving) zoom.current!.land();
     opener.current = from;
-    flushSync(() => put(id));
+    if (at === 'mess') visit.messy = true;
+    if (at === 'education') { saved.current.experience = 0; requestExperienceSection(at); }
+    flushSync(() => { put(id); setPart(at); });
+    if (at === 'education') toEducation();
     zoom.current!.launch(from, true);
     focusHome(id);
     // The desk has a hint of its own
@@ -137,8 +159,7 @@ export default function MobileView({ active, dark, setDark, gallery }: { active:
   };
   const hide = () => {
     if (!appRef.current || zoom.current!.leaving) return;
-    if (!opener.current?.isConnected) opener.current = iconOf(appRef.current);
-    zoom.current!.retarget(opener.current);
+    homeTo(opener.current?.isConnected ? opener.current : iconOf(appRef.current));
     zoom.current!.goHome();
   };
   // The address goes home, and popstate then closes the app if a finger hasn't
@@ -149,10 +170,10 @@ export default function MobileView({ active, dark, setDark, gallery }: { active:
   };
   const goHome = () => { if (!backing.current && !zoom.current!.leaving) leaveAddress(); };
 
-  const open = (id: AppId, from: HTMLElement | null) => {
+  const open = (id: AppId, from: HTMLElement | null, at?: Part) => {
     if (backing.current || (appRef.current && !zoom.current!.leaving)) return;
     push(id);
-    show(id, from ?? iconOf(id));
+    show(id, from ?? iconOf(id), at);
   };
   // Switch apps without adding a history entry
   const switchTo = (id: AppId) => {
@@ -161,15 +182,19 @@ export default function MobileView({ active, dark, setDark, gallery }: { active:
     window.history.replaceState(...address(id));
     flushSync(() => put(id));
     if (!still()) layer.current?.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
-    opener.current = iconOf(id);
-    zoom.current!.retarget(opener.current);
+    homeTo(iconOf(id));
     focusHome(id);
   };
   // The Mac's windows call Projects by its own name
   const openWindow = (id: string) => { const to = appNamed(id); if (to) switchTo(to); };
 
-  const told = useRef({ onHome: () => {}, onStay: () => {}, onLanded: () => {} });
+  const told = useRef({ onOpened: () => {}, onHome: () => {}, onStay: () => {}, onLanded: () => {} });
   told.current = {
+    // Opened from a notification it goes home to its own icon, as that is put away under it
+    onOpened: () => {
+      front.current?.close();
+      if (appRef.current && !home.current!.contains(opener.current)) homeTo(iconOf(appRef.current));
+    },
     onHome: leaveAddress,
     onStay: () => { if (appRef.current) push(appRef.current); },
     onLanded: () => {
@@ -182,11 +207,23 @@ export default function MobileView({ active, dark, setDark, gallery }: { active:
   useIsoLayoutEffect(() => {
     const z = new Zoom(
       { root: root.current!, home: home.current!, wall: wall.current!, dim: dim.current!, app: layer.current!, skin: skin.current! },
-      { onHome: () => told.current.onHome(), onStay: () => told.current.onStay(), onLanded: () => told.current.onLanded() },
+      { onOpened: () => told.current.onOpened(), onHome: () => told.current.onHome(), onStay: () => told.current.onStay(), onLanded: () => told.current.onLanded() },
     );
     zoom.current = z;
-    return () => z.dispose();
-  }, []);
+    const unwatch = watchPull(root.current!, '[data-bar]', {
+      ready: (_, y) => !z.open && !!front.current?.free() && onEdge(y, root.current!.clientHeight) && 'up',
+      take: (...at) => out.current.take(...at),
+      drag: (...at) => out.current.drag(...at),
+      letGo: speed => out.current.letGo(speed),
+    });
+    // Focus is moved along with what a finger opens and closes, and Safari would ring it
+    const el = root.current!, listening = new AbortController(), how = { capture: true, passive: true, signal: listening.signal };
+    el.addEventListener('touchstart', () => { el.dataset.touched = ''; }, how);
+    addEventListener('keydown', () => { delete el.dataset.touched; }, how);
+    return () => { z.dispose(); unwatch(); listening.abort(); };
+  }, [out]);
+
+  const idle = useCallback(() => !zoom.current?.open, []);
 
   // Give deep links a home entry so Back closes the app.
   useIsoLayoutEffect(() => {
@@ -253,16 +290,17 @@ export default function MobileView({ active, dark, setDark, gallery }: { active:
   ), `mac-window ${h.window}`);
 
   return (
-    <div style={{ position: 'fixed', inset: 0, overflow: 'hidden', color: tk.label, fontFamily: 'var(--font-sans), sans-serif' }}>
-      <div ref={root} className={h.root}>
-        <div ref={wall} className={h.wall} />
-        <Home dark={dark} setDark={setDark} open={open} homeRef={home} />
+    <div data-rest={active ? undefined : ''} style={{ position: 'fixed', inset: 0, color: tk.label, fontFamily: 'var(--font-sans), sans-serif' }}>
+      <div ref={root} className={`${h.root} ${teach ? h.teach : ''}`}>
+        <HomeScreen
+          active={active} app={app} idle={idle} dark={dark} setDark={setDark} paper={paper} setPaper={setPaper} open={open}
+          root={root} wall={wall} home={home} front={front}
+        />
         <div ref={dim} className={h.dim} />
 
-        <div ref={layer} className={`${h.app} ${teach ? h.teach : ''}`} data-closed={app ? undefined : ''} style={{
+        <div ref={layer} className={h.app} data-closed={app ? undefined : ''} style={{
           background: dark ? night : light, ['--behind' as string]: dark ? night : light, ['--mobile-group' as string]: dark ? '#1c1c1e' : '#fff',
         }}>
-          <button type="button" tabIndex={-1} aria-hidden="true" data-grab="" data-pale={dark || app === 'weather' ? '' : undefined} className={h.grab} onClick={goHome}><i /></button>
           {tablet ? (
             <>
               {mac('about', <AboutWindow dark={dark} onOpen={openWindow} openPhoto={gallery.show} />)}
@@ -283,7 +321,7 @@ export default function MobileView({ active, dark, setDark, gallery }: { active:
                   onExperience={part => {
                     saved.current.experience = 0;
                     switchTo('experience');
-                    if (part === 'education') document.getElementById('m-education')?.scrollIntoView({ block: 'start' });
+                    if (part === 'education') toEducation();
                   }}
                 >
                   <GroupLabel dark={dark}>Widgets</GroupLabel>
@@ -309,10 +347,16 @@ export default function MobileView({ active, dark, setDark, gallery }: { active:
             return loaded.includes(id) && section(id, <ProjectPage title={title} dark={dark} onBack={goHome} app={{ scrollRef: keep(id), ready: homeReady(id) }} />);
           })}
           {app === 'desk' && section('desk',
-            <DeskApp isFront={() => appRef.current === 'desk'} putAway={goHome} ready={homeReady('desk')} />)}
-          <span className={h.hint} aria-hidden="true"><b>Drag down to go home</b></span>
+            <DeskApp isFront={() => appRef.current === 'desk'} putAway={goHome} ready={homeReady('desk')} start={part === 'ball' ? part : undefined} />)}
+          <span className={h.hint} aria-hidden="true"><b>Swipe up to go home</b></span>
         </div>
         <div ref={skin} className={h.skin} aria-hidden="true" />
+        {/* An open app has a Home button of its own */}
+        <button
+          type="button" data-bar="" data-pale={(app ? (dark ? app !== 'desk' : app === 'weather') : dark || paper === 'bubbles' || paper === 'dynamic') || undefined} className={h.bar}
+          aria-hidden={app ? true : undefined} tabIndex={app ? -1 : undefined} aria-label="Put the iPhone down" onClick={() => { if (app) goHome(); else if (!front.current?.close()) out.current.leave(); }}
+        ><i /></button>
+        <i className={h.island} />
       </div>
 
       <ResumeDialog dark={dark} touch />

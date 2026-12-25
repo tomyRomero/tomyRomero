@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 // What lies on the desk on every screen size
-const THINGS = ['resume', 'myphone', 'keyboard', 'box', 'badge', 'ball', 'envelope'];
+const THINGS = ['resume', 'iphone', 'keyboard', 'box', 'badge', 'ball', 'envelope'];
 
 // Drawn by Stage, in the layout. Its code arrives after the page, so the
 // pictures start loading here.

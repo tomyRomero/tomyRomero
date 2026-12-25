@@ -518,7 +518,7 @@ export default function PhotosWindow({ dark, onOpen, nav }: { dark: boolean; onO
         <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
           <div ref={scroller} aria-hidden={!!cur} style={{
             position: 'absolute', inset: 0, overflowY: 'auto', visibility: cur ? 'hidden' : undefined,
-            paddingBottom: nav ? 'env(safe-area-inset-bottom, 0px)' : undefined,
+            paddingBottom: nav ? 'calc(20px + env(safe-area-inset-bottom, 0px))' : undefined,
           }}>
             {!gridOn && cur ? null : albumInfo ? (
               <div style={{

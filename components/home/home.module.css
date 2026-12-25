@@ -42,10 +42,15 @@
 .desk { position: fixed; inset: 0; z-index: 10; background: #22c1c6; outline: none !important; overflow: hidden; transform-origin: 0 0; }
 .deskIn { position: absolute; inset: 0; transform-origin: 0 0; }
 .desk[hidden] { display: none; }
-/* The laptop on the desk hands its screen to the Mac, which rises over the desk */
-.scroller[data-over='desk'] { z-index: 20; background: none; }
-.scroller[data-over='desk'] .page { visibility: hidden; }
-.scroller[data-over='desk'] .mac { background: #0a0a0c; will-change: transform; }
+/* What was opened from the desk covers it, or Safari would color its bars like the desk */
+.scroller[data-view='mac']:not([data-over]) ~ .desk { visibility: hidden; }
+/* The laptop or the iPhone on the desk hands its screen to the Mac, which rises
+   over the desk. Parts of the bar change their own visibility slowly, so the page
+   goes by its opacity too. */
+.scroller[data-over] { z-index: 20; background: none; }
+.scroller[data-over] .page { visibility: hidden; opacity: 0; }
+.scroller[data-over] .mac { background: none; will-change: transform; }
+.scroller[data-over='laptop'] .mac { background: #0a0a0c; }
 
 /* Shared pieces */
 .wrap { width: min(var(--wide, 1280px), 100% - 48px); margin: 0 auto; }
@@ -320,7 +325,7 @@
   .contact .button:not(.primary) { background: var(--fill); }
   .address { padding-top: 20px; }
 }
-/* A finger gets the apps in place of the Mac (Desktop.tsx) */
+/* A finger gets the iPhone in place of the Mac (Desktop.tsx) */
 @media (max-width: 640px), (pointer: coarse) {
   .onMac { display: none; }
   .onTouch { display: inline; }

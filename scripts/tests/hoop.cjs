@@ -35,6 +35,7 @@ for (const [device, viewport] of [['phone', { width: 390, height: 664 }], ['smal
     const flick = dx => () => finger(p, line(x, y, x + dx, y - 150, 6, 11));
     assert.equal(await shot(p, court, flick(0)), 'In. 1 in a row');
     assert.equal(await shot(p, court, flick(5)), 'In. 2 in a row');
+    assert.equal(await p.evaluate(() => localStorage.getItem('hoop-best')), '2');   // the iPhone speaks of it
     assert.equal(await shot(p, court, flick(110)), 'Missed');
   });
 }
@@ -78,11 +79,18 @@ for (const path of ['/desk', '/mac?app=desk']) {
     // Let go over the wallpaper, it does not clear the Mac's windows away
     assert.deepEqual(await court.locator('canvas').boundingBox(), box);
 
-    // Held for as long as it takes to be strong enough. A slow computer may miss that.
-    const space = async () => { await p.keyboard.down(' '); await p.waitForTimeout(430); await p.keyboard.up(' '); };
-    let said;
-    for (let i = 0; i < 4 && !said?.startsWith('In.'); i++) said = await shot(p, court, space);
-    assert.match(said, /^In\. /);
+    // Held for as long as it takes to be strong enough, by the game's own clock: a
+    // frame counts for 34 ms at most, so a slow computer holds it for longer.
+    const space = async () => {
+      await p.keyboard.down(' ');
+      await p.evaluate(() => new Promise(done => {
+        let held = 0, last = performance.now();
+        const tick = now => { held += Math.min(34, Math.max(0, now - last)); last = now; if (held < 420) requestAnimationFrame(tick); else done(); };
+        requestAnimationFrame(tick);
+      }));
+      await p.keyboard.up(' ');
+    };
+    assert.match(await shot(p, court, space), /^In\. /);
     assert.equal(await shot(p, court, async () => {
       await p.keyboard.down('ArrowRight');
       await p.waitForTimeout(1300);

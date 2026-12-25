@@ -10,30 +10,40 @@ import { career } from '@/components/home/career';
 import { CopyAddress } from '@/components/home/HomeTools';
 import Icon from '@/components/home/icons';
 import { useLeave } from '@/components/nav';
+import { visit } from '@/components/visit';
+import type { Way } from '@/components/pull';
 import Cards from './Cards';
 import { Hoop, loadHoop } from './hoop';
 import Keys, { pressKey } from './Keys';
+import { IPhone } from './iphone';
 import { Laptop, RIG } from './laptop';
 import { settle, watchPullBack } from './pullBack';
 import { Springs, pictureSize } from './springs';
-import { CM, LAYOUTS, MARGIN, SIZES, shapeOf, upClose, type Shape, type ThingName } from './things';
+import { CM, LAYOUTS, MARGIN, shapeOf, upClose, type Shape, type ThingName } from './things';
 import t from './table.module.css';
 
 const gabarito = Gabarito({ subsets: ['latin'], preload: false, variable: '--font-desk' });
 
 export type DeskHandle = {
-  shut: () => void;    // coming back from the Mac: the laptop closes
-  halt: (home: boolean) => void;   // leaving: a laptop part way stops, and going home gives the Mac back
+  shut: () => void;    // coming back from the Mac: the laptop closes, or the iPhone is put down
+  halt: (home: boolean) => void;   // leaving: what is part way stops, and going home gives the Mac back
   reset: () => void;   // back on the page: everything returns to its place
+  // A finger on the iPhone's home screen. take: whether it was picked up here.
+  // letGo: whether it is on its way down.
+  take: (x: number, y: number, way: Way) => boolean;
+  drag: (x: number, y: number, dt: number) => void;
+  letGo: (speed: number) => boolean;
 };
 type Props = {
   active: boolean;
   // Filling the browser window: the laptop on it opens Stage's real Mac, which
   // it borrows to draw in its screen
-  stage?: { handle: MutableRefObject<DeskHandle | null>; lend: () => HTMLElement; takeBack: () => void };
+  stage?: { handle: MutableRefObject<DeskHandle | null>; lend: (to: 'laptop' | 'iphone') => HTMLElement; takeBack: () => void };
   // An app on the Mac or the phone: the laptop or phone on it puts the app away.
   // The phone's has no window around it, so it shows a way home, and says when it does.
   onMac?: { isFront: () => boolean; putAway: () => void; ready?: () => void };
+  // How it is opened from the iPhone's shortcuts and notifications
+  start?: 'ball';
 };
 
 // What is open, kept in the history entry so Back puts it away
@@ -42,7 +52,7 @@ type Open = { thing?: ThingName; card?: number };
 const away = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
 const LABELS: Record<ThingName, string> = {
-  badge: 'My job', keyboard: 'Skills', lid: 'My Mac', myphone: 'My apps', resume: 'Resume',
+  badge: 'My job', keyboard: 'Skills', lid: 'My Mac', iphone: 'My iPhone', resume: 'Resume',
   box: `${projects.length} projects`, ball: 'Shoot hoops', envelope: 'Contact',
 };
 
@@ -50,7 +60,7 @@ const LABELS: Record<ThingName, string> = {
 export default function Table(props: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const [look, setLook] = useState<{ shape: Shape; touch: boolean } | null>(null);
-  const turned = useRef<Open>({});
+  const turned = useRef<Open>(props.start === 'ball' ? { thing: 'ball' } : {});
   useLayoutEffect(() => {
     const el = frame.current!;
     // It has no size while the desk is hidden; it opens as large as the window
@@ -63,13 +73,13 @@ export default function Table(props: Props) {
     watch.observe(el);
     return () => watch.disconnect();
   }, []);
-  return <div ref={frame} className={t.frame}>{look && <Desk key={`${look.shape} ${look.touch}`} {...look} turned={turned} {...props} />}</div>;
+  return <div ref={frame} className={t.frame}>{look && <Desk key={`${look.shape} ${look.touch}`} {...look} turned={turned} active={props.active} stage={props.stage} onMac={props.onMac} />}</div>;
 }
 
 let taught = false;   // the hint about dragging down shows once
 
 // turned: what the last desk held, when the phone is turned and this one takes its place
-function Desk({ shape, touch, turned, active, stage, onMac }: Props & { shape: Shape; touch: boolean; turned: MutableRefObject<Open> }) {
+function Desk({ shape, touch, turned, active, stage, onMac }: Omit<Props, 'start'> & { shape: Shape; touch: boolean; turned: MutableRefObject<Open> }) {
   const router = useRouter();
   const leave = useLeave();
   const root = useRef<HTMLDivElement>(null);
@@ -77,7 +87,7 @@ function Desk({ shape, touch, turned, active, stage, onMac }: Props & { shape: S
   const back = useRef<HTMLButtonElement>(null);
   const rig = useRef<HTMLDivElement>(null);
   const springs = useRef<Springs>(null!);
-  const laptop = useRef<Laptop>(null!);
+  const device = useRef<Laptop | IPhone>(null!);
   const court = useRef<HTMLElement>(null);
   const hoop = useRef<Hoop>(null!);
   const now = useRef<Open>({});
@@ -89,8 +99,8 @@ function Desk({ shape, touch, turned, active, stage, onMac }: Props & { shape: S
 
   // Pulled down by a finger, the ball goes back to the desk. A mouse can flick it too.
   const flicks = matchMedia('(any-pointer: coarse)').matches;
-  // On a phone or a tablet the Mac's place is a phone, which opens its apps
-  const wide = shape === 'wide', phone = touch || !wide, mac: ThingName = phone ? 'myphone' : 'lid';
+  // On a phone or a tablet the Mac's place is an iPhone
+  const wide = shape === 'wide', phone = touch || !wide, mac: ThingName = phone ? 'iphone' : 'lid';
   const names: ThingName[] = wide
     ? ['badge', 'keyboard', mac, 'resume', 'box', 'ball', 'envelope']
     : ['badge', 'box', 'ball', 'keyboard', mac, 'resume', 'envelope'];
@@ -142,7 +152,7 @@ function Desk({ shape, touch, turned, active, stage, onMac }: Props & { shape: S
     }
   };
   // On the Mac, Back belongs to the Mac and not to one of its windows
-  const go = (next: Open) => { if (!onMac) history.pushState({ ...history.state, desk: next }, ''); show(next); };
+  const go = (next: Open) => { if (macRef.current) return; if (!onMac) history.pushState({ ...history.state, desk: next }, ''); show(next); };
   const goBack = () => {
     if (!onMac && history.state?.desk) history.back();
     else show(now.current.card === undefined ? {} : { thing: 'box' });
@@ -154,43 +164,74 @@ function Desk({ shape, touch, turned, active, stage, onMac }: Props & { shape: S
     if (still()) { router.push('/mac', { scroll: false }); return; }
     macRef.current = true;
     setMacOpen(true);
-    const s = springs.current, b = s.get(mac);
+    visit.messy = springs.current.leftMessy;
+    const s = springs.current, b = s.get(mac), from = { x: b.x.at, y: b.y.at, scale: b.scale.at, turn: b.turn.at };
     b.el.style.visibility = b.shadow.style.visibility = 'hidden';
-    laptop.current.aim({ x: b.x.at, y: b.y.at, scale: b.scale.at, turn: b.turn.at });
-    s.pose(b, { x: b.x.at, y: b.y.at, scale: b.scale.at, turn: b.turn.at });
+    device.current.aim(from);
+    s.pose(b, from);
     s.sendAway(mac);
     // Back may have left the desk while it opened
-    if (await laptop.current.play(true, stage.lend()) && location.pathname === '/desk') router.push('/mac', { scroll: false });
+    if (!(await device.current.play(true, lend())) || location.pathname !== '/desk') return;
+    device.current.stop();
+    router.push('/mac', { scroll: false });
+  };
+  const lend = () => stage!.lend(phone ? 'iphone' : 'laptop');
+  const aimHome = () => {
+    const [x, y, scale] = springs.current.home(mac);
+    device.current.aim({ x, y, scale, turn: 0 });
   };
   const macClosed = () => {
     const b = springs.current.get(mac);
     macRef.current = false;
-    b.el.style.visibility = b.shadow.style.visibility = '';
+    visit.messy = false;   // it tidies itself
+    b.el.style.visibility = b.shadow.style.visibility = b.label.style.visibility = '';
     setMacOpen(false);
-    springs.current.bringBack();
+    if (springs.current.held) springs.current.bringBack();
     return b;
   };
 
+  // The rest of the desk comes back around the iPhone as it is put down
+  const putDown = () => {
+    if (!phone || !springs.current.held) return;
+    springs.current.get(mac).label.style.visibility = 'hidden';
+    springs.current.bringBack();
+    setMacOpen(false);
+  };
   useImperativeHandle(stage?.handle, () => ({
     shut: async () => {
-      const { lend, takeBack } = stage!;
+      const { takeBack } = stage!;
       if (!macRef.current) { takeBack(); return; }
-      const screen = lend(), s = springs.current;
-      const [x, y, scale] = s.home(mac);
-      laptop.current.aim({ x, y, scale, turn: 0 });
-      if (!(await laptop.current.play(false, screen))) return;
+      const screen = lend();
+      aimHome();
+      putDown();
+      if (!(await device.current.play(false, screen))) return;
+      device.current.stop();
       takeBack();
       const thing = macClosed();
-      s.jump(mac);
+      springs.current.jump(mac);
       focusOn(thing.el);
     },
     halt: home => {
-      laptop.current.stop();
+      device.current.stop();
       if (home && macRef.current) { macClosed(); stage!.takeBack(); }
     },
     reset: () => {
       if (macRef.current) macClosed();
       show({}, true);
+    },
+    take: (x, y, way) => {
+      const iphone = device.current;
+      if (!macRef.current || !(iphone instanceof IPhone)) return false;
+      aimHome();
+      iphone.take(x, y, way, lend());
+      return true;
+    },
+    drag: (x, y, dt) => (device.current as IPhone).drag(x, y, dt),
+    letGo: speed => {
+      const iphone = device.current as IPhone, down = iphone.letGo(speed);
+      if (down) { putDown(); iphone.play(false); }   // shut() sees to the rest
+      else iphone.play(true).then(there => { if (there) { iphone.stop(); stage!.takeBack(); } });
+      return down;
     },
   }));
 
@@ -205,7 +246,7 @@ function Desk({ shape, touch, turned, active, stage, onMac }: Props & { shape: S
     }), LAYOUTS[shape], setMessy);
     springs.current = s;
     now.current = {};
-    if (rig.current) laptop.current = new Laptop(rig.current, phone);
+    if (rig.current) device.current = phone ? new IPhone(rig.current) : new Laptop(rig.current);
     const [game, told, how] = ['canvas', '[role=status]', '[data-how]'].map(part => court.current!.querySelector<HTMLElement>(part)!);
     hoop.current = new Hoop(game as HTMLCanvasElement, {
       show: whose => { if (whose) root.current!.dataset.game = whose; else delete root.current!.dataset.game; },
@@ -221,10 +262,11 @@ function Desk({ shape, touch, turned, active, stage, onMac }: Props & { shape: S
     });
     return () => {
       turned.current = now.current;
+      if (onMac) visit.messy = s.leftMessy;
       unwatch();
       s.dispose();
       hoop.current.dispose();
-      laptop.current?.stop();
+      device.current?.stop();
       if (macRef.current) stage!.takeBack();
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -240,7 +282,7 @@ function Desk({ shape, touch, turned, active, stage, onMac }: Props & { shape: S
       springs.current.jump(); show(saved, true); springs.current.jump();
       if (onMac && document.activeElement === document.body) focusHeld();
     }
-    else springs.current.arrive();
+    else springs.current.arrive(!!onMac && visit.messy);
 
     const el = root.current!;
     let size = `${el.clientWidth} ${el.clientHeight}`;
@@ -399,8 +441,8 @@ function Desk({ shape, touch, turned, active, stage, onMac }: Props & { shape: S
       {touch && <span className={t.hint} aria-hidden="true"><b>Drag down to put it back</b></span>}
 
       {stage && (
-        <div ref={rig} className={t.laptop} aria-hidden="true">
-          <LaptopRig phone={phone} />
+        <div ref={rig} className={phone ? t.iphone : t.laptop} aria-hidden="true">
+          {phone ? <><div className={t.under} style={box(mac)}><Picture name={mac} shadow /></div><div style={box(mac)}><Picture name={mac} /></div></> : <LaptopRig />}
         </div>
       )}
     </div>
@@ -430,28 +472,18 @@ function Picture({ name, shadow = false }: { name: ThingName | 'deck'; shadow?: 
   return <Image src={`/desk/${name}${shadow ? '-shadow' : ''}.webp`} alt="" width={width} height={height} unoptimized loading="eager" draggable={false} />;
 }
 
-function LaptopRig({ phone }: { phone: boolean }) {
-  const { width, height } = phone ? RIG.phone : RIG.laptop;
-  const [w, h] = SIZES[phone ? 'myphone' : 'lid'].map(cm => (cm + 2 * MARGIN) * CM);
-  const over = { left: (width - w) / 2, top: (height - h) / 2 };
+function LaptopRig() {
+  const { width, height } = RIG, picture = pictureSize('lid');
+  const over = { left: (width - picture.width) / 2, top: (height - picture.height) / 2 };
   return (
     <div data-part="rig" className={t.rig} style={{ width, height, margin: `${-height / 2}px 0 0 ${-width / 2}px` }}>
-      {phone ? (
-        <>
-          <div style={over}><Picture name="myphone" /></div>
-          <i data-part="screen" className={t.phoneScreen} />
-        </>
-      ) : (
-        <>
-          <div style={over}><Picture name="deck" /></div>
-          <div data-part="hinge" className={t.hinge} />
-          <div className={t.edge} />
-          <div data-part="lid" className={t.lid}>
-            <div className={t.outside} style={over}><Picture name="lid" /></div>
-            <div className={t.inside}><i data-part="screen" className={t.screen} /></div>
-          </div>
-        </>
-      )}
+      <div style={over}><Picture name="deck" /></div>
+      <div data-part="hinge" className={t.hinge} />
+      <div className={t.edge} />
+      <div data-part="lid" className={t.lid}>
+        <div className={t.outside} style={over}><Picture name="lid" /></div>
+        <div className={t.inside}><i data-part="screen" className={t.screen} /></div>
+      </div>
     </div>
   );
 }

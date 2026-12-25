@@ -2,7 +2,8 @@
 import { readPreference, writePreference } from '@/components/preferences';
 import { isDark, setTheme, useDark } from '@/components/theme';
 import { still, useIsoLayoutEffect } from '@/components/effects';
-import { useState, useEffect, useReducer, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useState, useEffect, useReducer, useCallback, useMemo, useRef, useSyncExternalStore, type MutableRefObject } from 'react';
+import type { Out } from '@/components/home/Stage';
 import dynamic       from 'next/dynamic';
 import { onDemand, useAhead } from '@/components/onDemand';
 import MobileView    from '@/components/MobileView';
@@ -207,7 +208,7 @@ function winReducer(s: Win[], a: WinAction): Win[] {
 
 // active: open full size. Otherwise it is running small in the home page's tile,
 // where it can be watched but not used.
-export default function Desktop({ active }: { active: boolean }) {
+export default function Desktop({ active, out }: { active: boolean; out: MutableRefObject<Out> }) {
   const dark = useDark();
   const isMobile  = useSyncExternalStore<boolean | null>(subscribeResize, isMobileSnapshot, unknownSnapshot);
   const gallery = usePhotoGallery(aboutPhotos.length, isMobile === true);
@@ -442,7 +443,7 @@ export default function Desktop({ active }: { active: boolean }) {
     <>
       {isMobile !== false && (
         <div className={pending ? 'ssr-mobile' : undefined}>
-          <MobileView active={active && isMobile === true} dark={dark} gallery={gallery} setDark={(v: boolean) => toggleDark(v)} />
+          <MobileView active={active && isMobile === true} dark={dark} gallery={gallery} setDark={(v: boolean) => toggleDark(v)} paper={wallpaper} setPaper={selectWallpaper} out={out} />
         </div>
       )}
       <div hidden={isMobile === true} className={pending ? 'ssr-desktop' : undefined}>
