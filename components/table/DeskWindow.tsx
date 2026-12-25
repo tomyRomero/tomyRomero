@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
 import Table from './Table';
 import t from './table.module.css';
 
+type Props = { isFront: () => boolean; putAway: () => void };
+
 // The desk as an app on the Mac, in a window like the others
-export default function DeskWindow({ isFront, putAway }: { isFront: () => boolean; putAway: () => void }) {
+export default function DeskWindow({ isFront, putAway }: Props) {
   return (
     <div className={t.window}>
       <div className={t.titleBar} data-drag="">My Desk</div>
@@ -12,12 +13,7 @@ export default function DeskWindow({ isFront, putAway }: { isFront: () => boolea
   );
 }
 
-// And on the phone, full screen under its way home
-export function DeskApp({ nav, isFront, putAway }: { nav: ReactNode; isFront: () => boolean; putAway: () => void }) {
-  return (
-    <div className={t.window}>
-      <div className={t.navBar}>{nav}</div>
-      <div><Table active onMac={{ isFront, putAway }} /></div>
-    </div>
-  );
+// And on a phone or a tablet, the whole screen
+export function DeskApp({ isFront, putAway, ready }: Props & { ready: () => void }) {
+  return <Table active onMac={{ isFront, putAway, ready }} />;
 }

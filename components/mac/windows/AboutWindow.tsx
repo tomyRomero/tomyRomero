@@ -76,6 +76,7 @@ export function Lightbox({ gallery, index: idx }: { gallery: PhotoGallery; index
         ref={gallery.closeButton}
         type="button"
         aria-label="Close photo viewer"
+        className="round-tool"
         onClick={gallery.dismiss}
         style={{
           position: 'absolute', top: 20, right: 24,

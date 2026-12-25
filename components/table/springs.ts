@@ -14,13 +14,6 @@ export type Body = Part & {
   labelY: number;                 // from its center, at scale 1
 };
 type Pose = { x: number; y: number; scale: number; turn?: number; lift?: number };
-type Options = {
-  narrow: boolean;
-  // Fractions of the desk (left, top, right, bottom) kept clear when scattering
-  clear: readonly [number, number, number, number];
-  onMessy: (messy: boolean) => void;
-};
-
 const axis = (at = 0): Axis => ({ at, v: 0, to: at });
 const either = () => Math.random() - 0.5;
 const limit = (n: number, most: number) => Math.max(-most, Math.min(most, n));
@@ -40,8 +33,6 @@ export class Springs {
   held: ThingName | null = null;  // the thing being looked at; the rest are off the desk
 
   private grabbed: { body: Body; dx: number; dy: number; x: number; y: number; moved: number } | null = null;
-  private places: Layout = {};
-  private drawn = { width: 1, height: 1 };
   private frame = 0;
   private last = 0;
   private z = 10;
@@ -49,7 +40,7 @@ export class Springs {
   private landing = 0;
   private events = new AbortController();
 
-  constructor(private desk: HTMLElement, parts: Part[], private options: Options) {
+  constructor(private desk: HTMLElement, parts: Part[], private layout: Layout, private onMessy: (messy: boolean) => void) {
     this.bodies = parts.map(part => ({
       ...part, w: SIZES[part.name][0], h: SIZES[part.name][1],
       x: axis(), y: axis(), turn: axis(), scale: axis(1), lift: axis(),
@@ -58,30 +49,23 @@ export class Springs {
     this.bodies.forEach(b => this.listen(b));
   }
 
-  // How much of the desk is in view: a tall one scrolls
-  get view() { return this.desk.parentElement!.clientHeight; }
-
   get(name: ThingName) { return this.bodies.find(b => b.name === name)!; }
 
-  // Fits a layout drawn for `drawn` pixels to the desk as it is now
-  arrange(places: Layout, drawn: { width: number; height: number }) {
-    this.places = places;
-    this.drawn = drawn;
+  // Fits the layout to the desk as it is now
+  arrange() {
     this.width = this.desk.clientWidth;
     this.height = this.desk.clientHeight;
-    this.unit = this.options.narrow ? this.width / drawn.width : Math.min(this.width / drawn.width, this.height / drawn.height);
+    this.unit = Math.min(this.width / this.layout.width, this.height / this.layout.height);
     if (!this.held && !this.messy) this.bodies.forEach(b => this.place(b));
     this.wake();
   }
 
   private spot(b: Body): Pose {
-    const [x, y, scale] = this.places[b.name]!;
-    const fx = this.width / this.drawn.width;
-    const fy = this.options.narrow ? fx : this.height / this.drawn.height;
-    return { x: x * fx, y: y * fy, scale: scale * this.unit };
+    const { width, height, places } = this.layout, [x, y, scale] = places[b.name]!;
+    return { x: x * this.width / width, y: y * this.height / height, scale: scale * this.unit };
   }
   private place(b: Body) {
-    const [, y, scale, labelY] = this.places[b.name]!;
+    const [, y, scale, labelY] = this.layout.places[b.name]!;
     b.labelY = (labelY - y) / scale;
     this.pose(b, this.spot(b));
   }
@@ -113,17 +97,14 @@ export class Springs {
   }
 
   mess() {
-    const { narrow, clear } = this.options, edge = narrow ? 40 : 90;
+    const { clear } = this.layout, edge = Math.min(90, this.width * 0.12);
     this.bodies.forEach(b => {
       const home = this.spot(b);
-      let x = narrow ? home.x + either() * 110 : edge + Math.random() * (this.width - 2 * edge);
-      let y = narrow ? home.y + either() * 110 : edge + Math.random() * (this.height - 2 * edge);
-      if (!narrow) {
-        const reach = 0.4 * Math.hypot(b.w, b.h) * CM * home.scale;
-        const [l, t, r, d] = [clear[0] * this.width - reach, clear[1] * this.height - reach, clear[2] * this.width + reach, clear[3] * this.height + reach];
-        if (x > l && x < r && y > t && y < d) y = y < (t + d) / 2 ? t : d;
-      }
-      x = Math.max(0, Math.min(this.width, x));
+      const x = edge + Math.random() * (this.width - 2 * edge);
+      let y = edge + Math.random() * (this.height - 2 * edge);
+      const reach = 0.4 * Math.hypot(b.w, b.h) * CM * home.scale;
+      const [l, t, r, d] = [clear[0] * this.width - reach, clear[1] * this.height - reach, clear[2] * this.width + reach, clear[3] * this.height + reach];
+      if (x > l && x < r && y > t && y < d) y = y < (t + d) / 2 && t > 0 ? t : d;
       b.stiff = 70 + Math.random() * 50;
       b.damp = 11;
       this.pose(b, { x, y, scale: home.scale, turn: either() * 150 });
@@ -138,18 +119,19 @@ export class Springs {
     this.bodies.forEach(b => {
       const angle = Math.random() * Math.PI * 2;
       b.x.at = this.width / 2 + Math.cos(angle) * this.width * 0.8;
-      b.y.at = this.view / 2 + Math.sin(angle) * this.view * 1.1;
+      b.y.at = this.height / 2 + Math.sin(angle) * this.height * 1.1;
       b.turn.at = either() * 300;
       b.scale.at = this.spot(b).scale;
     });
     this.mess();
-    this.landing = window.setTimeout(() => { if (this.messy && !this.grabbed && !this.held) this.tidy(); }, this.options.narrow ? 700 : 1150);
+    this.landing = window.setTimeout(() => { if (this.messy && !this.grabbed && !this.held) this.tidy(); }, 1150);
   }
 
-  // Clears the desk around one thing. top is how far the desk is scrolled.
-  sendAway(keep: ThingName, top: number, far: number) {
+  // Clears the desk around one thing
+  sendAway(keep: ThingName) {
     this.held = keep;
-    const cx = this.width / 2, cy = top + this.view / 2, distance = far * Math.hypot(this.width, this.view);
+    // Off a narrow desk, a thing that stood near its middle has further to go
+    const cx = this.width / 2, cy = this.height / 2, distance = Math.hypot(this.width, this.height) * (this.width > this.height ? 0.9 : 1.2);
     this.bodies.forEach(b => {
       b.el.inert = true;
       if (b.name === keep) return;
@@ -160,24 +142,20 @@ export class Springs {
       this.pose(b, { x: cx + dx / d * distance, y: cy + dy / d * distance, scale: b.scale.to, turn: dx > 0 ? 50 : -50 });
     });
   }
+  // The one that was held leads, and the rest land after it
   bringBack() {
+    const lead = this.held && this.get(this.held);
     this.held = null;
     this.bodies.forEach(b => { b.el.inert = false; });
     this.tidy();
-  }
-
-  nudge(name: ThingName) {
-    const b = this.get(name);
-    b.turn.v += either() < 0 ? -160 : 160;
-    b.scale.v += b.scale.at / 2;
-    this.wake();
+    if (lead) { lead.stiff = 170; lead.damp = 21; lead.wait = 0; }
   }
 
   sleep() { cancelAnimationFrame(this.frame); this.frame = 0; }
   dispose() { clearTimeout(this.landing); this.sleep(); this.events.abort(); }
 
   private setMessy(messy: boolean) {
-    if (messy !== this.messy) { this.messy = messy; this.options.onMessy(messy); }
+    if (messy !== this.messy) { this.messy = messy; this.onMessy(messy); }
     this.wake();
   }
 
@@ -248,7 +226,7 @@ export class Springs {
 
     b.grip.addEventListener('pointerdown', e => {
       dragged = false;
-      if (this.held || this.options.narrow || e.button) return;
+      if (this.held || this.grabbed || e.button) return;
       this.grabbed = { body: b, dx: e.clientX - b.x.at, dy: e.clientY - b.y.at, x: e.clientX, y: e.clientY, moved: 0 };
       b.grip.setPointerCapture(e.pointerId);
       this.raise(b);
@@ -259,7 +237,7 @@ export class Springs {
       const g = this.grabbed;
       if (g?.body !== b) return;
       g.moved = Math.max(g.moved, Math.hypot(e.clientX - g.x, e.clientY - g.y));
-      if (g.moved < 5) return;
+      if (g.moved < (e.pointerType === 'touch' ? 9 : 5)) return;   // a finger is never quite still
       dragged = true;
       b.stiff = 420;
       b.damp = 32;

@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { Fragment, useState, useRef } from 'react';
 import Image from 'next/image';
 import { ME, profilePhoto, contactDetails } from '@/constants';
 import { GitHubIcon, LinkedInIcon, MailIcon, PinIcon } from '@/components/mac/Icons';
@@ -87,7 +87,7 @@ export default function ContactScreen({ dark }: { dark: boolean }) {
                 flex: 1, minWidth: 0, minHeight: 50, display: 'flex', alignItems: 'center', gap: 10, paddingRight: 14,
                 borderBottom: last ? 'none' : `1px solid ${tk.sep}`, fontSize: 15,
               }}>
-                <span ref={c.type === 'Email' ? emailRef : null} style={{ userSelect: 'text', flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{label}</span>
+                <span ref={c.type === 'Email' ? emailRef : null} style={{ userSelect: 'text', flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{label.split('@').map((part, at) => at ? <Fragment key={at}><wbr />@{part}</Fragment> : part)}</span>
                 {c.href.startsWith('http') && <span style={{ color: tk.label3, display: 'inline-flex' }}><ArrowUpRight s={12} /></span>}
                 {c.type === 'Email' && (
                   <button onClick={copy} aria-label={copied ? 'Email copied' : 'Copy email address'} style={{

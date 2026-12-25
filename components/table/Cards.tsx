@@ -1,11 +1,12 @@
 'use client';
 import Image from 'next/image';
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { homeShots, isTallShot, projectDetails, projects, shotLabel, techLine } from '@/constants';
 import { still } from '@/components/effects';
 import ScrollThumbs from '@/components/mac/ScrollThumbs';
 import Icon from '@/components/home/icons';
 import { closeDialog } from '@/components/home/shared';
+import { atTop, farEnough, watchPull } from '@/components/pull';
 import Questions from './Questions';
 import t from './table.module.css';
 
@@ -82,7 +83,7 @@ export default function Cards({ open, card, modal, from, onPick, onNext, onPutBa
                 style={{ '--tilt': `${TILTS[i % TILTS.length]}deg` } as React.CSSProperties} aria-haspopup="dialog" onClick={() => onPick(i)}
               >
                 <span className={t.front}><CardFace p={p} /><b>{p.title}</b><em>{p.tagline}</em></span>
-                <span className={t.back} />
+                <span className={t.reverse} />
               </button>
             ))}
           </div>
@@ -125,7 +126,10 @@ function HeldCard({ card, modal, home, onNext, onPutBack }: {
     if (card === undefined) {
       if (!el.open) return;
       const close = () => closeDialog(el, home(at));
-      if (still()) close(); else el.animate([FLAT, onDesk()], { duration: 260, easing: 'cubic-bezier(.5,0,.8,.4)' }).onfinish = close;
+      // From where a finger let go of it
+      const from = { ...FLAT, transform: el.style.transform || 'none' };
+      el.style.transform = '';
+      if (still()) close(); else el.animate([from, onDesk()], { duration: 260, easing: 'cubic-bezier(.5,0,.8,.4)' }).onfinish = close;
       return;
     }
     const first = !el.open;
@@ -136,6 +140,29 @@ function HeldCard({ card, modal, home, onNext, onPutBack }: {
     else el.animate([{ transform: 'translateX(60cqw) rotate(9deg)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.16,.9,.3,1)' });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [card]);
+
+  // Pulled down it goes back to its place, or springs back up
+  const putBack = useRef(onPutBack), held = useRef(false);
+  putBack.current = onPutBack;
+  held.current = card !== undefined;
+  useEffect(() => {
+    const el = dialog.current!;
+    let x0 = 0, y0 = 0, dy = 0;
+    return watchPull(el, null, {
+      // On its way back it can't be caught: the end of that closes it
+      ready: (_, y, on) => held.current && atTop(on, y, el) && 'down',
+      take: (x, y) => { el.getAnimations().forEach(a => a.cancel()); [x0, y0, dy] = [x, y, 0]; },
+      drag: (x, y) => {
+        dy = y - y0;
+        el.style.transform = `translate(${x - x0}px, ${dy}px) scale(${1 - 0.3 * Math.max(0, Math.min(1, dy / innerHeight))})`;
+      },
+      letGo: vy => {
+        if (farEnough(dy, vy, innerHeight)) { putBack.current(); return; }
+        el.animate([{ transform: el.style.transform }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.9,.3,1)' });
+        el.style.transform = '';
+      },
+    });
+  }, []);
 
   const turn = () => {
     const to = (at + 1) % projects.length;

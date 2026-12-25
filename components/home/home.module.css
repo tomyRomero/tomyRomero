@@ -65,7 +65,7 @@
   margin-bottom: clamp(20px, 2.6vw, 34px) !important; font-size: clamp(38px, 4.6vw, 64px); font-weight: 700;
   line-height: 1; letter-spacing: -.042em; word-spacing: .05em;
 }
-.narrow { display: none; }
+.narrow, .onTouch { display: none; }
 .lightOnly, .darkOnly { position: absolute; inset: 0; }
 :global(html:not([data-theme='dark'])) .darkOnly, :global(html[data-theme='dark']) .lightOnly { display: none; }
 
@@ -83,7 +83,14 @@
 .bar .button { min-height: 40px; margin-left: 6px; padding: 0 17px; border-radius: 20px; font-size: 16px; background: var(--fill2); }
 .bar .primary { background: var(--accent); }
 .bar .primary:hover { background: color-mix(in srgb, var(--accent) 86%, #000); }
-.bar .round { width: 40px; padding: 0; }
+.bar .round { flex: none; width: 40px; padding: 0; }
+@media (pointer: coarse) {
+  .bar .button { min-height: 44px; border-radius: 22px; }
+  .bar .round { width: 44px; }
+}
+@media (max-width: 360px) {
+  .quiet .button:not(.round) > svg { display: none; }
+}
 /* Beside the introduction the bar leaves out the name and Resume, which stand
    right under it. Stage sets data-past once that has scrolled away. */
 .quiet { --away: 108px; }
@@ -312,6 +319,18 @@
   .painting::after { display: none; }
   .contact .button:not(.primary) { background: var(--fill); }
   .address { padding-top: 20px; }
+}
+/* A finger gets the apps in place of the Mac (Desktop.tsx) */
+@media (max-width: 640px), (pointer: coarse) {
+  .onMac { display: none; }
+  .onTouch { display: inline; }
+}
+/* An upright tablet's apps stand beside their words, whole */
+@media (min-width: 641px) and (pointer: coarse) and (orientation: portrait) {
+  .macTile { flex-direction: row; padding: 34px 0 34px 34px; }
+  .screen { flex: none; order: 2; width: 46%; margin-right: 34px; aspect-ratio: var(--ratio, .75); border-radius: 24px; box-shadow: 0 0 0 7px #34363d; }
+  .caption { flex-direction: column; align-items: flex-start; padding: 0 24px 0 0; font-size: 40px; font-weight: 650; line-height: 1.1; letter-spacing: -.035em; }
+  .caption .pill { font-size: 17px; letter-spacing: -.01em; }
 }
 @media (max-width: 640px) {
   .wide { display: none; }

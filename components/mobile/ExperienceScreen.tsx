@@ -13,7 +13,7 @@ export default function ExperienceScreen({ dark }: { dark: boolean }) {
   return (
     <>
       <div className={styles.summary} style={{ color: tk.label2 }}>{experiences.length} roles · {firstYear} - Present</div>
-      <div className={styles.group} style={{ marginTop: 14, padding: '12px 16px 10px' }}>
+      <div className={styles.group} style={{ marginTop: 14, padding: '12px 16px 18px' }}>
         <RoleTimeline
           dark={dark} selected={open ?? undefined}
           onSelect={c => setOpen(o => (o === c ? null : c))}

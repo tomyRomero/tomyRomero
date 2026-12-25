@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { pageFor, interactive } = require('./browser.cjs');
+const { pageFor, interactive, finger, line } = require('./browser.cjs');
 
 async function openDesk(p) {
   await p.goto('/desk');
@@ -9,19 +9,29 @@ async function openDesk(p) {
   return desk;
 }
 const focused = item => item.evaluate(el => document.activeElement === el);
+// Until everything has landed, straightened itself and stopped
+const atRest = async p => {
+  await p.waitForFunction(() => {
+    const now = [...document.querySelectorAll('[data-thing]')].map(el => el.style.transform).join();
+    const root = document.querySelector('[data-shape]');
+    if (window.lastSeen !== now || 'messy' in root.dataset) { window.lastSeen = now; window.since = performance.now(); }
+    return performance.now() - window.since > 250;
+  });
+};
 
 for (const phone of [false, true]) {
   test(`Everything on the desk opens, and Back and Escape put it away on ${phone ? 'phone' : 'desktop'}`, async t => {
     const p = await pageFor(t, { phone });
     const desk = await openDesk(p);
     const back = desk.getByRole('button', { name: 'Back to my desk' });
-    for (const [name, heading] of [['My job', 'Software Engineer I'], ['Skills', 'Skills'], ['How I think', 'How I think'], ['Contact', 'Write to me']]) {
+    for (const [name, heading] of [['My job', 'Software Engineer I'], ['Skills', 'Skills'], ['Shoot hoops', 'Shoot hoops'], ['Contact', 'Write to me']]) {
       const thing = desk.getByRole('button', { name, exact: true });
-      const panel = desk.getByRole('region', { name, exact: true });
+      const panel = desk.getByRole('region', { name, exact: true, includeHidden: true });
       for (const away of [() => p.goBack(), () => p.keyboard.press('Escape'), () => back.click()]) {
         await thing.press('Enter');
         await panel.getByRole('heading', { name: heading, exact: true }).waitFor();
-        assert(await focused(back));
+        // The game takes the keys, and the rest open at the way back
+        assert(await focused(name === 'Shoot hoops' ? panel.locator('canvas') : back));
         await away();
         await p.waitForFunction(el => document.activeElement === el, await thing.elementHandle());
         assert(await panel.evaluate(el => el.inert));
@@ -33,6 +43,10 @@ for (const phone of [false, true]) {
   test(`The box deals a card for every project on ${phone ? 'phone' : 'desktop'}`, async t => {
     const p = await pageFor(t, { phone });
     const desk = await openDesk(p);
+    // Safari shows a card's turned back if its box is shut and the back is not hidden itself
+    const backs = await desk.locator('[class*="table_reverse"]').all();
+    assert.equal(backs.length, 3);
+    for (const reverse of backs) assert(!await reverse.isVisible(), 'The cards stay in the box');
     await desk.locator('[data-thing=box]').press('Enter');
     for (const name of ['StoreOperations', 'ArtifyMe', 'Sparks']) await desk.getByRole('button', { name: new RegExp(`^${name}`) }).waitFor();
     await desk.getByRole('button', { name: /^ArtifyMe/ }).click();
@@ -239,4 +253,175 @@ test('Dragging moves a thing without opening it', async t => {
   const to = await grip.boundingBox();
   assert(to.x > from.x + 80, `${from.x} to ${to.x}`);
   assert.equal(await p.evaluate(() => history.state.desk), undefined);
+});
+
+// 731 by 285 is an iPhone on its side in Safari with its tabs showing
+const SMALL = [[320, 568], [390, 664], [430, 932], [667, 375], [731, 285], [844, 390], [600, 912], [820, 1100], [1180, 740]];
+
+// What the ball and its shadow cover, in parts of the shadow's picture (the rest of it is clear)
+const covers = desk => desk.evaluate(el => {
+  const box = (x, l = 0, t = 0, r = 1, b = 1) => {
+    const a = x.getBoundingClientRect();
+    return { left: a.left + l * a.width, top: a.top + t * a.height, right: a.left + r * a.width, bottom: a.top + b * a.height };
+  };
+  const ball = box(el.querySelector('[data-thing=ball] [data-grip]')), shadow = box(el.querySelector('[data-shadow=ball]'), .4, .4, .89, .95);
+  const words = [...el.querySelectorAll('h1, h2, h3, p, button:not([data-thing]):not([data-grab])')].filter(x => {
+    for (let up = x; up && up !== el; up = up.parentElement) if (up.inert || Number(getComputedStyle(up).opacity) < .1) return false;
+    return x.getClientRects().length;
+  });
+  const range = document.createRange();
+  return words.filter(x => {
+    range.selectNodeContents(x);
+    const w = x.matches('button') ? box(x) : range.getBoundingClientRect();
+    return [ball, shadow].some(b => w.left < b.right && w.right > b.left && w.top < b.bottom && w.bottom > b.top);
+  }).map(x => x.textContent);
+});
+
+test('The whole desk shows on one screen, and the ball never covers its words', async t => {
+  for (const path of ['/desk', '/mac#desk']) for (const [width, height] of SMALL) {
+    const at = `${path} at ${width} by ${height}`;
+    const p = await pageFor(t, { phone: true, viewport: { width, height } });
+    await p.goto(path);
+    const desk = p.locator('[data-shape]');
+    await desk.locator('[data-thing=ball]').waitFor();
+    await p.evaluate(() => document.fonts.ready);
+    const wrong = await desk.evaluate(el => {
+      const out = [], inside = (x, name) => {
+        const r = x.getBoundingClientRect();
+        // The badge hangs from above the desk
+        if (r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.top < -1) out.push(`${name} is cut off`);
+      };
+      el.querySelectorAll('[data-grip]').forEach(x => inside(x, x.parentElement.dataset.thing));
+      el.querySelectorAll('[data-label]').forEach(x => inside(x, `${x.textContent}'s label`));
+      const paper = el.querySelector('[data-thing=resume] [data-grip]').getBoundingClientRect();
+      const buttons = [...el.querySelectorAll('h1 ~ div button')];
+      // Room at both ends of a button's words, and between the last one and the box
+      const box = el.querySelector('[data-thing=box] [data-grip]').getBoundingClientRect(), range = document.createRange();
+      buttons.forEach(x => {
+        const r = x.getBoundingClientRect();
+        range.selectNodeContents(x);
+        if (r.right - range.getBoundingClientRect().right < 8) out.push(`${x.textContent} is squeezed`);
+        if (r.bottom > paper.top - 2 && r.top < paper.bottom && r.left < paper.right && r.right > paper.left) out.push(`${x.textContent} touches the resume`);
+        if (r.right > box.left - 6 && r.left < box.right && r.bottom > box.top && r.top < box.bottom) out.push(`${x.textContent} touches the box`);
+      });
+      buttons.forEach(x => { inside(x, x.textContent); if (x.getBoundingClientRect().height < 44) out.push(`${x.textContent} is small`); });
+      if (new Set(buttons.map(x => Math.round(x.getBoundingClientRect().top))).size !== 1) out.push('the buttons are on more than one row');
+      return out;
+    });
+    assert.deepEqual(wrong, [], at);
+    assert.deepEqual(await covers(desk), [], at);
+    // Nothing that is held stands under the way back
+    for (const name of ['ball', 'keyboard', 'envelope']) {
+      await desk.locator(`[data-thing=${name}]`).press('Enter');
+      await p.waitForTimeout(350);
+      assert(await desk.evaluate((el, name) => {
+        const back = el.querySelector('[aria-label="Back to my desk"]').getBoundingClientRect(), thing = el.querySelector(`[data-thing=${name}] [data-grip]`).getBoundingClientRect();
+        return thing.left > back.right - 1 || thing.top > back.bottom - 1;
+      }, name), `${at}: ${name}`);
+      await desk.getByRole('button', { name: 'Back to my desk' }).tap();
+      await p.locator('[data-shape]:not([data-held])').waitFor();
+    }
+    await p.close();
+  }
+});
+
+for (const path of ['/desk', '/mac#desk']) {
+  test(`On a phone a held thing is pulled down to put it back, at ${path}`, async t => {
+    const p = await pageFor(t, { phone: true, motion: true, viewport: { width: 390, height: 664 } });
+    await p.goto(path);
+    const desk = p.locator('[data-shape]'), address = p.url();
+    await desk.locator('[data-thing=ball]').waitFor();
+    await atRest(p);
+    const isHeld = name => p.waitForFunction(name => (document.querySelector('[data-shape]').dataset.held ?? '') === name, name);
+    const lift = async name => { await desk.locator(`[data-thing=${name}] [data-grip]`).tap(); await isHeld(name); await atRest(p); };
+
+    await lift('badge');
+    // A short pull stays, and its words come back
+    await finger(p, line(195, 150, 200, 200, 5, 16), 150);
+    await p.waitForTimeout(500);
+    await isHeld('badge');
+    assert.equal(await desk.locator('section:not([inert])').evaluate(el => getComputedStyle(el).opacity), '1');
+    // Words that are scrolled scroll
+    const words = desk.locator('section:not([inert])');
+    await words.evaluate(el => { el.style.paddingBottom = '500px'; el.scrollTop = 60; });
+    assert.equal(await words.evaluate(el => el.scrollTop), 60);
+    assert(await finger(p, line(195, 500, 195, 620, 6, 16), 120), 'the words keep the drag');
+    await isHeld('badge');
+    await words.evaluate(el => { el.style.paddingBottom = ''; el.scrollTop = 0; });
+    await finger(p, line(195, 150, 205, 380, 9, 16));
+    await isHeld('');
+    await p.waitForFunction(() => document.activeElement?.dataset.thing === 'badge');
+
+    // The box takes its cards back, and one card goes back to the others
+    await lift('box');
+    await p.waitForTimeout(700);
+    await desk.getByRole('button', { name: /^ArtifyMe/ }).tap();
+    const card = p.getByRole('dialog', { name: 'ArtifyMe' });
+    await card.waitFor();
+    await p.waitForTimeout(500);
+    await finger(p, line(195, 300, 195, 520, 9, 16));
+    await card.waitFor({ state: 'hidden' });
+    await isHeld('box');
+    await p.waitForTimeout(400);
+    // Its cards may be scrolled: the bar on top always pulls
+    await finger(p, line(195, 20, 195, 300, 9, 16));
+    await isHeld('');
+    assert.equal(p.url(), address);
+
+    // Nothing held, the same pull on the bare desk takes the app home; the page's own desk stays
+    await atRest(p);
+    await finger(p, line(195, 8, 195, 330, 9, 14));
+    if (path === '/desk') { await p.waitForTimeout(400); assert.equal(p.url(), address); }
+    else await p.locator('#m-desk').waitFor({ state: 'hidden' });
+  });
+}
+
+test('On a phone things can be thrown about, and tidied up', async t => {
+  const p = await pageFor(t, { phone: true, motion: true, viewport: { width: 390, height: 664 } });
+  const desk = await openDesk(p);
+  await atRest(p);
+  const grip = desk.locator('[data-thing=ball] [data-grip]');
+  const from = await grip.boundingBox(), x = from.x + from.width / 2, y = from.y + from.height / 2;
+  await p.mouse.move(x, y);
+  await p.mouse.down();
+  for (let i = 1; i <= 8; i++) { await p.mouse.move(x - i * 14, y + i * 16); await p.waitForTimeout(12); }
+  await p.mouse.up();
+  await p.waitForTimeout(700);
+  const to = await grip.boundingBox();
+  assert(Math.hypot(to.x - from.x, to.y - from.y) > 90, JSON.stringify([from, to]));
+  assert.equal(await desk.locator('[data-shape]').getAttribute('data-held'), null);
+  await desk.getByRole('button', { name: 'Tidy up' }).tap();
+  await p.mouse.move(2, 200);   // a thing under the mouse is raised a little
+  await atRest(p);
+  const back = await grip.boundingBox();
+  assert(Math.hypot(back.x - from.x, back.y - from.y) < 2, JSON.stringify([from, back]));
+});
+
+test('A second flick, as a card goes back, does not leave it stuck', async t => {
+  const p = await pageFor(t, { phone: true, motion: true, viewport: { width: 390, height: 664 } });
+  const desk = await openDesk(p);
+  await atRest(p);
+  await desk.locator('[data-thing=box] [data-grip]').tap();
+  await atRest(p);
+  await p.waitForTimeout(500);
+  await desk.getByRole('button', { name: /^ArtifyMe/ }).tap();
+  const card = p.getByRole('dialog', { name: 'ArtifyMe' });
+  await card.waitFor();
+  await p.waitForTimeout(500);
+  await finger(p, line(195, 300, 195, 420, 5, 9));
+  await finger(p, line(195, 300, 195, 420, 5, 9));
+  await card.waitFor({ state: 'hidden' });
+});
+
+test('A phone that is turned still holds what was picked up', async t => {
+  for (const path of ['/desk', '/mac#desk']) {
+    const p = await pageFor(t, { phone: true, viewport: { width: 390, height: 664 } });
+    await p.goto(path);
+    const desk = p.locator('[data-shape]');
+    await desk.locator('[data-thing=keyboard]').press('Enter');
+    await p.setViewportSize({ width: 844, height: 390 });
+    await p.locator('[data-shape=side][data-held=keyboard]').waitFor();
+    await desk.getByRole('button', { name: 'Back to my desk' }).tap();
+    await p.locator('[data-shape=side]:not([data-held])').waitFor();
+  }
 });

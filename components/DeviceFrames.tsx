@@ -20,12 +20,15 @@ export function Phone({ shot, width, alt = '', sizes, priority, shadow = '0 16px
       </div>
     );
   }
+  // As tall as its picture, inside an edge measured on the phone itself: padding
+  // in percent would go by whatever the phone stands in, and crop its words
+  const tall = 0.928 * Math.min(shot.h / shot.w, 2.2) + 0.072;
   return (
     <div style={{
-      position: 'relative', width, aspectRatio: '9 / 19.2', flexShrink: 0, borderRadius: '15% / 7%',
-      background: '#1c1c1e', padding: '3.6%', boxShadow: `${shadow}, inset 0 0 0 1.5px #3a3a3c`, ...style,
+      position: 'relative', width, aspectRatio: `1 / ${tall}`, flexShrink: 0, borderRadius: '15% / 7%',
+      background: '#1c1c1e', boxShadow: `${shadow}, inset 0 0 0 1.5px #3a3a3c`, ...style,
     }}>
-      <div style={{ position: 'relative', width: '100%', height: '100%', borderRadius: '12% / 5.6%', overflow: 'hidden', background: '#fff' }}>
+      <div style={{ position: 'absolute', inset: `${3.6 / tall}% 3.6%`, borderRadius: '12% / 5.6%', overflow: 'hidden', background: '#fff' }}>
         <Image src={shot.src} alt={alt} fill sizes={sizes} priority={priority} style={{ objectFit: 'cover', objectPosition: 'top' }} />
       </div>
     </div>

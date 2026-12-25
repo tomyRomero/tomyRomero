@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { pageFor, interactive, openAbout } = require('./browser.cjs');
+const { createHash } = require('node:crypto');
 const { readFile } = require('node:fs/promises');
 const { join } = require('node:path');
 
@@ -28,18 +29,40 @@ for (const phone of [false, true]) {
     await resume.waitFor({ state: 'hidden' });
     await about.waitFor();
   });
-
-  test(`Confirm downloads the public resume on ${device}`, async t => {
-    const p = await pageFor(t, { phone });
-    await p.goto('/mac');
-    if (phone) await interactive(p);
-    else await p.locator('.mac-window').first().waitFor();
-    const opener = p.getByRole('button', { name: phone ? 'Resume' : 'Download Resume', exact: true }).first();
-    const confirm = p.getByRole('alertdialog').getByRole('button', { name: 'Download', exact: true });
-    const action = phone ? 'tap' : 'click';
-    await opener[action]();
-    const [download] = await Promise.all([p.waitForEvent('download'), confirm[action]()]);
-    await confirm.waitFor({ state: 'hidden' });
-    await checkResume(download);
-  });
 }
+
+test('Confirm downloads the public resume on desktop', async t => {
+  const p = await pageFor(t);
+  await p.goto('/mac');
+  await p.locator('.mac-window').first().waitFor();
+  const confirm = p.getByRole('alertdialog').getByRole('button', { name: 'Download', exact: true });
+  await p.getByRole('button', { name: 'Download Resume', exact: true }).first().click();
+  const [download] = await Promise.all([p.waitForEvent('download'), confirm.click()]);
+  await confirm.waitFor({ state: 'hidden' });
+  await checkResume(download);
+});
+
+test('Resume on the phone shows its page and downloads it', async t => {
+  const p = await pageFor(t, { phone: true });
+  await p.goto('/mac');
+  await interactive(p);
+  const app = p.locator('#m-resume');
+  for (const opener of await p.getByRole('button', { name: 'Resume', exact: true }).all()) {
+    await opener.tap();
+    await app.getByRole('img').waitFor();
+    await app.locator('[data-home]').tap();
+    await app.waitFor({ state: 'hidden' });
+    await p.waitForFunction(el => document.activeElement === el, await opener.elementHandle());
+  }
+  await p.getByRole('button', { name: 'Resume', exact: true }).first().tap();
+  const [download] = await Promise.all([p.waitForEvent('download'), app.getByRole('link', { name: /^Download/ }).tap()]);
+  await checkResume(download);
+});
+
+test('The picture of the resume is of the resume that downloads', async () => {
+  const site = join(__dirname, '../..');
+  const pdf = await readFile(join(site, 'public/Tomy_Romero_Resume_Public.pdf'));
+  const { src } = JSON.parse(await readFile(join(site, 'constants/resumePicture.json')));
+  assert.equal(src, `/resume/${createHash('sha256').update(pdf).digest('hex').slice(0, 12)}.webp`, 'Run npm run resume');
+  await readFile(join(site, 'public', src));
+});

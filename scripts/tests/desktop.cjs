@@ -82,7 +82,7 @@ test('Everything on the desk stays inside its window on the Mac', async t => {
     assert(i.x >= w.x && i.y >= w.y && i.x + i.width <= w.x + w.width && i.y + i.height <= w.y + w.height, JSON.stringify({ w, i }));
   };
   const trips = await p.evaluate(() => history.length);
-  for (const [thing, heading] of [['badge', 'Software Engineer I'], ['keyboard', 'Skills'], ['ball', 'How I think'], ['envelope', 'Write to me']]) {
+  for (const [thing, heading] of [['badge', 'Software Engineer I'], ['keyboard', 'Skills'], ['ball', 'Shoot hoops'], ['envelope', 'Write to me']]) {
     await win.locator(`[data-thing=${thing}]`).press('Enter');
     const title = win.getByRole('heading', { name: heading, exact: true });
     await title.waitFor();
@@ -281,7 +281,10 @@ for (const phone of [false, true]) {
     await interactive(p);
     // Its code is fetched a moment after the view opens
     await p.waitForTimeout(2200);
-    await p.waitForLoadState('networkidle');
+    await p.waitForFunction(() => {
+      const scripts = performance.getEntriesByType('resource').filter(r => r.name.endsWith('.js'));
+      return performance.now() - Math.max(...scripts.map(r => r.responseEnd)) > 900;
+    });
     for (const [id, name] of phone ? [['desk', 'My Desk'], ['photos', 'Photos']] : [['projects', 'Projects'], ['contact', 'Contact']]) {
       const parts = await p.evaluate(async ([id, name, phone]) => {
         document.querySelector(phone ? `button[data-app=${id}]` : `[data-dock-id=${id}]`).click();

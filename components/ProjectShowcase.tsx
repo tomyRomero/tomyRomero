@@ -107,6 +107,7 @@ function Lightbox({ title, shots, startIdx, onClose }: {
         ref={closeRef}
         type="button"
         aria-label="Close screenshot viewer"
+        className="round-tool"
         onClick={onClose}
         style={{
           position: 'absolute', top: 20, right: 24,
@@ -234,6 +235,7 @@ export default function Showcase({ title, dark, stacked = false, page = false }:
             onClick={e => { e.stopPropagation(); setLightbox(idx); }}
             aria-label={`View ${shotLabel(cur)} full size`}
             title="View full size"
+            className="round-tool"
             style={{
               position: 'absolute', top: 12, right: 12, width: 32, height: 32, borderRadius: 9,
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: tk.label,
@@ -266,6 +268,7 @@ export default function Showcase({ title, dark, stacked = false, page = false }:
               onClick={() => setIdx(i)}
               aria-label={shotLabel(s)}
               aria-current={i === idx}
+              className="thumb"
               style={{
                 position: 'relative', flexShrink: 0, width: isTallShot(s) ? 40 : 100, height: 64, borderRadius: 8, overflow: 'hidden',
                 background: tk.paneAlt, opacity: i === idx ? 1 : .8,
@@ -342,12 +345,12 @@ export default function Showcase({ title, dark, stacked = false, page = false }:
           </Fact>
           {d.githubrepo && (
             <Fact label="Source" dark={dark} z={z}>
-              <a href={d.githubrepo} target="_blank" rel="noopener noreferrer" style={{ color: tk.accent, wordBreak: 'break-word' }}>{repoPath(d.githubrepo)}</a>
+              <a href={d.githubrepo} target="_blank" rel="noopener noreferrer" className="text-link" style={{ color: tk.accent, wordBreak: 'break-word' }}>{repoPath(d.githubrepo)}</a>
             </Fact>
           )}
           {d.isLive && d.livelink && (
             <Fact label="Live demo" dark={dark} z={z}>
-              <a href={d.livelink} target="_blank" rel="noopener noreferrer" style={{ color: tk.accent, wordBreak: 'break-word' }}>{d.livelink.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a>
+              <a href={d.livelink} target="_blank" rel="noopener noreferrer" className="text-link" style={{ color: tk.accent, wordBreak: 'break-word' }}>{d.livelink.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a>
             </Fact>
           )}
         </aside>

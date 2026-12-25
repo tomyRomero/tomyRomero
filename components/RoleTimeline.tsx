@@ -92,12 +92,18 @@ export default function RoleTimeline({ dark, selected, onSelect, muted }: {
         }} />
       )}
 
-      {bars.map(({ r, from, to }) => (
-        <span key={r.company} style={{
-          position: 'absolute', left: pct((from + to) / 2), top: 42, transform: 'translateX(-50%)',
-          fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap', color: tint(r.tint, dark).fg,
-        }}>{r.short}</span>
-      ))}
+      {/* A name of two words takes two lines before it runs into the one beside it */}
+      {bars.map(({ r, from, to }, i) => {
+        const middle = (from + to) / 2;
+        const room = Math.min(...[bars[i - 1], bars[i + 1]].map(b => (b ? Math.abs((b.from + b.to) / 2 - middle) : total)));
+        return (
+          <span key={r.company} style={{
+            position: 'absolute', left: pct(middle), top: 42, transform: 'translateX(-50%)',
+            width: 'max-content', minWidth: 'min-content', maxWidth: `calc(${pct(room)} - 2px)`, textAlign: 'center', lineHeight: 1.2,
+            fontSize: 11, fontWeight: 600, color: tint(r.tint, dark).fg,
+          }}>{r.short}</span>
+        );
+      })}
       {current && (
         <span style={{
           position: 'absolute', left: pct(nowAt), top: 42, transform: 'translateX(-50%)',

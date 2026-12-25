@@ -48,7 +48,7 @@ export default function HomePage() {
             {SECTIONS.map(x => <a key={x.id} href={`#${x.id}`}>{x.label}</a>)}
           </nav>
           <ThemeToggle className={`${s.button} ${s.round}`} />
-          <Link className={s.button} href="/mac"><Icon name="mac" s={18} w={2} /><span className={s.wide}>Mac view</span><span className={s.narrow}>Apps</span></Link>
+          <Link className={s.button} href="/mac"><Icon name="mac" s={18} w={2} /><span className={s.onMac}>Mac view</span><span className={s.onTouch}>Apps</span></Link>
           <a className={`${s.button} ${s.primary}`} href={resumeFile.href} {...away}>Resume</a>
         </div>
       </header>
@@ -75,14 +75,14 @@ export default function HomePage() {
             <div id={MAC_SCREEN} className={s.screen}>
               {(['', '-dark'] as const).map(theme => (
                 <span key={theme} className={theme ? s.darkOnly : s.lightOnly}>
-                  <Image className={s.wide} src={`/paint/paint${theme}.webp`} alt="" fill sizes="(max-width: 1080px) 95vw, 750px" />
-                  <Image className={s.narrow} src={`/paint/paint-tall${theme}.webp`} alt="" fill sizes="160px" />
+                  <Image className={s.onMac} src={`/paint/paint${theme}.webp`} alt="" fill sizes="(max-width: 1080px) 95vw, 750px" />
+                  <Image className={s.onTouch} src={`/paint/mist${theme}.webp`} alt="" fill sizes="(max-width: 640px) 160px, 95vw" />
                 </span>
               ))}
             </div>
             <div className={s.caption}>
-              <span className={s.wide}>My Mac. It works: open windows, search, draw, ask in SQL.</span>
-              <span className={s.narrow}>My work, as apps</span>
+              <span className={s.onMac}>My Mac. It works: open windows, search, draw, ask in SQL.</span>
+              <span className={s.onTouch}>My work, as apps</span>
               <span className={s.pill}><Icon name="grow" s={17} w={2.2} />Open it</span>
             </div>
             <Link href="/mac" className={s.cover} aria-label="Open the Mac" />
@@ -190,7 +190,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <footer className={s.footer}><span>{ME.name}, {ME.location}</span><Link href="/mac">Open the <span className={s.wide}>Mac</span><span className={s.narrow}>apps</span></Link></footer>
+        <footer className={s.footer}><span>{ME.name}, {ME.location}</span><Link href="/mac">Open the <span className={s.onMac}>Mac</span><span className={s.onTouch}>apps</span></Link></footer>
       </div>
     </>
   );

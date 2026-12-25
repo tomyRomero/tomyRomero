@@ -36,7 +36,7 @@ test('A Sketch link waits for desktop activation without clearing phone history'
 async function crossPhoneBreakpoint(p) {
   const windows = await p.locator('.mac-window').count();
   await p.setViewportSize({ width: 740, height: 760 });
-  await p.locator('.m-grid').waitFor();
+  await p.locator('nav:has(button[data-app=work])').waitFor();
   await p.keyboard.press('Control+Shift+o');
   await p.setViewportSize({ width: 900, height: 720 });
   await p.locator('[data-dock-id="about"]').waitFor();

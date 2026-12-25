@@ -98,7 +98,7 @@ function Featured({ dark, onOpen, roomy, large, hidden, animate }: { dark: boole
         <div style={{ fontSize: 14, fontWeight: 600, color: dark ? '#f0b37e' : '#93511e' }}>
           {PLATFORM[p.platform]}, {p.year}
         </div>
-        <h3 style={{ marginTop: 6, fontSize: large ? 42 : 35, fontWeight: 700, letterSpacing: '-1.2px', lineHeight: 1 }}>{p.title}</h3>
+        <h3 style={{ marginTop: 6, fontSize: large ? 42 : 32, fontWeight: 700, letterSpacing: '-1.2px', lineHeight: 1 }}>{p.title}</h3>
         <p style={{ marginTop: 10, fontSize: 16, lineHeight: 1.4, color: dark ? '#d8d2d6' : '#4a4038', maxWidth: 360 }}>{p.tagline}</p>
         <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {stackOf(p).map(t => (
@@ -126,8 +126,8 @@ function Featured({ dark, onOpen, roomy, large, hidden, animate }: { dark: boole
         </div>
       </div>
       {roomy && (
-        <div style={{ position: 'absolute', right: large ? '4%' : 0, top: large ? 34 : 44, width: large ? '40%' : '38%' }}>
-          <PhoneFan p={p} dark={dark} width={large ? 150 : 104} sizes="160px" />
+        <div style={{ position: 'absolute', right: large ? '4%' : '3%', top: large ? 34 : 58, width: large ? '40%' : '38%' }}>
+          <PhoneFan p={p} dark={dark} width={large ? 150 : 82} sizes="160px" />
         </div>
       )}
     </div>
