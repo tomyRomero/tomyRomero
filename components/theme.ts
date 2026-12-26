@@ -16,10 +16,11 @@ export function setTheme(dark: boolean) {
   fading = window.setTimeout(() => root.classList.remove('theme-transition'), 350);
 }
 
-const subscribe = (update: () => void) => {
+// Calls back whenever it changes, until what it returns is called
+export const watchTheme = (update: () => void) => {
   const watcher = new MutationObserver(update);
   watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   return () => watcher.disconnect();
 };
 
-export const useDark = () => useSyncExternalStore(subscribe, isDark, () => false);
+export const useDark = () => useSyncExternalStore(watchTheme, isDark, () => false);

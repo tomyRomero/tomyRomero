@@ -38,7 +38,7 @@ const skillGroups = {
   'Languages':    ['C#', 'JavaScript/TypeScript', 'SQL', 'HTML/CSS'],
   'Backend':      ['ASP.NET Core', 'REST APIs', 'API Design', 'Entity Framework', 'LINQ', 'SignalR', 'Authentication'],
   'Frontend':     ['React', 'React Native', 'Next.js', 'TanStack Query', 'Tailwind CSS', 'Accessibility'],
-  'Data & Cloud': ['SQL Server', 'T-SQL', 'Database Design', 'Azure', 'AWS'],
+  'Data and cloud': ['SQL Server', 'T-SQL', 'Database Design', 'Azure', 'AWS'],
   'Tools':        ['Git', 'Docker', 'CI/CD', 'Unit Testing', 'Integration Testing', 'xUnit'],
 } as const;
 export type SkillName = (typeof skillGroups)[keyof typeof skillGroups][number];
@@ -47,7 +47,7 @@ export const skills: Record<string, readonly SkillName[]> = skillGroups;
 export const coreStack: { name: string; skill: SkillName; area: string; cat: string }[] = [
   { name: 'C# / .NET',  skill: 'C#',         area: 'Backend',  cat: 'Backend' },
   { name: 'React',      skill: 'React',      area: 'Frontend', cat: 'Frontend' },
-  { name: 'SQL Server', skill: 'SQL Server', area: 'Data',     cat: 'Data & Cloud' },
+  { name: 'SQL Server', skill: 'SQL Server', area: 'Data',     cat: 'Data and cloud' },
 ];
 export const coreSkills = coreStack.map(c => c.skill);
 
@@ -94,7 +94,7 @@ export const images = [
   { img: tomy,         title: 'Graduation',                                               alt: 'Tomy Romero at graduation' },
   { img: winter,       title: 'Winter in CT',                                             alt: 'A snowy park in Connecticut' },
   { img: newyork,      title: 'New York City',                                            alt: 'Picture of New York City' },
-  { img: uvi,          title: 'University of the Virgin Islands',                         alt: 'University of the Virgin Islands' },
+  { img: uvi,          title: 'University of the Virgin Islands', caption: 'Virgin Islands', alt: 'University of the Virgin Islands' },
   { img: hallOfFame,   title: 'Basketball Hall of Fame', caption: 'Hall of Fame',         alt: 'Tomy Romero at the Basketball Hall of Fame', x: '14%' },
   { img: president,    title: 'Picture with President of UVI',                            alt: 'Picture with President of University of the Virgin Islands' },
   { img: deanslist,    title: "Dean's List Reception",                                    alt: "Dean's List Reception" },

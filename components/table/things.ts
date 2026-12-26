@@ -3,12 +3,16 @@
 export const MARGIN = 4.5;
 export const CM = 15;   // px, before the desk is scaled to the window
 
+// A phone gets smaller pictures (scripts/desk-small.mjs)
+export const ON_PHONE = '(max-width: 500px), (max-height: 480px)', ELSEWHERE = '(min-width: 501px) and (min-height: 481px)';
+
 // Width and height in cm
 export const SIZES = {
   badge:    [11, 21.5],
   keyboard: [33, 14],
   lid:      [32, 23],
   iphone:   [9, 17],
+  ipad:     [13.5, 17.5],
   resume:   [18, 23],
   box:      [19, 15],
   ball:     [11, 11],
@@ -41,6 +45,7 @@ export const LAYOUTS: Record<Shape, Layout> = {
     keyboard: [295, 146, 1.03, 246],
     lid:      [1158, 238, 1.05, 438],
     iphone:   [1158, 222, 1.34, 438],
+    ipad:     [1158, 222, 1.34, 438],
     resume:   [163, 699, 0.84, 850],
     box:      [508, 710, 1.17, 850],
     ball:     [818, 724, 1.5, 850],
@@ -52,6 +57,7 @@ export const LAYOUTS: Record<Shape, Layout> = {
     ball:     [612, 566, 1.38, 716],
     keyboard: [282, 834, 0.86, 938],
     iphone:   [676, 880, 1.04, 1022],
+    ipad:     [676, 880, 1.04, 1022],
     resume:   [158, 1050, 0.46, 1136],
     envelope: [440, 1054, 0.8, 1136],
   } },

@@ -1,9 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { pageFor, interactive, tab } = require('./browser.cjs');
+const { MAC, DESK, pageFor, interactive, tab } = require('./browser.cjs');
 
-const macOf = p => p.getByRole('region', { name: "Tomy's Mac" });
-const openMac = p => p.getByRole('link', { name: 'Open the Mac' }).first();
+const macOf = p => p.locator(MAC);
+const openMac = p => p.getByRole('link', { name: /^Open My (Mac|iPhone|iPad)$/ }).first();
 const atHome = url => url.pathname === '/';
 
 test('The page reads without JavaScript, the job before the projects', async t => {
@@ -14,11 +14,42 @@ test('The page reads without JavaScript, the job before the projects', async t =
   assert.deepEqual(at, [...at].sort((a, b) => a - b));
 });
 
+for (const [name, options] of [
+  ['My Mac', {}], ['My iPad', { viewport: { width: 720, height: 900 } }], ['My iPhone', { viewport: { width: 720, height: 560 } }],
+  ['My iPhone', { phone: true }], ['My iPad', { phone: true, viewport: { width: 820, height: 1100 } }], ['My iPad', { phone: true, viewport: { width: 1180, height: 740 } }],
+]) {
+  const { width, height } = options.viewport ?? {};
+  test(`It is ${name} everywhere${options.phone ? ' for a finger' : ''}${width ? ` at ${width} by ${height}` : ''}`, async t => {
+    const p = await pageFor(t, options);
+    await p.goto('/');
+    await interactive(p);
+    const links = p.locator('a[href="/mac"]:visible');
+    const said = await links.evaluateAll(all => all.map(a => (a.getAttribute('aria-label') ?? a.innerText).trim()));
+    assert(said.length > 1 && said.every(x => x.includes(name)), String(said));
+    await p.getByRole('link', { name: `Open ${name}` }).first().click();
+    await p.waitForURL('/mac');
+    await p.getByRole('region', { name, exact: true }).waitFor();
+    await p.waitForFunction(name => document.title.startsWith(`${name} · `), name);
+    assert.equal(await p.locator('[data-bar]').count(), name === 'My Mac' ? 0 : 1);
+  });
+}
+
+test('What the Mac or the desk opened over waits with its pictures', async t => {
+  for (const path of ['/mac', '/desk', '/']) {
+    const p = await pageFor(t);
+    await p.goto(path, { waitUntil: 'commit' });
+    const shown = () => p.locator('#projects img[loading=lazy]').first().evaluate(el => getComputedStyle(el).display !== 'none');
+    assert.equal(await shown(), path === '/', path);
+    await p.waitForFunction(() => !document.querySelector('[data-alone]'));
+    assert(await shown(), path);
+  }
+});
+
 test('The Mac in the tile is the one that opens, and it keeps its windows', async t => {
   const p = await pageFor(t);
   await p.goto('/');
   await interactive(p);
-  const mac = p.locator('[aria-label="Tomy\'s Mac"]');
+  const mac = p.locator('[class*="home_mac__"]');
   await mac.locator('.mac-window').first().waitFor();
   assert(await mac.evaluate(el => el.inert), 'The small Mac takes no focus or clicks');
   const small = await mac.boundingBox();
@@ -33,7 +64,7 @@ test('The Mac in the tile is the one that opens, and it keeps its windows', asyn
   await p.locator('[data-dock-id="contact"]').click();
   await p.locator('.mac-window[aria-label="Contact"] textarea').fill('A draft');
 
-  await macOf(p).getByRole('button', { name: 'Classic view' }).click();
+  await macOf(p).getByRole('button', { name: 'Classic' }).click();
   await p.waitForURL(atHome);
   assert(await openMac(p).evaluate(el => document.activeElement === el));
   await openMac(p).press('Enter');
@@ -60,7 +91,7 @@ for (const phone of [false, true]) {
     await opener.click();
     await sheet.getByRole('link', { name: 'See the whole project' }).click();
     await p.waitForURL('/project/ArtifyMe');
-    await p.getByRole('button', { name: 'Portfolio' }).click();
+    await p.getByRole('button', { name: 'Back to Classic' }).click();
     await p.waitForURL(atHome);
     await sheet.waitFor();
     await sheet.getByRole('button', { name: 'Close' }).click();
@@ -73,7 +104,7 @@ test('The Mac in its tile leads with the skills, not the projects', async t => {
   const p = await pageFor(t, { motion: true });
   await p.goto('/');
   await interactive(p);
-  const mac = p.locator('[aria-label="Tomy\'s Mac"]');
+  const mac = p.locator('[class*="home_mac__"]');
   await mac.locator('.mac-window').first().waitFor();
   const open = await mac.locator('.mac-window').evaluateAll(all => all.map(w => w.getAttribute('aria-label')));
   assert.equal(open[0], 'Skills');
@@ -89,7 +120,7 @@ test('In its tile the Mac shows its whole menu bar, and Skills leaves the widget
     const p = await pageFor(t, { viewport: { width, height } });
     await p.goto('/');
     await interactive(p);
-    const mac = p.locator('[aria-label="Tomy\'s Mac"]');
+    const mac = p.locator('[class*="home_mac__"]');
     await mac.getByText('My core stack, database to screen').waitFor();
     await mac.getByLabel('Clock. Open Calendar').waitFor();
     const seen = await mac.evaluate(layer => {
@@ -188,7 +219,7 @@ test('Light or dark is one choice for the page, the Mac and the project pages', 
   assert.equal(await theme(), 'dark');
   await p.goto('/project/Sparks');
   await p.getByRole('button', { name: 'Switch to light mode' }).click();
-  await p.getByRole('button', { name: 'Portfolio' }).click();
+  await p.getByRole('button', { name: 'Back to Classic' }).click();
   await p.waitForURL(atHome);
   assert.equal(await theme(), 'light');
   await p.reload();
@@ -238,7 +269,7 @@ test('Every view prints as the whole page, in light colors', async t => {
     await p.waitForTimeout(500);
     await p.emulateMedia({ media: 'print' });
     for (const id of ['experience', 'projects', 'skills', 'contact']) assert(await p.locator(`#${id}`).isVisible(), `${id} from ${view}`);
-    for (const name of ["Tomy's Mac", "Tomy's desk"]) assert.equal(await p.locator(`[aria-label="${name}"]`).isVisible(), false, `${name} from ${view}`);
+    for (const place of [MAC, DESK]) assert.equal(await p.locator(place).isVisible(), false, `${place} from ${view}`);
     assert.equal(await p.getByText('Skip to content').isVisible(), false);
     const [color, cut] = await p.locator('#experience').evaluate(el => {
       const outer = el.closest('[data-view]');
@@ -254,11 +285,11 @@ test('Leaving the Mac, it shrinks into its tile and never fills the window again
   const p = await pageFor(t, { motion: true });
   await p.goto('/');
   await interactive(p);
-  await p.locator('a[href="/mac"][aria-label="Open the Mac"]').click();
+  await p.locator('[class*=macTile] a[href="/mac"]').click();
   await p.waitForURL('/mac');
   await p.locator('.mac-window').first().waitFor();
   await p.waitForTimeout(900);
-  const boxes = await p.getByRole('region', { name: "Tomy's Mac" }).evaluate(el => new Promise(done => {
+  const boxes = await p.locator(MAC).evaluate(el => new Promise(done => {
     const seen = [];
     // The page changes size on the way, as it does when its scroll bar comes back
     setTimeout(() => { el.previousElementSibling.style.paddingBottom = '9px'; }, 200);
@@ -268,7 +299,7 @@ test('Leaving the Mac, it shrinks into its tile and never fills the window again
       seen.push([r.width, r.x]);
       if (performance.now() - start > 1500) done(seen); else requestAnimationFrame(look);
     };
-    [...el.querySelectorAll('button')].find(b => /Classic view/.test(b.textContent)).click();
+    [...el.querySelectorAll('button')].find(b => /^Classic$/.test(b.textContent)).click();
     requestAnimationFrame(look);
   }));
   const at = boxes.at(-1)[1];

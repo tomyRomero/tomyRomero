@@ -6,7 +6,7 @@ import { T } from '../tokens';
 import { ownPhotos, projects, shotsFor, shotLabel, isTallShot, type Shot } from '@/constants';
 import { albumTint } from '@/components/projectColors';
 import { requestProjectDetail } from './windowBus';
-import { useCloseOnBack, useNavigate } from '@/components/nav';
+import { useCloseOnBack } from '@/components/nav';
 import {
   Sidebar, SidebarHeading, SidebarItem, Toolbar, ToolbarButton, useWidthClass,
   ChevronLeft, ChevronRight,
@@ -353,10 +353,11 @@ function FullScreen({ list, at, setAt, onClose }: {
   );
 }
 
-// nav: phone-only bar that replaces the window chrome
-export default function PhotosWindow({ dark, onOpen, nav }: { dark: boolean; onOpen: (id: string) => void; nav?: React.ReactNode }) {
+// phone: the way home and the title its apps have, and how it opens a project
+export type PhotosOnPhone = { nav: React.ReactNode; heading: (title: string) => React.ReactNode; onProject: (title: string) => void };
+
+export default function PhotosWindow({ dark, onOpen, phone }: { dark: boolean; onOpen: (id: string) => void; phone?: PhotosOnPhone }) {
   const tk = T(dark);
-  const go = useNavigate();
   // 0: no sidebar (albums become a row of tabs), 1: sidebar
   const [ref, size] = useWidthClass<HTMLDivElement>([720]);
   const wide = size >= 1;
@@ -404,29 +405,30 @@ export default function PhotosWindow({ dark, onOpen, nav }: { dark: boolean; onO
       scroller.current?.querySelector<HTMLElement>(`[data-src="${src}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
   };
-  // The phone has no Projects window: its Photos opens a project's own page
   const openProject = (title: string) => {
-    if (nav) { go(`/project/${encodeURIComponent(title)}`); return; }
+    if (phone) { phone.onProject(title); return; }
     requestProjectDetail(title);
     onOpen('projects');
   };
 
-  const tile = nav ? PHONE_TILE : TILE[zoom];
+  const tile = phone ? PHONE_TILE : TILE[zoom];
   const albumInfo = ALBUMS.find(a => a.title === album);
   const cover = (a: (typeof ALBUMS)[number]) => a.photos.find(p => p.vivid) ?? a.photos[0];
 
-  const textButton = (label: string, onClick: () => void) => (
-    <button onClick={onClick} style={{
-      height: 30, padding: '0 12px', borderRadius: 8, flexShrink: 0,
-      background: tk.fill, color: tk.label, fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap',
+  const howButton = (title: string) => (
+    <button onClick={() => openProject(title)} style={{
+      height: phone ? 44 : 30, padding: phone ? '0 18px' : '0 14px', borderRadius: 22, flexShrink: 0,
+      background: 'var(--solid)', color: '#fff', fontSize: phone ? 16 : 13, fontWeight: 600, whiteSpace: 'nowrap',
       transition: 'filter .15s',
     }}
-      onMouseEnter={e => (e.currentTarget.style.filter = 'brightness(.96)')}
+      onMouseEnter={e => (e.currentTarget.style.filter = 'brightness(.94)')}
       onMouseLeave={e => (e.currentTarget.style.filter = 'none')}
     >
-      {label}
+      How I built it
     </button>
   );
+  const count = albumInfo ? dot(albumInfo.year, plural(albumInfo.photos.length)) : plural(LIBRARY.length);
+  const aboutAlbum = albumInfo && album !== OWN && howButton(albumInfo.title);
   const heading = (title: string, sub: string, onAll?: () => void) => (
     <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, padding: '0 20px 8px' }}>
       <h3 style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-.3px' }}>{title}</h3>
@@ -464,9 +466,14 @@ export default function PhotosWindow({ dark, onOpen, nav }: { dark: boolean; onO
         </Sidebar>
       )}
 
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: tk.pane }}>
-        {nav && <div style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>{!cur && nav}</div>}
-        <Toolbar style={{ padding: nav ? '0 16px' : wide ? '0 16px 0 22px' : '0 16px 0 88px', gap: 10 }}>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: phone ? 'var(--behind)' : tk.pane }}>
+        {phone && <div style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>{!cur && phone.nav}</div>}
+        {phone && !cur ? (
+          <div style={{ padding: '2px 20px 12px' }}>
+            {phone.heading(album ?? 'Photos')}
+            <div style={{ minHeight: 30, marginTop: aboutAlbum ? 8 : 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 15, color: tk.label2 }}>{count}{aboutAlbum}</div>
+          </div>
+        ) : <Toolbar style={{ padding: phone ? '0 16px' : wide ? '0 16px 0 22px' : '0 16px 0 var(--lead, 88px)', gap: 10 }}>
           {cur ? (
             <>
               <ToolbarButton dark={dark} label="Back to photos" onClick={closeViewer}><ChevronLeft /></ToolbarButton>
@@ -477,39 +484,38 @@ export default function PhotosWindow({ dark, onOpen, nav }: { dark: boolean; onO
                 </span>
               </div>
               <span style={{ flex: 1 }} />
-              {!cur.own && textButton('View Project', () => openProject(cur.album))}
+              {!cur.own && howButton(cur.album)}
               <ToolbarButton dark={dark} label="Full Screen" onClick={() => setFull(true)}><Expand /></ToolbarButton>
             </>
           ) : (
             <>
               <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                 <h2 style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.2 }}>{album ?? 'Library'}</h2>
-                <span style={{ fontSize: 11.5, color: tk.label2 }}>
-                  {albumInfo ? dot(albumInfo.year, plural(albumInfo.photos.length)) : plural(LIBRARY.length)}
-                </span>
+                <span style={{ fontSize: 11.5, color: tk.label2 }}>{count}</span>
               </div>
               <span style={{ flex: 1 }} />
-              {albumInfo && album !== OWN && textButton('View Project', () => openProject(albumInfo.title))}
-              {!nav && (
-                <div role="group" aria-label="Zoom" style={{ display: 'flex', borderRadius: 8, background: tk.fill }}>
-                  <ToolbarButton dark={dark} label="Zoom out" disabled={zoom === 0} onClick={() => setZoom(z => Math.max(0, z - 1))}><Minus /></ToolbarButton>
-                  <ToolbarButton dark={dark} label="Zoom in" disabled={zoom === TILE.length - 1} onClick={() => setZoom(z => Math.min(TILE.length - 1, z + 1))}><Plus /></ToolbarButton>
-                </div>
-              )}
+              {aboutAlbum}
+              <div role="group" aria-label="Zoom" style={{ display: 'flex', borderRadius: 8, background: tk.fill }}>
+                <ToolbarButton dark={dark} label="Zoom out" disabled={zoom === 0} onClick={() => setZoom(z => Math.max(0, z - 1))}><Minus /></ToolbarButton>
+                <ToolbarButton dark={dark} label="Zoom in" disabled={zoom === TILE.length - 1} onClick={() => setZoom(z => Math.min(TILE.length - 1, z + 1))}><Plus /></ToolbarButton>
+              </div>
             </>
           )}
-        </Toolbar>
+        </Toolbar>}
 
         {!wide && !cur && (
-          <div role="group" aria-label="Albums" style={{ display: 'flex', gap: 6, padding: '0 16px 10px', overflowX: 'auto', scrollbarWidth: 'none' }}>
+          <div role="group" aria-label="Albums" style={{ display: 'flex', gap: 6, padding: phone ? '0 16px 5px' : '0 16px 10px', overflowX: 'auto', scrollbarWidth: 'none' }}>
             {[null, ...ALBUMS.map(a => a.title)].map(a => (
-              <button key={a ?? 'library'} aria-pressed={album === a} onClick={() => pickAlbum(a)} style={{
-                height: 26, padding: '0 11px', borderRadius: 13, flexShrink: 0, fontSize: 12.5,
-                fontWeight: album === a ? 600 : 500,
-                background: album === a ? tk.select : tk.fill,
-                color: album === a ? '#fff' : tk.label,
-              }}>
-                {a ?? 'Library'}
+              // On the phone its button goes 5px past it above and below, for a finger
+              <button key={a ?? 'library'} aria-pressed={album === a} onClick={() => pickAlbum(a)} style={{ padding: phone ? '5px 0' : 0, flexShrink: 0 }}>
+                <span style={{
+                  height: phone ? 34 : 26, padding: phone ? '0 14px' : '0 11px', borderRadius: 17, display: 'flex', alignItems: 'center',
+                  fontSize: phone ? 14 : 12.5, fontWeight: album === a ? 600 : 500,
+                  background: album === a ? tk.select : tk.fill,
+                  color: album === a ? '#fff' : tk.label,
+                }}>
+                  {a ?? 'Library'}
+                </span>
               </button>
             ))}
           </div>
@@ -518,7 +524,7 @@ export default function PhotosWindow({ dark, onOpen, nav }: { dark: boolean; onO
         <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
           <div ref={scroller} aria-hidden={!!cur} style={{
             position: 'absolute', inset: 0, overflowY: 'auto', visibility: cur ? 'hidden' : undefined,
-            paddingBottom: nav ? 'calc(20px + env(safe-area-inset-bottom, 0px))' : undefined,
+            paddingBottom: phone ? 'calc(20px + env(safe-area-inset-bottom, 0px))' : undefined,
           }}>
             {!gridOn && cur ? null : albumInfo ? (
               <div style={{
@@ -568,7 +574,7 @@ export default function PhotosWindow({ dark, onOpen, nav }: { dark: boolean; onO
           {cur && (
             <Viewer
               key={album ?? 'library'} list={list} at={at} setAt={i => setViewing(list[i].src)} dark={dark}
-              onClose={closeViewer} onFull={() => setFull(true)} onSharp={() => setGridOn(true)} compact={!!nav}
+              onClose={closeViewer} onFull={() => setFull(true)} onSharp={() => setGridOn(true)} compact={!!phone}
             />
           )}
           {cur && full && <FullScreen list={list} at={at} setAt={i => setViewing(list[i].src)} onClose={() => setFull(false)} />}

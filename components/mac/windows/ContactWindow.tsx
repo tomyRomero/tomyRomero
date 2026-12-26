@@ -47,7 +47,7 @@ export default function ContactWindow({ dark }: { dark: boolean }) {
 
   const vars = {
     '--glass': tk.sidebar, '--pane': tk.pane, '--fill': tk.fill, '--sep': tk.sep, '--line': tk.sidebarLine,
-    '--soft': tk.label2, '--accent': tk.accent, '--chip': tk.accentBg, '--solid': tk.select,
+    '--soft': tk.label2, '--accent': tk.accent, '--chip': tk.accentBg,
     '--ring': dark ? 'rgba(255,255,255,.2)' : '#fff',
     '--box': dark ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.76)',
     '--boxOver': dark ? 'rgba(255,255,255,.13)' : '#fff',

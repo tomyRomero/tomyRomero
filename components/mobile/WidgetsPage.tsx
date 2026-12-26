@@ -20,7 +20,7 @@ function Streak({ dark, onPress }: { dark: boolean; onPress: () => void }) {
           <Image src="/desk/ball.webp" alt="" width={240} height={240} />
           <Image src="/desk/hoop-front.webp" alt="" fill sizes="320px" />
         </span>
-        <b>{best ? 'Shots in a row' : 'My desk'}</b>
+        <b>{best ? 'Shots in a row' : 'My Desk'}</b>
         <strong>{best || 'Take a shot'}</strong>
         {!!best && <small>Your best so far</small>}
       </div>

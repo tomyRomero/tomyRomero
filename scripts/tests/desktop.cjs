@@ -76,7 +76,7 @@ test('Everything on the desk stays inside its window on the Mac', async t => {
   await p.goto('/mac?app=desk');
   await interactive(p);
   const win = p.locator('.mac-window[aria-label="My Desk"]');
-  const back = win.getByRole('button', { name: 'Back to my desk' });
+  const back = win.getByRole('button', { name: 'Back to My Desk' });
   const inside = async item => {
     const [w, i] = [await win.boundingBox(), await item.boundingBox()];
     assert(i.x >= w.x && i.y >= w.y && i.x + i.width <= w.x + w.width && i.y + i.height <= w.y + w.height, JSON.stringify({ w, i }));
@@ -172,11 +172,11 @@ test('Photos opens the personal album without a project link', async t => {
   await win.getByRole('button', { name: /^My Photos/ }).first().click();
   const tiles = win.locator('button[data-src]');
   assert.equal(await tiles.count(), 9);
-  assert.equal(await win.getByRole('button', { name: 'View Project' }).count(), 0);
+  assert.equal(await win.getByRole('button', { name: 'How I built it' }).count(), 0);
   await tiles.first().click();
   await win.getByRole('heading', { name: 'Statue of Liberty' }).waitFor();
   await win.getByText('1 of 9', { exact: true }).waitFor();
-  assert.equal(await win.getByRole('button', { name: 'View Project' }).count(), 0);
+  assert.equal(await win.getByRole('button', { name: 'How I built it' }).count(), 0);
 });
 
 test('Terminal opens with its summary and still takes commands', async t => {
@@ -255,7 +255,7 @@ test('Experience never cuts off an employer, a school or a certificate', async t
   const p = await pageFor(t);
   await p.goto('/mac?app=experience');
   const win = p.locator('.mac-window[aria-label="Experience"]');
-  for (const [section, first] of [['Work', 'MEDsys Software Solutions'], ['Education', 'University of the Virgin Islands'], ['Certifications', 'AWS Cloud Quest: Cloud Practitioner']]) {
+  for (const [section, first] of [['Work', 'MEDsys Software Solutions'], ['Education', 'University of the Virgin Islands'], ['Certificates', 'AWS Cloud Quest: Cloud Practitioner']]) {
     await win.getByRole('button', { name: new RegExp(`^${section}`) }).first().click();
     const name = win.getByRole('option').first().getByText(first, { exact: true });
     await name.waitFor();

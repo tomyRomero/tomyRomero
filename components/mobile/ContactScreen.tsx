@@ -65,7 +65,7 @@ export default function ContactScreen({ dark }: { dark: boolean }) {
         </label>
         <div style={{ padding: '10px 12px 12px' }}>
           <button type="submit" style={{
-            width: '100%', height: 46, borderRadius: 12, background: tk.select, color: '#fff', fontSize: 16, fontWeight: 600,
+            width: '100%', height: 46, borderRadius: 23, background: tk.select, color: '#fff', fontSize: 16, fontWeight: 600,
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
             boxShadow: `0 8px 20px ${dark ? 'rgba(10,132,255,.3)' : 'rgba(0,98,204,.3)'}`,
           }}>

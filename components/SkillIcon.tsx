@@ -11,7 +11,7 @@ export const CATS: Record<string, { color: string; grad: [string, string]; icon:
     color: '#ff9f0a', grad: ['#ffb340', '#f08400'],
     icon: <><rect x="3" y="4.5" width="18" height="15" rx="2" /><path d="M3 9h18" /></>,
   },
-  'Data & Cloud': {
+  'Data and cloud': {
     color: '#40c8e0', grad: ['#5ed6ea', '#1aa3bb'],
     icon: <><ellipse cx="12" cy="6" rx="7" ry="2.5" /><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5" /></>,
   },

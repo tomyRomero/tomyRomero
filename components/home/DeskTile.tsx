@@ -31,14 +31,14 @@ export default function DeskTile() {
   return (
     <>
       <div className={s.deskText}>
-        <h2>My desk</h2>
+        <h2>My Desk</h2>
         <p className={s.wide}>The playful way in. Drag things, throw them, open them.</p>
         <p className={s.narrow}>The playful way in. Mess it up, tidy it, open things.</p>
         <span className={s.pill}><Icon name="grow" s={17} w={2.2} />Open it</span>
       </div>
       <Things spots={WIDE} className={s.wide} />
       <Things spots={NARROW} className={s.narrow} />
-      <Link href="/desk" className={s.cover} aria-label="Open my desk" />
+      <Link href="/desk" className={s.cover} aria-label="Open My Desk" />
     </>
   );
 }

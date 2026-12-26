@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { pageFor, interactive, finger, line } = require('./browser.cjs');
+const { DESK, pageFor, interactive, finger, line } = require('./browser.cjs');
 
 const TABLET = { width: 820, height: 1100 };
 
@@ -56,7 +56,8 @@ for (const [device, viewport] of [['phone', { width: 402, height: 714 }], ['tabl
   test(`On a ${device} the home bar shows, and an app swiped up by it goes home`, async t => {
     const { p, app, open } = await phoneApp(t, 'skills', { viewport });
     const bar = p.locator('[data-bar]');
-    const seen = await bar.locator('i').evaluate(el => { const r = el.getBoundingClientRect(); return { width: r.width, below: innerHeight - r.bottom, on: !!document.elementFromPoint(r.x + r.width / 2, r.y)?.closest('[data-bar]') }; });
+    // At rest, not in the nudge that goes with the hint
+    const seen = await bar.locator('i').evaluate(el => { el.getAnimations().forEach(a => a.finish()); const r = el.getBoundingClientRect(); return { width: r.width, below: innerHeight - r.bottom, on: !!document.elementFromPoint(r.x + r.width / 2, r.y)?.closest('[data-bar]') }; });
     assert.deepEqual(seen, { width: 134, below: 7, on: true });
     // Held on its way, it has left the bottom edge and got smaller
     const swipe = up(p, viewport.height * .4, 12, 16, 400);
@@ -80,17 +81,17 @@ for (const from of ['/desk', '/']) test(`The home screen swiped up goes back to 
   const phone = p.locator('[data-bar]').locator('xpath=..'), box = () => phone.boundingBox();
   await p.goto('/');
   await interactive(p);
-  if (from === '/') await p.getByRole('link', { name: 'Open the Mac' }).tap();
+  if (from === '/') await p.getByRole('link', { name: 'Open My iPhone' }).first().tap();
   else {
-    await p.getByRole('link', { name: 'Open my desk' }).tap();
+    await p.getByRole('link', { name: 'Open My Desk' }).tap();
     await p.waitForURL('/desk');
-    await p.locator('[aria-label="Tomy\'s desk"] [data-thing=iphone]').press('Enter');
+    await p.locator(`${DESK} [data-thing=iphone]`).press('Enter');
   }
   await p.waitForURL('/mac');
   await phone.waitFor();
   const full = () => p.waitForFunction(() => {
     const r = document.querySelector('[data-bar]').parentElement.getBoundingClientRect();
-    return r.x === 0 && r.y === 0 && r.width === innerWidth && !document.querySelector('[data-over]') && !document.querySelector('[aria-label="Tomy\'s Mac"]').getAnimations().length;
+    return r.x === 0 && r.y === 0 && r.width === innerWidth && !document.querySelector('[data-over]') && !document.querySelector('[class*="home_mac__"]').getAnimations().length;
   });
   await full();
 
@@ -104,9 +105,9 @@ for (const from of ['/desk', '/']) test(`The home screen swiped up goes back to 
   await swipe;
   await p.waitForURL(url => url.pathname === from);
   // It lands in its place, much smaller
-  await p.waitForFunction(() => !document.querySelector('[data-over]') && !document.querySelector('[aria-label="Tomy\'s Mac"]').getAnimations().length);
+  await p.waitForFunction(() => !document.querySelector('[data-over]') && !document.querySelector('[class*="home_mac__"]').getAnimations().length);
   if (from === '/desk') {
-    const iphone = p.locator('[aria-label="Tomy\'s desk"] [data-thing=iphone]');
+    const iphone = p.locator(`${DESK} [data-thing=iphone]`);
     assert.equal(await iphone.evaluate(el => getComputedStyle(el).visibility), 'visible');
     await p.waitForFunction(el => document.activeElement === el, await iphone.elementHandle());
     // And it opens again
@@ -120,7 +121,7 @@ test('With less motion the home screen swiped up goes back, at once', async t =>
   const p = await pageFor(t, { phone: true, viewport: { width: 402, height: 714 } });
   await p.goto('/');
   await interactive(p);
-  await p.getByRole('link', { name: 'Open the Mac' }).tap();
+  await p.getByRole('link', { name: 'Open My iPhone' }).first().tap();
   await p.waitForURL('/mac');
   await p.locator('[data-bar]').waitFor();
   await up(p, 200);
@@ -131,7 +132,7 @@ for (const motion of [false, true]) test(`Opened from the desk, the iPhone goes 
   const p = await pageFor(t, { phone: true, motion, viewport: { width: 402, height: 714 } });
   await p.goto('/desk');
   await interactive(p);
-  await p.locator('[aria-label="Tomy\'s desk"] [data-thing=iphone]').press('Enter');
+  await p.locator(`${DESK} [data-thing=iphone]`).press('Enter');
   await p.waitForURL('/mac');
   await p.locator('[data-bar]').waitFor();
   await p.waitForTimeout(700);
@@ -150,25 +151,51 @@ test('Text that is scrolled scrolls; the strip at the top still pulls the app do
   await app.waitFor({ state: 'hidden' });
 });
 
+// A finger that stops an app on its way home and throws it back up. How small it was
+const caught = p => p.evaluate(async () => {
+  const el = document.querySelector('[data-bar]').parentElement.querySelector(':scope > :has(> section)'), r = el.getBoundingClientRect();
+  const x = r.left + r.width / 2, y = r.top + r.height * .3;
+  const send = (type, y) => el.dispatchEvent(Object.assign(new Event(type, { bubbles: true, cancelable: true }), { touches: type === 'touchend' ? [] : [{ clientX: x, clientY: y }] }));
+  send('touchstart', y);
+  for (let i = 1; i <= 8; i++) { await new Promise(done => setTimeout(done, 12)); send('touchmove', y - i * 60); }
+  send('touchend');
+  return r.width / innerWidth;
+});
+
 test('An app caught on its way home stays open, and Back closes it again', async t => {
   const { p, app } = await phoneApp(t, 'contact');
   await app.locator('[data-home]').tap();
   await p.waitForFunction(() => { const r = document.querySelector('[data-bar]').parentElement.querySelector(':scope > :has(> section)').getBoundingClientRect(); return r.width < innerWidth * .9 && location.hash === ''; });
-  const caught = await p.evaluate(async () => {
-    const el = document.querySelector('[data-bar]').parentElement.querySelector(':scope > :has(> section)'), r = el.getBoundingClientRect();
-    const x = r.left + r.width / 2, y = r.top + r.height * .3;
-    const send = (type, y) => el.dispatchEvent(Object.assign(new Event(type, { bubbles: true, cancelable: true }), { touches: type === 'touchend' ? [] : [{ clientX: x, clientY: y }] }));
-    send('touchstart', y);
-    for (let i = 1; i <= 8; i++) { await new Promise(done => setTimeout(done, 12)); send('touchmove', y - i * 60); }
-    send('touchend');
-    return r.width / innerWidth;
-  });
-  assert(caught < 1);
+  assert(await caught(p) < 1);
   await settled(p);
   assert(await app.isVisible());
   assert.equal(new URL(p.url()).hash, '#contact');
   await p.goBack({ waitUntil: 'commit' });
   await app.waitFor({ state: 'hidden' });
+});
+
+test('A project opened from Projects is swiped home past it, and caught on its way it still leads back there', async t => {
+  const { p, app: list } = await phoneApp(t, 'work');
+  const app = p.getByRole('region', { name: 'Sparks', exact: true }), hash = () => new URL(p.url()).hash;
+  const inside = async () => {
+    await list.getByRole('link', { name: 'How I built it: Sparks' }).press('Enter');
+    await app.waitFor();
+    await p.waitForTimeout(400);   // it has slid in
+  };
+  await inside();
+  await p.evaluate(() => document.querySelector('[data-bar]').click());
+  await p.waitForFunction(() => { const r = document.querySelector('[data-bar]').parentElement.querySelector(':scope > :has(> section)').getBoundingClientRect(); return r.width < innerWidth * .9 && location.hash === ''; });
+  await caught(p);
+  await settled(p);
+  assert.equal(hash(), '#Sparks');
+  await p.goBack({ waitUntil: 'commit' });
+  await list.waitFor();
+  assert.equal(hash(), '#work');
+  await inside();
+  await up(p, 300);
+  await app.waitFor({ state: 'hidden' });
+  assert(!await list.isVisible());
+  assert.equal(hash(), '');
 });
 
 test('The next app opens before the last one has landed', async t => {

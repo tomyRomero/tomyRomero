@@ -3,9 +3,10 @@ import { useState, useEffect, useRef } from 'react';
 import { T } from '../tokens';
 import { projects, projectDetails, shotsFor, isTallShot, ME } from '@/constants';
 import ProjectCover from '@/components/ProjectCover';
+import ProjectIcon from '@/components/ProjectIcon';
 import { albumTint } from '@/components/projectColors';
 import { Browser, Phone } from '@/components/DeviceFrames';
-import Showcase, { hasLiveDemo, stackOf, PLATFORM } from '@/components/ProjectShowcase';
+import Showcase, { hasLiveDemo, kindOf, stackOf, PLATFORM } from '@/components/ProjectShowcase';
 import { GitHubIcon } from '../Icons';
 import { copyText } from '@/components/copyText';
 import {
@@ -19,7 +20,7 @@ type Filter = 'all' | 'web' | 'mobile';
 type Project = (typeof projects)[number];
 
 const FILTERS: { id: Filter; label: string; title: string }[] = [
-  { id: 'all',    label: 'All Projects', title: 'All Projects' },
+  { id: 'all',    label: 'All projects', title: 'All projects' },
   { id: 'web',    label: 'Web apps',     title: 'Web apps' },
   { id: 'mobile', label: 'Mobile apps',  title: 'Mobile apps' },
 ];
@@ -76,7 +77,7 @@ function CardCover({ p, dark }: { p: Project; dark: boolean }) {
       </div>
     )
     : <div style={{ position: 'relative', aspectRatio: '16 / 10', borderRadius: 12, overflow: 'hidden', boxShadow: `0 0 0 .5px ${tk.sep}` }}>
-        <ProjectCover title={p.title} shot={null} sizes="300px" dark={dark} />
+        <ProjectCover title={p.title} dark={dark} />
       </div>;
 }
 
@@ -96,7 +97,7 @@ function Featured({ dark, onOpen, roomy, large, hidden, animate }: { dark: boole
       <div style={{ position: 'absolute', inset: 0, backgroundImage: `radial-gradient(${dark ? 'rgba(255,220,200,.06)' : 'rgba(120,80,40,.09)'} 1px, transparent 1px)`, backgroundSize: '14px 14px' }} />
       <div style={{ position: 'relative', height: '100%', maxWidth: large ? '56%' : roomy ? '62%' : '100%', padding: '14px 26px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
         <div style={{ fontSize: 14, fontWeight: 600, color: dark ? '#f0b37e' : '#93511e' }}>
-          {PLATFORM[p.platform]}, {p.year}
+          {kindOf(p)}
         </div>
         <h3 style={{ marginTop: 6, fontSize: large ? 42 : 32, fontWeight: 700, letterSpacing: '-1.2px', lineHeight: 1 }}>{p.title}</h3>
         <p style={{ marginTop: 10, fontSize: 16, lineHeight: 1.4, color: dark ? '#d8d2d6' : '#4a4038', maxWidth: 360 }}>{p.tagline}</p>
@@ -107,20 +108,20 @@ function Featured({ dark, onOpen, roomy, large, hidden, animate }: { dark: boole
         </div>
         <div style={{ marginTop: 12, display: 'flex', gap: 8 }}>
           <button onClick={onOpen} style={{
-            padding: '9px 18px', borderRadius: 10, fontSize: 14, fontWeight: 600,
-            background: ink, color: dark ? '#1d1d1f' : '#fff', transition: 'transform .15s',
+            padding: '9px 18px', borderRadius: 99, fontSize: 14, fontWeight: 600,
+            background: tk.select, color: '#fff', transition: 'transform .15s',
           }}
             onMouseEnter={e => (e.currentTarget.style.transform = 'translateY(-1px)')}
             onMouseLeave={e => (e.currentTarget.style.transform = 'none')}
           >
-            Open project
+            How I built it
           </button>
           {detail?.githubrepo && (
             <a href={detail.githubrepo} target="_blank" rel="noopener noreferrer" style={{
-              padding: '9px 16px', borderRadius: 10, fontSize: 14, fontWeight: 500,
+              padding: '9px 18px', borderRadius: 99, fontSize: 14, fontWeight: 600,
               background: dark ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.85)', color: ink,
             }}>
-              GitHub
+              Code
             </a>
           )}
         </div>
@@ -182,9 +183,7 @@ function Row({ p, dark, onOpen, hidden }: { p: Project; dark: boolean; onOpen: (
       onMouseEnter={e => (e.currentTarget.style.background = tk.fill)}
       onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
     >
-      <span style={{ position: 'relative', width: 72, height: 46, flexShrink: 0, borderRadius: 7, overflow: 'hidden', background: tk.paneAlt, boxShadow: `0 0 0 .5px ${tk.sep}` }}>
-        <ProjectCover title={p.title} shot={p.cover} sizes="72px" dark={dark} size="xs" pad={3} />
-      </span>
+      <ProjectIcon title={p.title} size={40} />
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, paddingBottom: 0 }}>
         <span style={{ fontSize: 14.5, fontWeight: 600, color: tk.label }}>{p.title}</span>
         <span style={{ fontSize: 13, color: tk.label2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.tagline}</span>
@@ -276,18 +275,14 @@ export default function ProjectsWindow({ dark }: { dark: boolean }) {
             <SidebarItem
               key={p.title} dark={dark} label={p.title} selected={detail === p.title}
               onClick={() => setDetail(p.title)}
-              icon={
-                <span style={{ position: 'relative', width: 22, height: 22, flexShrink: 0, borderRadius: 5, overflow: 'hidden', background: tk.pane, boxShadow: '0 0 0 .5px rgba(0,0,0,.15)' }}>
-                  <ProjectCover title={p.title} shot={p.cover} sizes="24px" dark={dark} size="xs" pad={1} />
-                </span>
-              }
+              icon={<ProjectIcon title={p.title} size={22} />}
             />
           ))}
         </Sidebar>
       )}
 
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: tk.pane }}>
-        <Toolbar style={{ padding: wide ? '0 16px 0 22px' : '0 16px 0 88px', gap: 10 }}>
+        <Toolbar style={{ padding: wide ? '0 16px 0 22px' : '0 16px 0 var(--lead, 88px)', gap: 10 }}>
           {detail && cur ? (
             <>
               <ToolbarButton dark={dark} label="Back" onClick={() => setDetail(null)}><ChevronLeft /></ToolbarButton>
@@ -296,7 +291,7 @@ export default function ProjectsWindow({ dark }: { dark: boolean }) {
               <span style={{ flex: 1 }} />
               {curDetail?.githubrepo && (
                 <a href={curDetail.githubrepo} target="_blank" rel="noopener noreferrer" style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 7, height: 30, padding: '0 13px', borderRadius: 8,
+                  display: 'inline-flex', alignItems: 'center', gap: 7, height: 30, padding: '0 14px', borderRadius: 15,
                   background: tk.select, color: '#fff', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', transition: 'filter .15s',
                 }}
                   onMouseEnter={e => (e.currentTarget.style.filter = 'brightness(1.08)')}
@@ -307,7 +302,7 @@ export default function ProjectsWindow({ dark }: { dark: boolean }) {
               )}
               {curDetail?.isLive && curDetail.livelink && (
                 <a href={curDetail.livelink} target="_blank" rel="noopener noreferrer" style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 12px', borderRadius: 8,
+                  display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 14px', borderRadius: 15,
                   background: tk.fill, color: tk.label, fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap',
                 }}>Live demo <ArrowUpRight /></a>
               )}

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { ME, aboutPhotos, education, experiences, job, profilePhoto, resumeFile } from '@/constants';
 import { requestResume } from './mac/ResumeDialog';
-import { Briefcase, CheckIcon, ChevronLeft, ChevronRight, Envelope, GradCap, PinLine, ShareIcon } from './mac/Native';
+import { Briefcase, CheckIcon, ChevronRight, Envelope, GradCap, PinLine, ShareIcon } from './mac/Native';
 import { copyText } from './copyText';
 import type { PhotoGallery } from './usePhotoGallery';
 import styles from './about.module.css';
@@ -29,7 +29,7 @@ type Props = {
   onContact: () => void;
   onExperience: (section: 'work' | 'education') => void;
   phone?: {
-    onHome: () => void;
+    bar: (tucked: boolean, share: React.ReactNode) => React.ReactNode;   // the bar every app there has
     scrollRef: React.RefCallback<HTMLDivElement>;
   };
   children?: React.ReactNode;
@@ -53,22 +53,26 @@ export default function AboutProfile({ dark, openPhoto, onContact, onExperience,
     return () => window.clearTimeout(timer);
   }, [copied]);
 
+  const share = (
+    <>
+      <span role="status" className={styles.said}>{copied && 'Link copied'}</span>
+      <button
+        className={styles.share} aria-label="Copy link to this portfolio" title="Copy link"
+        onClick={async () => setCopied(await copyText(ME.portfolio))}
+      >
+        {copied ? <CheckIcon /> : <ShareIcon s={18} />}
+      </button>
+    </>
+  );
+
   return (
     <div className={styles.profile} data-dark={dark} data-phone={!!phone}>
-      <div className={styles.bar} data-drag="" data-scrolled={scrolled}>
-        {phone && <button className={styles.home} data-home="" onClick={phone.onHome}><ChevronLeft s={17} />Home</button>}
-        <strong>About Me</strong>
-        <button
-          className={styles.share} aria-label="Copy link to this portfolio" title="Copy link"
-          onClick={async () => setCopied(await copyText(ME.portfolio))}
-        >
-          {copied ? <CheckIcon /> : <ShareIcon s={18} />}
-        </button>
-        <span role="status">{copied && 'Link copied'}</span>
-      </div>
+      {phone ? phone.bar(scrolled, share) : (
+        <div className={styles.bar} data-drag="" data-scrolled={scrolled}><strong>About Me</strong>{share}</div>
+      )}
       <div
         className={styles.scroll} ref={phone?.scrollRef}
-        onScroll={e => setScrolled(e.currentTarget.scrollTop > 0)}
+        onScroll={e => setScrolled(e.currentTarget.scrollTop > (phone ? 30 : 0))}
       >
         <header className={styles.sidebar}>
           <div className={styles.contact}>

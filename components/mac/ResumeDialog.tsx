@@ -78,7 +78,7 @@ export default function ResumeDialog({ dark, touch = false }: { dark: boolean; t
 
   const btn: React.CSSProperties = {
     width: '100%', padding: touch ? '12px 14px' : '8px 14px',
-    borderRadius: touch ? 12 : 9, fontSize: touch ? 15 : 13.5, fontWeight: 500,
+    borderRadius: 99, fontSize: touch ? 15 : 13.5, fontWeight: 500,
     border: 'none', cursor: 'pointer', transition: 'filter .15s',
   };
   const hover = (e: React.MouseEvent<HTMLButtonElement>, on: boolean) => {
@@ -141,7 +141,7 @@ export default function ResumeDialog({ dark, touch = false }: { dark: boolean; t
             data-default=""
             onClick={download}
             onMouseEnter={e => hover(e, true)} onMouseLeave={e => hover(e, false)}
-            style={{ ...btn, background: tk.accentGrad2, color: '#fff', fontWeight: 600 }}
+            style={{ ...btn, background: tk.select, color: '#fff', fontWeight: 600 }}
           >
             Download
           </button>

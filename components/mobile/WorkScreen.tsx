@@ -1,15 +1,15 @@
 import { projects, shotsFor, isTallShot } from '@/constants';
 import ProjectCover from '@/components/ProjectCover';
+import { kindOf } from '@/components/ProjectShowcase';
 import { Browser, Phone } from '@/components/DeviceFrames';
-import { Link } from '@/components/nav';
+import { plainClick } from '@/components/nav';
 import { T } from '@/components/mac/tokens';
 import styles from './mobile.module.css';
 
 export type Filter = 'all' | 'web' | 'mobile';
-const PLATFORM = { web: 'Web app', mobile: 'Mobile app' } as const;
 
-export default function WorkScreen({ dark, filter, setFilter }: {
-  dark: boolean; filter: Filter; setFilter: (filter: Filter) => void;
+export default function WorkScreen({ dark, filter, setFilter, open }: {
+  dark: boolean; filter: Filter; setFilter: (filter: Filter) => void; open: (title: string) => void;
 }) {
   const tk = T(dark);
   return (
@@ -33,7 +33,7 @@ export default function WorkScreen({ dark, filter, setFilter }: {
       <div style={{ margin: '16px 16px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
         {projects.map(p => (
           <div key={p.title} style={{ display: filter === 'all' || p.platform === filter ? undefined : 'none' }}>
-            <ProjectCard p={p} dark={dark} />
+            <ProjectCard p={p} dark={dark} open={() => open(p.title)} />
           </div>
         ))}
       </div>
@@ -41,22 +41,22 @@ export default function WorkScreen({ dark, filter, setFilter }: {
   );
 }
 
-function ProjectCard({ p, dark }: { p: (typeof projects)[number]; dark: boolean }) {
+function ProjectCard({ p, dark, open }: { p: (typeof projects)[number]; dark: boolean; open: () => void }) {
   const mobile = p.platform === 'mobile';
   const shots = shotsFor(p.title);
   const phones = shots.filter(isTallShot);
   const ink = dark ? '#f5f5f7' : '#1d1d1f';
   const tags = p.techStack.split(', ');
   return (
-    <Link href={`/project/${encodeURIComponent(p.title)}`} style={{
-      position: 'relative', display: 'block', height: mobile ? 432 : 344, borderRadius: 22, overflow: 'hidden', color: ink,
+    <div style={{
+      position: 'relative', display: 'flex', flexDirection: 'column', height: mobile ? 470 : 382, borderRadius: 22, overflow: 'hidden', color: ink,
       background: mobile ? (dark ? '#2b2520' : '#f4ede6') : (dark ? '#1f2229' : '#eaeef5'),
       boxShadow: `0 14px 34px rgba(0,0,0,${dark ? '.4' : '.1'})`,
     }}>
       {mobile && <div style={{ position: 'absolute', inset: 0, backgroundImage: `radial-gradient(${dark ? 'rgba(255,220,180,.07)' : 'rgba(120,80,40,.11)'} 1px, transparent 1px)`, backgroundSize: '14px 14px' }} />}
       <div style={{ position: 'relative', padding: '20px 20px 0', display: 'flex', flexDirection: 'column', gap: 3 }}>
         <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.3px', color: mobile ? (dark ? '#e3a56f' : '#93511e') : (dark ? '#8fb3ea' : '#36598f') }}>
-          {PLATFORM[p.platform]} · {p.year}
+          {kindOf(p)}
         </span>
         <span style={{ fontSize: mobile ? 32 : 26, fontWeight: 700, letterSpacing: mobile ? '-.9px' : '-.6px', lineHeight: 1.05 }}>{p.title}</span>
         <span style={{ fontSize: 15, color: mobile ? (dark ? '#d6cfc8' : '#4a4038') : (dark ? '#c7cbd3' : '#434a55') }}>{p.tagline}</span>
@@ -74,19 +74,27 @@ function ProjectCard({ p, dark }: { p: (typeof projects)[number]; dark: boolean 
         </div>
       ) : (
         <div style={{ position: 'absolute', left: 22, right: 22, top: 120, height: 180, borderRadius: 10, overflow: 'hidden' }}>
-          <ProjectCover title={p.title} shot={null} sizes="400px" dark={dark} size="md" />
+          <ProjectCover title={p.title} dark={dark} />
         </div>
       )}
 
       <div style={{
-        position: 'absolute', left: 0, right: 0, bottom: 0, height: 62, display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px',
-        background: dark ? '#1e1e20' : '#fff',
+        marginTop: 'auto', zIndex: 1, height: 100, display: 'grid', alignContent: 'center', gap: 9, padding: '0 16px',
+        background: 'var(--mobile-group)',
       }}>
-        <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: dark ? '#c7c7cc' : '#4a4a4f', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <span style={{ fontSize: 13, color: dark ? '#c7c7cc' : '#4a4a4f' }}>
           {tags.slice(0, 2).join(' · ')}{tags.length > 2 && ` · +${tags.length - 2}`}
         </span>
-        <span style={{ padding: '7px 16px', borderRadius: 20, background: ink, color: dark ? '#1d1d1f' : '#fff', fontSize: 14, fontWeight: 600 }}>View</span>
+        <span style={{ display: 'flex', gap: 8 }}>
+          <a
+            className={styles.open} href={`/project/${encodeURIComponent(p.title)}`} aria-label={`How I built it: ${p.title}`}
+            onClick={e => { if (plainClick(e)) { e.preventDefault(); open(); } }}
+          >
+            How I built it
+          </a>
+          <a className={styles.code} href={p.link} target="_blank" rel="noopener noreferrer" aria-label={`${p.title} code on GitHub`}>Code</a>
+        </span>
       </div>
-    </Link>
+    </div>
   );
 }

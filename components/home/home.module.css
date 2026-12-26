@@ -2,12 +2,12 @@
    beside it and grows them out of their tiles. */
 .scroller, .desk {
   --bg: #f6f4ee; --tile: #fff; --ink: #17181c; --soft: #5b5d68; --hair: rgba(23, 24, 28, .1);
-  --fill: #f2f0ea; --fill2: #e7e4db; --accent: #0560c8;
+  --fill: #f2f0ea; --fill2: #e7e4db; --accent: var(--solid);
   --shadow: 0 1px 2px rgba(70, 56, 20, .05), 0 14px 34px rgba(70, 56, 20, .07);
 }
 :global(html[data-theme='dark']) .scroller, :global(html[data-theme='dark']) .desk {
   --bg: #0e0f12; --tile: #1a1b20; --ink: #f5f5f8; --soft: #adafba; --hair: rgba(255, 255, 255, .12);
-  --fill: #282931; --fill2: #353641; --accent: #1668d9;
+  --fill: #282931; --fill2: #353641; --accent: var(--solid);
   --shadow: inset 0 0 0 1px rgba(255, 255, 255, .05);
 }
 
@@ -29,6 +29,8 @@
 .scroller[data-view='mac'], .scroller[data-view='desk'] { overflow: hidden; }
 
 .page { position: relative; }
+/* A lazy picture that isn't drawn isn't fetched */
+.scroller[data-alone] .page img[loading='lazy'] { display: none; }
 
 /* The Mac, laid out at window size and scaled into its tile */
 .mac { position: absolute; z-index: 5; transform-origin: 0 0; pointer-events: none; outline: none !important; }
@@ -36,10 +38,10 @@
 :global(html[data-theme='dark']) .mac.on { background: #050507; }
 .scroller[data-view='mac'] { z-index: 20; }
 .mac.leaving { z-index: 60; }
-.boot { position: absolute; inset: 0; animation: boot .6s ease both; }
-@keyframes boot { from { opacity: 0; } }
+.boot { position: absolute; inset: 0; opacity: 0; transition: opacity .6s; }
+.boot[data-whole], .on .boot, .leaving .boot, .scroller[data-over] .boot { opacity: 1; }
 
-.desk { position: fixed; inset: 0; z-index: 10; background: #22c1c6; outline: none !important; overflow: hidden; transform-origin: 0 0; }
+.desk { position: fixed; inset: 0; z-index: 10; background: var(--desk); outline: none !important; overflow: hidden; transform-origin: 0 0; }
 .deskIn { position: absolute; inset: 0; transform-origin: 0 0; }
 .desk[hidden] { display: none; }
 /* What was opened from the desk covers it, or Safari would color its bars like the desk */
@@ -70,7 +72,7 @@
   margin-bottom: clamp(20px, 2.6vw, 34px) !important; font-size: clamp(38px, 4.6vw, 64px); font-weight: 700;
   line-height: 1; letter-spacing: -.042em; word-spacing: .05em;
 }
-.narrow, .onTouch { display: none; }
+.narrow, .onTouch, .onPhone, .onTablet { display: none; }
 .lightOnly, .darkOnly { position: absolute; inset: 0; }
 :global(html:not([data-theme='dark'])) .darkOnly, :global(html[data-theme='dark']) .lightOnly { display: none; }
 
@@ -81,7 +83,7 @@
 }
 .bar .wrap { height: 64px; display: flex; align-items: center; gap: 6px; }
 .bar nav { display: flex; gap: 6px; }
-.bar nav a { padding: 9px 13px; border-radius: 12px; font-weight: 500; color: var(--soft); transition: color .2s, background .2s; }
+.bar nav a { display: flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 20px; font-weight: 500; color: var(--soft); transition: color .2s, background .2s; }
 .bar nav a:hover, .bar nav a[aria-current] { color: var(--ink); background: var(--fill2); }
 .me { display: flex; align-items: center; gap: 11px; margin-right: auto; border-radius: 17px; font-weight: 700; letter-spacing: -.015em; }
 .me img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
@@ -93,9 +95,6 @@
   .bar .button { min-height: 44px; border-radius: 22px; }
   .bar .round { width: 44px; }
 }
-@media (max-width: 360px) {
-  .quiet .button:not(.round) > svg { display: none; }
-}
 /* Beside the introduction the bar leaves out the name and Resume, which stand
    right under it. Stage sets data-past once that has scrolled away. */
 .quiet { --away: 108px; }
@@ -104,6 +103,15 @@
 .quiet:not([data-past]) .me { opacity: 0; visibility: hidden; transform: translateX(-14px); }
 .quiet:not([data-past]) :is(.button, nav) { transform: translateX(var(--away)); }
 .quiet:not([data-past]) .primary { opacity: 0; visibility: hidden; }
+@media (max-width: 380px) {
+  .quiet .button:not(.round) > svg { display: none; }
+}
+@media (max-width: 350px) {
+  .quiet { --away: 90px; }
+  .quiet .button { font-size: 15px; }
+  .quiet .button:not(.round) { padding: 0 11px; }
+  .quiet .primary { width: 78px; }
+}
 
 /* First screen */
 .first { padding-top: 8px; }
@@ -141,7 +149,10 @@
 
 .job { grid-column: span 6; }
 .jobHead { display: flex; align-items: center; gap: 14px; }
-.mark { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; font-size: 21px; font-weight: 750; }
+.mark { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; font-size: 21px; font-weight: 700; letter-spacing: -.01em; background: var(--day-bg); color: var(--day); }
+:global(html[data-theme='dark']) .mark { background: var(--night-bg); color: var(--night); }
+.mark[data-long='2'] { font-size: 17px; }
+.mark[data-long='3'] { font-size: 14px; }
 .job h2 { font-size: 23px; line-height: 1.12; letter-spacing: -.028em; }
 .jobHead p { margin-top: 2px; color: var(--soft); line-height: 1.3; }
 .job dl { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 26px; margin-top: 20px; }
@@ -210,8 +221,9 @@
 /* The desk's tile */
 .deskTile {
   --s: .96cqw; container-type: inline-size; height: clamp(320px, 29vw, 430px); padding: 0; overflow: hidden;
-  background: #22c1c6; color: #10202a;
+  background: var(--desk); color: #10202a;
 }
+:global(html[data-theme='dark']) .deskTile { background-image: var(--desk-glow); color: #f3f6f4; }
 .deskText {
   position: absolute; z-index: 3; left: clamp(26px, 3.3vw, 46px); top: 0; bottom: 0; width: 31%;
   display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
@@ -219,13 +231,14 @@
 .deskText h2 { font-size: clamp(38px, 4.3vw, 64px); font-weight: 700; line-height: .95; letter-spacing: -.045em; }
 .deskText p { max-width: 19em; margin: 14px 0 20px; font-size: 18px; line-height: 1.35; }
 .deskText .pill { height: 46px; padding: 0 21px; border-radius: 23px; background: #10202a; color: #fff; }
+:global(html[data-theme='dark']) .deskText .pill { background: #fff; color: #111; }
 .thing {
   position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%);
   width: calc((var(--w) + 9) * var(--s)); height: calc((var(--h) + 9) * var(--s));
   margin: calc((var(--h) + 9) * var(--s) / -2) 0 0 calc((var(--w) + 9) * var(--s) / -2);
   transform: rotate(var(--r)); transition: transform .6s cubic-bezier(.3, 1.5, .4, 1);
 }
-.thing img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.thing img { position: absolute; inset: 0; width: 100%; height: 100%; filter: var(--desk-dim); }
 .thing img:first-child { transform: translate(1.2%, 1.4%); }
 .deskTile:hover .thing { transform: rotate(var(--q)) translateY(-1.5%); }
 .deskTile:active .thing { transform: rotate(var(--q)) scale(.97); }
@@ -325,13 +338,17 @@
   .contact .button:not(.primary) { background: var(--fill); }
   .address { padding-top: 20px; }
 }
-/* A finger gets the iPhone in place of the Mac (Desktop.tsx) */
-@media (max-width: 640px), (pointer: coarse) {
+/* A finger gets the iPhone or the iPad in place of the Mac (Desktop.tsx, Device.tsx) */
+@media (max-width: 767px), (pointer: coarse) {
   .onMac { display: none; }
-  .onTouch { display: inline; }
+  .onTouch, .onPhone { display: inline; }
+  @media (min-width: 600px) and (min-height: 600px) {
+    .onPhone { display: none; }
+    .onTablet { display: inline; }
+  }
 }
-/* An upright tablet's apps stand beside their words, whole */
-@media (min-width: 641px) and (pointer: coarse) and (orientation: portrait) {
+/* An upright tablet's apps stand beside their words, whole, as do a narrow window's */
+@media (min-width: 641px) and (pointer: coarse) and (orientation: portrait), (min-width: 641px) and (max-width: 767px) {
   .macTile { flex-direction: row; padding: 34px 0 34px 34px; }
   .screen { flex: none; order: 2; width: 46%; margin-right: 34px; aspect-ratio: var(--ratio, .75); border-radius: 24px; box-shadow: 0 0 0 7px #34363d; }
   .caption { flex-direction: column; align-items: flex-start; padding: 0 24px 0 0; font-size: 40px; font-weight: 650; line-height: 1.1; letter-spacing: -.035em; }

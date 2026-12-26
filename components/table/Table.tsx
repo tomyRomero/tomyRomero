@@ -1,15 +1,16 @@
 'use client';
-import Image from 'next/image';
 import { Gabarito } from 'next/font/google';
 import { useRouter } from 'next/navigation';
 import { flushSync } from 'react-dom';
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type MutableRefObject, type ReactNode } from 'react';
 import { ME, certifications, contactHello, job, projects, resumeFile, skills } from '@/constants';
 import { focusOn, still } from '@/components/effects';
 import { career } from '@/components/home/career';
-import { CopyAddress } from '@/components/home/HomeTools';
+import { deviceName, watchMedia } from '@/components/home/Device';
+import { CopyAddress, ThemeToggle } from '@/components/home/HomeTools';
 import Icon from '@/components/home/icons';
 import { useLeave } from '@/components/nav';
+import { useDark } from '@/components/theme';
 import { visit } from '@/components/visit';
 import type { Way } from '@/components/pull';
 import Cards from './Cards';
@@ -19,7 +20,7 @@ import { IPhone } from './iphone';
 import { Laptop, RIG } from './laptop';
 import { settle, watchPullBack } from './pullBack';
 import { Springs, pictureSize } from './springs';
-import { CM, LAYOUTS, MARGIN, shapeOf, upClose, type Shape, type ThingName } from './things';
+import { CM, LAYOUTS, MARGIN, ON_PHONE, shapeOf, upClose, type Shape, type ThingName } from './things';
 import t from './table.module.css';
 
 const gabarito = Gabarito({ subsets: ['latin'], preload: false, variable: '--font-desk' });
@@ -52,34 +53,38 @@ type Open = { thing?: ThingName; card?: number };
 const away = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
 const LABELS: Record<ThingName, string> = {
-  badge: 'My job', keyboard: 'Skills', lid: 'My Mac', iphone: 'My iPhone', resume: 'Resume',
+  badge: 'My job', keyboard: 'Skills', lid: 'My Mac', iphone: 'My iPhone', ipad: 'My iPad', resume: 'Resume',
   box: `${projects.length} projects`, ball: 'Shoot hoops', envelope: 'Contact',
 };
 
 // Everything on the desk is measured against this frame, whatever holds it
 export default function Table(props: Props) {
   const frame = useRef<HTMLDivElement>(null);
-  const [look, setLook] = useState<{ shape: Shape; touch: boolean } | null>(null);
+  const [look, setLook] = useState<Look | null>(null);
   const turned = useRef<Open>(props.start === 'ball' ? { thing: 'ball' } : {});
   useLayoutEffect(() => {
     const el = frame.current!;
     // It has no size while the desk is hidden; it opens as large as the window
     const measure = () => {
       const shape = shapeOf(el.clientWidth || innerWidth, el.clientHeight || innerHeight), touch = matchMedia('(pointer: coarse)').matches;
-      setLook(was => (was?.shape === shape && was.touch === touch ? was : { shape, touch }));
+      // On a phone or a tablet the laptop's place is the iPhone's or the iPad's
+      const mac = !touch && shape === 'wide' ? 'lid' : deviceName() === 'My iPad' && LAYOUTS[shape].places.ipad ? 'ipad' : 'iphone';
+      setLook(was => (was?.shape === shape && was.touch === touch && was.mac === mac ? was : { shape, touch, mac }));
     };
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(el);
     return () => watch.disconnect();
   }, []);
-  return <div ref={frame} className={t.frame}>{look && <Desk key={`${look.shape} ${look.touch}`} {...look} turned={turned} active={props.active} stage={props.stage} onMac={props.onMac} />}</div>;
+  return <div ref={frame} className={t.frame}>{look && <Desk key={`${look.shape} ${look.touch} ${look.mac}`} {...look} turned={turned} active={props.active} stage={props.stage} onMac={props.onMac} />}</div>;
 }
 
 let taught = false;   // the hint about dragging down shows once
 
+type Look = { shape: Shape; touch: boolean; mac: 'lid' | 'iphone' | 'ipad' };
+
 // turned: what the last desk held, when the phone is turned and this one takes its place
-function Desk({ shape, touch, turned, active, stage, onMac }: Omit<Props, 'start'> & { shape: Shape; touch: boolean; turned: MutableRefObject<Open> }) {
+function Desk({ shape, touch, mac, turned, active, stage, onMac }: Omit<Props, 'start'> & Look & { turned: MutableRefObject<Open> }) {
   const router = useRouter();
   const leave = useLeave();
   const root = useRef<HTMLDivElement>(null);
@@ -99,8 +104,7 @@ function Desk({ shape, touch, turned, active, stage, onMac }: Omit<Props, 'start
 
   // Pulled down by a finger, the ball goes back to the desk. A mouse can flick it too.
   const flicks = matchMedia('(any-pointer: coarse)').matches;
-  // On a phone or a tablet the Mac's place is an iPhone
-  const wide = shape === 'wide', phone = touch || !wide, mac: ThingName = phone ? 'iphone' : 'lid';
+  const wide = shape === 'wide', phone = mac !== 'lid';
   const names: ThingName[] = wide
     ? ['badge', 'keyboard', mac, 'resume', 'box', 'ball', 'envelope']
     : ['badge', 'box', 'ball', 'keyboard', mac, 'resume', 'envelope'];
@@ -246,7 +250,7 @@ function Desk({ shape, touch, turned, active, stage, onMac }: Omit<Props, 'start
     }), LAYOUTS[shape], setMessy);
     springs.current = s;
     now.current = {};
-    if (rig.current) device.current = phone ? new IPhone(rig.current) : new Laptop(rig.current);
+    if (rig.current) device.current = phone ? new IPhone(rig.current, mac) : new Laptop(rig.current);
     const [game, told, how] = ['canvas', '[role=status]', '[data-how]'].map(part => court.current!.querySelector<HTMLElement>(part)!);
     hoop.current = new Hoop(game as HTMLCanvasElement, {
       show: whose => { if (whose) root.current!.dataset.game = whose; else delete root.current!.dataset.game; },
@@ -322,11 +326,12 @@ function Desk({ shape, touch, turned, active, stage, onMac }: Omit<Props, 'start
     return () => removeEventListener('keydown', onKey);
   });
 
-  // The hoop's pictures come once everything else is here, so that it opens at once
+  // The hoop's pictures come once the desk's own are in, so that it opens at once
   useEffect(() => {
     if (!active) return;
-    const timer = setTimeout(() => { loadHoop().catch(() => {}); }, 2500);
-    return () => clearTimeout(timer);
+    let on = true;
+    Promise.allSettled([...root.current!.querySelectorAll<HTMLImageElement>('[data-thing] img')].map(img => img.decode())).then(() => { if (on) loadHoop().catch(() => {}); });
+    return () => { on = false; };
   }, [active]);
 
   const home = !!onMac?.ready;
@@ -337,6 +342,9 @@ function Desk({ shape, touch, turned, active, stage, onMac }: Omit<Props, 'start
     return () => clearTimeout(timer);
   }, [teach]);
 
+  const putBy = (el: HTMLElement | null) => { if (el) el.inert = !!open.thing || macOpen; };
+  // The Mac has one in its menu bar. A phone's row of buttons is full, so there it has a corner.
+  const light = (!onMac || home) && <ThemeToggle className={`${t.button} ${t.light}`} />;
   const tap = (name: ThingName) => { if (name === mac) openMac(); else go({ thing: name }); };
   const panel = (name: ThingName, children: ReactNode, className = '') => (
     <section
@@ -356,18 +364,20 @@ function Desk({ shape, touch, turned, active, stage, onMac }: Omit<Props, 'start
         {names.map(name => (
           <div key={name} data-shadow={name} className={t.shadow} style={box(name)}><Picture name={name} shadow /></div>
         ))}
-        <div ref={el => { if (el) el.inert = !!open.thing || macOpen; }} className={t.heading}>
+        <div ref={putBy} className={t.heading}>
           <h1>{ME.name}</h1>
           <p>{ME.line}</p>
           <div className={t.row}>
-            {stage && <button type="button" className={t.button} onClick={leave} aria-label="Back to the page"><Icon name="back" w={2.2} />Back</button>}
+            {stage && <button type="button" className={t.button} onClick={leave} aria-label="Back to Classic"><Icon name="back" w={2.2} />Classic</button>}
             {home && <button type="button" className={t.button} data-home="" onClick={onMac!.putAway}><Icon name="back" w={2.2} />Home</button>}
             {/* On a phone they stay on one row: the envelope and the phone under them do the same */}
             {shape !== 'tall' && <button type="button" className={t.button} onClick={() => go({ thing: 'envelope' })}><Icon name="mail" />Email</button>}
             {stage && !phone && <button type="button" className={t.button} onClick={openMac}><Icon name="mac" w={2} />{LABELS.lid}</button>}
             <button type="button" className={t.button} onClick={() => (messy ? springs.current.tidy() : springs.current.mess())}>{messy ? 'Tidy up' : 'Mess it up'}</button>
+            {wide && light}
           </div>
         </div>
+        {!wide && <div ref={putBy} className={t.lamp}>{light}</div>}
         {names.map(name => {
           const props = { 'data-thing': name, className: t.thing, style: box(name), 'aria-label': LABELS[name] };
           const inside = <><Picture name={name} /><b data-grip="" data-own-pull="" style={gripOf(name)} />{name === 'keyboard' && <Keys />}</>;
@@ -433,9 +443,9 @@ function Desk({ shape, touch, turned, active, stage, onMac }: Omit<Props, 'start
 
       <button
         ref={el => { (back as MutableRefObject<HTMLButtonElement | null>).current = el; if (el) el.inert = !open.thing; }}
-        type="button" className={`${t.button} ${t.back}`} onClick={goBack} aria-label="Back to my desk"
+        type="button" className={`${t.button} ${t.back}`} onClick={goBack} aria-label="Back to My Desk"
       >
-        <Icon name="back" w={2.2} />{wide ? 'Back to my desk' : 'Back'}
+        <Icon name="back" w={2.2} />My Desk
       </button>
       {touch && <button ref={el => { if (el) el.inert = !open.thing; }} type="button" tabIndex={-1} aria-hidden="true" className={t.grab} data-grab="" onClick={goBack}><i /></button>}
       {touch && <span className={t.hint} aria-hidden="true"><b>Drag down to put it back</b></span>}
@@ -466,10 +476,16 @@ const gripOf = (name: ThingName) => {
   return { left: side, right: side, bottom: side, top: name === 'badge' ? (MARGIN + 7.6) * CM : side };
 };
 
-// Drawn at one size and scaled by the springs, so the files are used as they are
+const watchPhone = watchMedia(ON_PHONE);
+
+// Drawn at one size and scaled by the springs, so the files are used as they are.
+// Not a <picture>: Safari asks for the large file too when one is made by code.
 function Picture({ name, shadow = false }: { name: ThingName | 'deck'; shadow?: boolean }) {
-  const { width, height } = pictureSize(name === 'deck' ? 'lid' : name);
-  return <Image src={`/desk/${name}${shadow ? '-shadow' : ''}.webp`} alt="" width={width} height={height} unoptimized loading="eager" draggable={false} />;
+  const { width, height } = pictureSize(name === 'deck' ? 'lid' : name), dark = useDark();
+  const phone = useSyncExternalStore(watchPhone, () => window.matchMedia(ON_PHONE).matches, () => false);
+  const file = `${name}${shadow ? '-shadow' : dark && (name === 'iphone' || name === 'ipad') ? '-dark' : ''}.webp`, laptop = name === 'lid' || name === 'deck';
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={`/desk/${phone && !shadow && !laptop ? 'small/' : ''}${file}`} alt="" width={width} height={height} draggable={false} />;
 }
 
 function LaptopRig() {

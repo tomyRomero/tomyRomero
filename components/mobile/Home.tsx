@@ -2,6 +2,7 @@ import { ME, projects } from '@/constants';
 import { GitHubIcon, LinkedInIcon, MoonIcon, SunIcon } from '@/components/mac/Icons';
 import { appGlyph } from '@/components/mac/appIcons';
 import PortfolioIcon, { type PortfolioIconId } from '@/components/PortfolioIcon';
+import ProjectIcon from '@/components/ProjectIcon';
 import { useLeave } from '@/components/nav';
 import h from './home.module.css';
 
@@ -17,7 +18,6 @@ export const projectOf = (id: IconId) => (id.startsWith('project:') ? id.slice(8
 const DRAWN: Partial<Record<IconId, PortfolioIconId>> = {
   about: 'about', work: 'projects', experience: 'experience', contact: 'contact', skills: 'skills', desk: 'desk', resume: 'resume',
 };
-const PROJECT_ICONS: Record<string, string> = { ArtifyMe: '/icons/apps/artifyme.webp', Sparks: '/icons/apps/sparks.svg' };
 const LINKS: Partial<Record<IconId, string>> = { github: ME.github, linkedin: ME.linkedin };
 
 const DOCK: [AppId, string][] = [['about', 'About Me'], ['work', 'Projects'], ['experience', 'Experience'], ['contact', 'Contact']];
@@ -29,22 +29,14 @@ const APPS: [IconId, string][] = [
 export const APP_ORDER = APPS.map(([id]) => id);
 export const nameOf = new Map<IconId, string>([...DOCK, ...APPS]);
 
-function ProjectIcon({ title }: { title: string }) {
-  if (title === 'StoreOperations') return <span className={h.ring} />;
-  // eslint-disable-next-line @next/next/no-img-element
-  if (PROJECT_ICONS[title]) return <img src={PROJECT_ICONS[title]} alt="" draggable={false} />;
-  return <b>{title[0]}</b>;
-}
-
 const TILES: Partial<Record<IconId, [art: React.ReactNode, className?: string]>> = {
   photos: [appGlyph('photos', 'home')],
   weather: [appGlyph('weather', 'home'), h.weather],
   github: [<GitHubIcon key="" s={24} />, h.github],
   linkedin: [<LinkedInIcon key="" s={24} />, h.linkedin],
-  'project:Sparks': [<ProjectIcon key="" title="Sparks" />, h.sparks],
   classic: [
     <svg key="" viewBox="0 0 32 32" fill="none" stroke="#1d1d1f" strokeWidth="2.4" strokeLinecap="round">
-      <circle cx="10.5" cy="10.5" r="3" fill="#0065cc" stroke="none" /><path d="M17 10.5h7M8 17.5h16M8 23h10" />
+      <circle cx="10.5" cy="10.5" r="3" fill="#0560c8" stroke="none" /><path d="M17 10.5h7M8 17.5h16M8 23h10" />
     </svg>,
   ],
 };
@@ -52,10 +44,10 @@ const TILES: Partial<Record<IconId, [art: React.ReactNode, className?: string]>>
 // data-art is what an app grows out of (zoom.ts). The drawn icons' files keep a
 // margin of a sixteenth on each side, and the tiles match them.
 export function AppArt({ id }: { id: IconId }) {
-  const drawn = DRAWN[id], project = projectOf(id), [art, look = ''] = TILES[id] ?? [project && <ProjectIcon title={project} />];
+  const drawn = DRAWN[id], project = projectOf(id), [art, look = ''] = TILES[id] ?? [];
   return (
     <span className={h.ico} data-art="" data-inset=".0625" data-round=".2" aria-hidden="true">
-      {drawn ? <PortfolioIcon id={drawn} /> : <span className={`${h.tile} ${look}`}>{art}</span>}
+      {drawn ? <PortfolioIcon id={drawn} /> : project ? <ProjectIcon title={project} className={h.tile} /> : <span className={`${h.tile} ${look}`}>{art}</span>}
     </span>
   );
 }
@@ -66,7 +58,7 @@ function AppIcon({ id, open, leave }: { id: IconId; open: Open; leave: () => voi
   if (LINKS[id]) return <a {...props} href={LINKS[id]} target="_blank" rel="noopener noreferrer" draggable={false}>{inside}</a>;
   return (
     <button
-      type="button" {...props} aria-label={id === 'classic' ? 'Classic view' : undefined}
+      type="button" {...props}
       onClick={e => (id === 'classic' ? leave() : open(id as AppId, e.currentTarget))}
     >
       {inside}

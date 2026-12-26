@@ -1,6 +1,11 @@
 /* A project's own page, in the front page's frame */
 .page { --wide: 1080px; }
-.app { position: absolute; }
+.app.app {
+  --fill: #ececf1; --fill2: #e4e4ea;
+  position: absolute; padding-top: calc(44px + env(safe-area-inset-top, 0px)); scrollbar-gutter: auto; overscroll-behavior: contain;
+}
+:global(html) .app.app { --bg: var(--behind); }
+:global(html[data-theme='dark']) .app.app { --tile: #1f1f22; --fill: #2c2c2f; --fill2: #2c2c2f; }
 .back { margin: 0 12px 0 0 !important; padding: 0 17px 0 12px !important; }
 .head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px; padding: 40px 0 30px; }
 .head > :first-child { flex: 1; min-width: 260px; }
@@ -13,9 +18,14 @@
   .body :global(.showcase-cols) { grid-template-columns: minmax(0, 1fr) !important; }
 }
 @media (max-width: 640px) {
-  .back { flex: none; width: 44px; padding: 0 !important; }
+  .back { flex: none; margin-right: 10px !important; padding: 0 15px 0 9px !important; }
   .head { padding: 18px 0 22px; }
   .head p { font-size: 17px; }
   .head > :last-child { width: 100%; }
   .head a { flex: 1; }
+}
+/* Too narrow for the picture as well, which leads to the same place */
+@media (max-width: 370px) {
+  .page header a[href='/'] { display: none; }
+  .back { margin-right: auto !important; }
 }

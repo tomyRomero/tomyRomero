@@ -382,7 +382,7 @@ export default function SketchWindow({
   };
 
   const chipStyle: React.CSSProperties = {
-    height: 28, padding: '0 11px', borderRadius: 7, fontSize: 12.5, fontWeight: 500,
+    height: 28, padding: '0 13px', borderRadius: 14, fontSize: 12.5, fontWeight: 500,
     display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0,
     background: tk.fill, color: tk.label, transition: 'filter .14s, background .14s',
   };

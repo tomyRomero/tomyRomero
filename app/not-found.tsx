@@ -2,6 +2,7 @@
 import Image from 'next/image';
 import { ME, profilePhoto } from '@/constants';
 import { Link } from '@/components/nav';
+import Device from '@/components/home/Device';
 import s from '@/components/home/home.module.css';
 import n from './not-found.module.css';
 
@@ -23,7 +24,7 @@ export default function NotFound() {
         <p>The link may be old or mistyped.</p>
         <div className={s.row}>
           <Link className={`${s.button} ${s.primary}`} href="/">Go home</Link>
-          <Link className={s.button} href="/mac"><span className={s.wide}>Open the Mac</span><span className={s.narrow}>Open the apps</span></Link>
+          <Link className={s.button} href="/mac"><span>Open <Device /></span></Link>
         </div>
       </main>
     </div>

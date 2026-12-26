@@ -3,12 +3,13 @@ import { FLING, Spring, clamp } from '@/components/spring';
 import type { Pose } from './laptop';
 import { CM } from './things';
 
-// The iPhone, picked up off the desk until it is the window, and put back down.
+// The iPhone or the iPad, picked up off the desk until it is the window, and put back down.
 // Its picture and the real home screen move as one: the home screen sits in the
 // picture's screen, and its wallpaper goes on above and below it.
 
-// The screen in the picture, whose pixels are 84 to the cm: in px at scale 1
-const SCREEN = { width: 571 / 84 * CM, height: 1234 / 84 * CM, radius: 74 / 84 * CM };
+// The screens in their pictures, whose pixels are 84 to the cm: in px at scale 1
+const screenOf = (width: number, height: number, radius: number) => ({ width: width / 84 * CM, height: height / 84 * CM, radius: radius / 84 * CM });
+const SCREENS = { iphone: screenOf(571, 1234, 74), ipad: screenOf(892, 1216, 46) };
 const TOP = 66 / 393;   // of its width: from the top of the picture's screen to the home screen
 
 export class IPhone {
@@ -24,15 +25,16 @@ export class IPhone {
   private queued = 0;
   private interrupted: (() => void) | null = null;
 
-  constructor(private root: HTMLElement) {}
+  private size;
+  constructor(private root: HTMLElement, private kind: keyof typeof SCREENS) { this.size = SCREENS[kind]; }
 
   // Where the iPhone lies, and how much wallpaper fills its screen above and
   // below the window: as on a real one, or as much on both sides for a tablet and
   // a phone on its side
   aim({ x, y, scale, turn }: Pose) {
-    this.desk = [x, y, scale * SCREEN.width, turn];
-    const more = innerWidth * SCREEN.height / SCREEN.width - innerHeight;
-    this.above = more > innerWidth * 0.5 ? more / 2 : Math.min(more, innerWidth * TOP);
+    this.desk = [x, y, scale * this.size.width, turn];
+    const more = innerWidth * this.size.height / this.size.width - innerHeight;
+    this.above = this.kind === 'ipad' || more > innerWidth * 0.5 ? more / 2 : Math.min(more, innerWidth * TOP);
     this.below = more - this.above;
   }
   // Of its screen, measured on the window
@@ -80,11 +82,11 @@ export class IPhone {
     const { screen } = this, W = innerWidth, w = Math.max(1, this.w.at), wide = this.desk[2];
     const p = clamp((w - wide) / (W - wide));   // 0 on the desk, 1 the window
     const spot = `translate3d(${this.x.at}px, ${this.y.at}px, 0) rotate(${this.turn.at}deg)`;
-    this.root.style.transform = `${spot} scale(${w / SCREEN.width})`;
+    this.root.style.transform = `${spot} scale(${w / this.size.width})`;
     this.root.style.setProperty('--up', String(clamp(p * 4)));
     screen.style.transform = `${spot} scale(${w / W}) translate(${-W / 2}px, ${-this.middle}px)`;
     // A window taller than its screen is cut to fit, and a corner that ends inside the window straightens
-    const { above, below } = this, corner = W * SCREEN.radius / SCREEN.width, out = (n: number) => (n > 0 ? -n : -n * (1 - p));
+    const { above, below } = this, corner = W * this.size.radius / this.size.width, out = (n: number) => (n > 0 ? -n : -n * (1 - p));
     screen.style.clipPath = `inset(${out(above)}px 0px ${out(below)}px round ${Math.min(above, below) > corner ? corner : corner * clamp((1 - p) * 3)}px)`;
     screen.style.opacity = String(clamp(p * 8));
   }

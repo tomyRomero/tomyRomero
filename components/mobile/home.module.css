@@ -23,6 +23,7 @@
 /* And its camera, in the wallpaper above */
 .island { display: none; position: absolute; left: 50%; top: calc(50cqh - 101.2cqw); width: 28.7cqw; height: 7.7cqw; margin-left: -14.35cqw; border-radius: 4cqw; background: #05070d; }
 :global([data-over='iphone']) .island { display: block; }
+@container screen (min-width: 600px) and (min-height: 600px) { :global([data-over]) .island { display: none; } }
 .dim { background: #000; opacity: 0; pointer-events: none; }
 
 .home, .skin, .points { --u: min(calc(100cqw / 393), calc(100cqh / 728)); --foot: calc(22 * var(--u)); }
@@ -43,7 +44,7 @@
   flex: 1; height: max(44px, calc(42 * var(--u))); border-radius: max(22px, calc(21 * var(--u))); background: var(--button, var(--glass)); color: var(--t);
   font-size: max(14px, calc(15 * var(--u))); font-weight: 620; transition: transform .22s cubic-bezier(.2, .9, .3, 1), filter .22s;
 }
-.blue { background: #0065cc; color: #fff; }
+.blue { background: var(--solid); color: #fff; }
 .moon { position: absolute; top: calc(4 * var(--u)); right: calc(-10 * var(--u)); width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--t2); }
 
 .icons, .dock { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); justify-items: center; }
@@ -52,18 +53,12 @@
 .ico { position: relative; display: block; width: var(--ico, calc(68 * var(--u))); height: var(--ico, calc(68 * var(--u))); margin: 0 auto; transition: transform .22s cubic-bezier(.2, .9, .3, 1), filter .22s; }
 .icon:active .ico, .act:active { transform: scale(.94); filter: brightness(.86); transition-duration: .06s; }
 .tile { position: absolute; inset: 6.25%; display: grid; place-items: center; overflow: hidden; border-radius: 23.2%; background: #fff; color: #1d1d1f; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .08); }
-.tile img { width: 100%; height: 100%; }
 .tile svg { width: 78%; height: 78%; }
 .weather { background: linear-gradient(160deg, #5cb8ff, #2a86e8 55%, #1766cc); }
-.sparks { background: #0060d4; }
 .github, .linkedin { color: #fff; }
 .github { background: linear-gradient(160deg, #454b55, #24292f 55%, #16191d); }
 .linkedin { background: linear-gradient(160deg, #2f8be0, #0a66c2 55%, #07509a); }
 :is(.github, .linkedin) svg { width: 60%; height: 60%; }
-.ring {
-  width: 62%; height: 62%; border-radius: 50%; background: conic-gradient(from 210deg, #ff4fa3, #8b6cff, #3d8bff, #34d399, #ffc53d, #ff4fa3);
-  -webkit-mask: radial-gradient(closest-side, transparent 47%, #000 50%); mask: radial-gradient(closest-side, transparent 47%, #000 50%);
-}
 .label { display: block; margin-top: calc(3 * var(--u)); font-size: max(10.5px, calc(12 * var(--u))); line-height: 1.25; font-weight: 550; white-space: nowrap; }
 .icons .icon { width: 100%; }
 .icons .label { display: flex; justify-content: center; }
@@ -135,12 +130,13 @@
 .bar { position: absolute; z-index: 30; bottom: 0; left: 50%; width: 150px; height: 20px; margin-left: -75px; color: #000; cursor: grab !important; touch-action: none; transition: color .3s; }
 .bar[data-pale], .root[data-covered] .bar { color: #fff; }
 .bar i { position: absolute; left: 50%; bottom: 7px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: currentColor; opacity: .82; }
-/* On a clear strip of its own, so it stands on no words */
-.hint {
-  position: absolute; z-index: 30; inset: auto 0 0; display: flex; justify-content: center; padding: 46px 0 32px;
-  background: linear-gradient(transparent, var(--behind) 44px); pointer-events: none; opacity: 0; transition: opacity .3s;
+/* It blurs the words right under it */
+.hint { position: absolute; z-index: 30; bottom: 8px; left: 50%; width: 290px; margin-left: -145px; display: flex; justify-content: center; padding: 26px 0; pointer-events: none; opacity: 0; transition: opacity .3s; }
+.hint::before {
+  content: ''; position: absolute; inset: 0; -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+  -webkit-mask: radial-gradient(closest-side, #000 60%, transparent); mask: radial-gradient(closest-side, #000 60%, transparent);
 }
-.hint b { padding: 9px 16px; border-radius: 20px; background: #1c1c20; color: #fff; font-size: 14.5px; font-weight: 600; line-height: 1.2; white-space: nowrap; translate: 0 8px; transition: translate .3s; }
+.hint b { position: relative; box-shadow: 0 6px 20px rgba(0, 0, 0, .22); padding: 9px 16px; border-radius: 20px; background: #1c1c20; color: #fff; font-size: 14.5px; font-weight: 600; line-height: 1.2; white-space: nowrap; translate: 0 8px; transition: translate .3s; }
 :global(html[data-theme='dark']) .hint b { background: #f5f5f7; color: #1d1d1f; }
 .teach .hint { opacity: 1; transition-delay: .55s; }
 .teach .hint b { translate: none; transition-delay: .55s; }
@@ -148,16 +144,15 @@
 @keyframes nudge { 40% { transform: translateY(-7px); } }
 
 /* The resume, as a page */
-.resume { position: absolute; inset: 0; display: flex; flex-direction: column; background: #e9e9ee; }
-:global(html[data-theme='dark']) .resume { background: #2a2a2e; }
+.resume { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--behind); }
 .resumeBar { flex: none; height: 48px; padding-top: 4px; }
 .resume > div:nth-child(2) { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
 .resume img { display: block; width: min(100%, 860px); height: auto; margin: 0 auto; background: #fff; }
 .resume > div:last-child { display: flex; justify-content: center; gap: 10px; padding: 12px 16px 28px; background: var(--glass); }
 .resume a { display: grid; place-items: center; min-width: 130px; height: 46px; padding: 0 20px; border-radius: 23px; background: rgba(120, 120, 135, .2); font-size: 16px; font-weight: 620; }
-.resume a:first-child { background: #0065cc; color: #fff; }
+.resume a:first-child { background: var(--solid); color: #fff; }
 
 /* On a tablet an app is the Mac's window for it, full screen, with the way home where the window had its buttons */
-.window { background: var(--behind); }
-.wayHome { position: absolute; z-index: 21; top: 4px; left: 6px; }
+.window { background: var(--behind); --lead: 134px; }
+.wayHome { position: absolute; z-index: 21; top: 4px; left: 6px; display: flex; }
 .wayHome button { font-size: 15px !important; }

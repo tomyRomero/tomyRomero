@@ -175,12 +175,12 @@ test('What was begun here is what the notifications speak of', async t => {
   assert.match(all[0], /Your message is still here.*Hi Tomy, I saw your desk/);
   assert.match(all[1], /7 in a row on my hoop/);
 
-  // A project's own page and back leaves it in the form as well
+  // Opening a project and going back leaves it in the form as well
   await p.keyboard.press('Escape');
   await cover.waitFor({ state: 'hidden' });
   await p.locator('nav [data-app="work"]').tap();
   await p.locator('#m-work a[href^="/project/"]').first().tap();
-  await p.waitForURL('**/project/**');
+  await p.waitForURL(/#StoreOperations$/);
   await p.waitForTimeout(500);
   await p.goBack();
   await p.locator('#m-work').waitFor();

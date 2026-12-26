@@ -40,6 +40,19 @@ for (const [device, viewport] of [['phone', { width: 390, height: 664 }], ['smal
   });
 }
 
+test('The wall goes dark and light with the rest while the game is on', async t => {
+  const p = await pageFor(t, { phone: true });
+  const { court } = await pickUp(p);
+  const wall = () => court.locator('canvas').evaluate(el => [...el.getContext('2d').getImageData(6, el.height * .4, 1, 1).data].slice(0, 3));
+  const light = ([r, g, b]) => r + g + b;
+  await still(p);
+  const evening = await wall();
+  await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+  await still(p);
+  const day = await wall();
+  assert(light(evening) < 300 && light(day) > 400, `${evening} then ${day}`);
+});
+
 test('On a phone the ball is pulled down to put it back, and a short pull keeps the game', async t => {
   const p = await pageFor(t, { phone: true, motion: true, viewport: { width: 390, height: 664 } });
   const { desk, court, ball: [x, y] } = await pickUp(p);
@@ -99,7 +112,7 @@ for (const path of ['/desk', '/mac?app=desk']) {
     }), 'Missed');
 
     // On the way back, Space is the button's
-    await desk.getByRole('button', { name: 'Back to my desk' }).focus();
+    await desk.getByRole('button', { name: 'Back to My Desk' }).focus();
     await p.keyboard.press(' ');
     await p.locator('[data-shape]:not([data-held])').waitFor();
   });

@@ -7,6 +7,7 @@ import { colorBars, still, useIsoLayoutEffect } from '@/components/effects';
 import { isTraversal, openedFrom, useLeave } from '@/components/nav';
 import { Grip, farEnough, type Way } from '@/components/pull';
 import type { DeskHandle } from '@/components/table/Table';
+import { useDevice } from './Device';
 import { reveal, settle } from './reveal';
 import { DESK_TILE, KEEP_SCROLL, MAC_SCREEN, RATIO, SCROLL_KEY, SECTIONS } from './shared';
 import s from './home.module.css';
@@ -72,19 +73,23 @@ export default function Stage({ page, children }: { page: ReactNode; children: R
   const view = VIEWS[usePathname()] ?? 'home';
   const router = useRouter();
   const leave = useLeave();
+  const device = useDevice();
   const scroller = useRef<HTMLDivElement>(null);
   const mac = useRef<HTMLDivElement | null>(null);
+  const boot = useRef<HTMLDivElement>(null);
   const desk = useRef<HTMLDivElement | null>(null);
   const table = useRef<DeskHandle | null>(null);
   const shown = useRef(view);
   const opener = useRef<HTMLElement | null>(null);
   const macFrom = useRef<View>(view);
   const [first] = useState(view);
+  const [alone, setAlone] = useState(view !== 'home');   // the page's pictures wait for the Mac or the desk it opened on
   // Each loads when it is first needed, or once the page has gone quiet
   const [macLive, setMacLive] = useState(view === 'mac');
   const [deskLive, setDeskLive] = useState(view === 'desk');
   const [deskOn, setDeskOn] = useState(view === 'desk');
 
+  if (view === 'home' && alone) setAlone(false);
   if (view === 'mac' && !macLive) setMacLive(true);
   if (view === 'desk' && !deskLive) setDeskLive(true);
   if (view === 'desk' && !deskOn) setDeskOn(true);
@@ -242,6 +247,14 @@ export default function Stage({ page, children }: { page: ReactNode; children: R
   }, []);
 
   useEffect(() => {
+    if (!alone) return;
+    let timer = 0;
+    const soon = () => { timer = window.setTimeout(() => setAlone(false), 1500); };
+    if (document.readyState === 'complete') soon(); else addEventListener('load', soon, { once: true });
+    return () => { clearTimeout(timer); removeEventListener('load', soon); };
+  }, [alone]);
+
+  useEffect(() => {
     if (macLive) return;
     let idle = 0, late = 0;
     const wake = () => setMacLive(true);
@@ -257,6 +270,38 @@ export default function Stage({ page, children }: { page: ReactNode; children: R
       if ('cancelIdleCallback' in window) cancelIdleCallback(idle); else clearTimeout(idle);
     };
   }, [macLive]);
+
+  // In its tile the Mac stays behind the wallpaper there until its own pictures
+  // are in, so that it never shows with holes
+  useEffect(() => {
+    const el = boot.current;
+    if (!macLive || !el || first === 'mac') return;
+    const tile = mac.current!, last = performance.now() + 5000;
+    let timer = 0;
+    const look = () => {
+      const edge = tile.getBoundingClientRect();
+      const drawn = Array.from(el.querySelectorAll('img')).filter(img => {
+        const r = img.getBoundingClientRect();
+        return r.width && r.right > edge.left && r.left < edge.right && r.bottom > edge.top && r.top < edge.bottom;
+      });
+      if ((drawn.length && drawn.every(img => img.complete)) || performance.now() > last) el.dataset.whole = '';
+      else timer = window.setTimeout(look, 120);
+    };
+    look();
+    return () => clearTimeout(timer);
+  }, [macLive, first]);
+
+  // The browser fetches a lazy picture in here only as it comes into view, so
+  // they are asked for a screen ahead, once the page itself is in
+  useEffect(() => {
+    if (alone) return;
+    const near = new IntersectionObserver(seen => {
+      for (const { isIntersecting, target } of seen) if (isIntersecting) { (target as HTMLImageElement).loading = 'eager'; near.unobserve(target); }
+    }, { root: scroller.current, rootMargin: '100%' });
+    const start = () => scroller.current!.querySelectorAll(`.${s.page} img[loading='lazy']`).forEach(img => near.observe(img));
+    if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
+    return () => { near.disconnect(); removeEventListener('load', start); };
+  }, [alone]);
 
   useEffect(() => {
     if (deskLive) return;
@@ -288,7 +333,7 @@ export default function Stage({ page, children }: { page: ReactNode; children: R
 
   return (
     <>
-      <div ref={scroller} className={s.scroller} data-view={view}>
+      <div ref={scroller} className={s.scroller} data-view={view} data-alone={alone || undefined}>
         <script dangerouslySetInnerHTML={{ __html: RATIO }} />
         <div
           ref={el => inert(el, view !== 'home')} className={s.page}
@@ -298,15 +343,15 @@ export default function Stage({ page, children }: { page: ReactNode; children: R
         </div>
         <div
           ref={el => { mac.current = el; inert(el, view !== 'mac'); }} tabIndex={-1}
-          className={`${s.mac} ${view === 'mac' ? s.on : ''}`} role="region" aria-label="Tomy's Mac"
+          className={`${s.mac} ${view === 'mac' ? s.on : ''}`} role="region" aria-label={device}
         >
-          {macLive && <div className={first === 'mac' ? undefined : s.boot}><Desktop active={view === 'mac'} out={out} /></div>}
+          {macLive && <div ref={boot} className={first === 'mac' ? undefined : s.boot}><Desktop active={view === 'mac'} out={out} /></div>}
         </div>
         <script dangerouslySetInnerHTML={{ __html: KEEP_SCROLL }} />
       </div>
       <div
         ref={el => { desk.current = el; inert(el, view !== 'desk'); }} tabIndex={-1}
-        className={s.desk} hidden={!deskOn} role="region" aria-label="Tomy's desk"
+        className={s.desk} hidden={!deskOn} role="region" aria-label="My Desk"
       >
         <div className={s.deskIn}>
           {deskLive && <Table active={view === 'desk'} stage={{ handle: table, lend, takeBack }} />}

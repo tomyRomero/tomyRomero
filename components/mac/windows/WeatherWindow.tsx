@@ -223,7 +223,7 @@ export default function WeatherWindow({ nav }: { nav?: React.ReactNode }) {
             <Card title="Forecast">
               <p style={{ fontSize: 14, lineHeight: 1.5 }}>The forecast isn&apos;t loading right now.</p>
               <button onClick={() => loadWeather()} style={{
-                marginTop: 10, height: 30, padding: '0 14px', borderRadius: 8, fontSize: 13, fontWeight: 600,
+                marginTop: 10, height: 30, padding: '0 14px', borderRadius: 15, fontSize: 13, fontWeight: 600,
                 background: 'rgba(255,255,255,.2)', color: '#fff',
               }}>Try Again</button>
             </Card>

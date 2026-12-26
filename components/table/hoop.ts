@@ -1,4 +1,5 @@
 import { still } from '@/components/effects';
+import { isDark, watchTheme } from '@/components/theme';
 import { keepStreak } from '@/components/visit';
 import { clamp } from '@/components/spring';
 import { CM } from './things';
@@ -17,6 +18,11 @@ const ART = { x: 4, y: -26, size: 52 };                 // what the pictures cov
 const FRAMES = 24, ACROSS = 6, FRAME = 256;             // the ball's pictures, a full turn
 const NUMBER = { z: 7.5, wide: 7.2, tall: 5.4 };        // the square it is in, from its middle
 const FULL = 0.9;                                       // seconds the space bar takes to full strength
+
+// The wall and the desk under it, by day and in the evening, when --desk-dim
+// darkens all of the canvas a little more
+const DAY = { wall: '#22c1c6', glow: 'rgba(255, 255, 255, .2)', desk: '#57d1d4', seam: 'rgba(0, 128, 136, .42)' };
+const EVENING = { wall: '#0f5b65', glow: 'rgba(62, 196, 200, .3)', desk: '#1a7480', seam: 'rgba(0, 28, 34, .5)' };
 
 const plus = (a: Vec, b: Vec, times = 1) => a.map((n, i) => n + b[i] * times) as Vec;
 const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -70,6 +76,7 @@ type Told = {
 
 export class Hoop {
   private c: CanvasRenderingContext2D;
+  private light = DAY;
   private scene = document.createElement('canvas');     // everything that never moves
   private width = 0;
   private height = 0;
@@ -105,6 +112,7 @@ export class Hoop {
   private last = 0;
   private visit = 0;
   private events = new AbortController();
+  private unwatch = watchTheme(() => { if (this.ball !== 'away') { this.drawScene(); this.wake(); } });
 
   constructor(private canvas: HTMLCanvasElement, private told: Told) {
     this.c = canvas.getContext('2d')!;
@@ -157,7 +165,7 @@ export class Hoop {
     this.wake();
     return from;
   }
-  dispose() { this.visit++; cancelAnimationFrame(this.frame); this.events.abort(); }
+  dispose() { this.visit++; cancelAnimationFrame(this.frame); this.events.abort(); this.unwatch(); }
 
   private reset() {
     this.keys = this.pull = this.grip = null;
@@ -464,17 +472,18 @@ export class Hoop {
     const c = this.scene.getContext('2d')!, { width, height, at: { k, x, y }, ratio } = this, line = this.see([0, WALL, this.at.desk])[1];
     const shade = (to: CanvasGradient, stops: [number, string][]) => { stops.forEach(s => to.addColorStop(...s)); return to; };
     const art = (name: 'back' | 'shadow') => c.drawImage(pictures[name]!, x + (ART.x - ART.size / 2) * k, y - (ART.y + ART.size / 2) * k, ART.size * k, ART.size * k);
+    const { wall, glow, desk, seam } = this.light = isDark() ? EVENING : DAY, none = (color: string) => color.replace(/[\d.]+\)$/, '0)');
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
-    c.fillStyle = '#22c1c6';
+    c.fillStyle = wall;
     c.fillRect(0, 0, width, height);
-    c.fillStyle = shade(c.createRadialGradient(width * 0.18, 0, 0, width * 0.18, 0, Math.max(width, height) * 0.8), [[0, 'rgba(255, 255, 255, .2)'], [1, 'rgba(255, 255, 255, 0)']]);
+    c.fillStyle = shade(c.createRadialGradient(width * 0.18, 0, 0, width * 0.18, 0, Math.max(width, height) * 0.8), [[0, glow], [1, none(glow)]]);
     c.fillRect(0, 0, width, line);
     c.globalAlpha = 0.6;
     art('shadow');       // the board's
     c.globalAlpha = 1;
-    c.fillStyle = '#57d1d4';
+    c.fillStyle = desk;
     c.fillRect(0, line, width, height - line);
-    c.fillStyle = shade(c.createLinearGradient(0, line, 0, line + 7 * k), [[0, 'rgba(0, 128, 136, .42)'], [1, 'rgba(0, 128, 136, 0)']]);
+    c.fillStyle = shade(c.createLinearGradient(0, line, 0, line + 7 * k), [[0, seam], [1, none(seam)]]);
     c.fillRect(0, line, width, 7 * k);
     art('back');
   }
@@ -580,7 +589,7 @@ export class Hoop {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, this.canvas.width, this.canvas.height);
     c.globalAlpha = this.seen;
-    c.fillStyle = '#57d1d4';
+    c.fillStyle = this.light.desk;
     c.fillRect(0, this.canvas.height - Math.round(up * ratio), this.canvas.width, this.canvas.height);
     c.drawImage(this.scene, 0, -Math.round(up * ratio));
     c.globalAlpha = 1;

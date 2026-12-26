@@ -225,7 +225,7 @@ export default function MenuBar({ active: inUse, dark, setDark, wins, dispatch, 
     { category: 'Links', label: 'LinkedIn', desc: ME.linkedin, glyph: 'linkedin', action: () => { window.open(ME.linkedin, '_blank', 'noopener,noreferrer'); done(); } },
     { category: 'Links', label: 'Email',    desc: ME.email,    glyph: 'email',    action: () => { window.location.href = `mailto:${ME.email}`; done(); } },
     { category: 'Actions', label: dark ? 'Light Mode' : 'Dark Mode', desc: 'Toggle light and dark mode', glyph: 'moon', keywords: 'dark light theme appearance', action: () => { setDark(d => !d); done(); } },
-    { category: 'Actions', label: 'Classic View', desc: 'Back to the page', glyph: 'resume', keywords: 'home website exit leave', action: () => { done(); leave(); } },
+    { category: 'Actions', label: 'Classic', desc: 'Back to the page', glyph: 'resume', keywords: 'view home website exit leave', action: () => { done(); leave(); } },
     { category: 'Actions', label: 'Open All', desc: 'Open all windows', glyph: 'grid', action: () => { dispatch({ type: 'OPEN_ALL' }); done(); } },
   ];
 
@@ -421,7 +421,7 @@ export default function MenuBar({ active: inUse, dark, setDark, wins, dispatch, 
       id: 'view', label: 'View', items: [
         { label: dark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
           action: () => { setDark(d => !d); close(); } },
-        { label: 'Classic View',
+        { label: 'Classic',
           action: () => { close(); leave(); } },
         { div: true },
         { label: isFS ? 'Exit Full Screen' : 'Enter Full Screen',
@@ -561,7 +561,7 @@ export default function MenuBar({ active: inUse, dark, setDark, wins, dispatch, 
                               display: 'flex', alignItems: 'center', gap: 12,
                               width: 'calc(100% - 12px)', margin: '0 6px',
                               padding: '8px 12px', border: 'none', cursor: 'pointer',
-                              background: isSel ? tk.hlColor : 'transparent', borderRadius: 8,
+                              background: isSel ? tk.select : 'transparent', borderRadius: 8,
                               transition: 'background .1s',
                               fontFamily: 'var(--font-sans), sans-serif',
                               textAlign: 'left' as const,
@@ -640,7 +640,7 @@ export default function MenuBar({ active: inUse, dark, setDark, wins, dispatch, 
                   fontFamily: 'var(--font-sans), sans-serif',
                   fontWeight: menu.bold ? 600 : 400,
                   fontSize: menu.id === 'apple' ? 17 : 13,
-                  background: active === menu.id ? tk.hlColor : 'transparent',
+                  background: active === menu.id ? tk.select : 'transparent',
                   color: active === menu.id ? '#fff' : tk.text,
                   borderRadius: active === menu.id ? 5 : 0,
                   transition: 'background .1s, color .1s',
@@ -675,7 +675,7 @@ export default function MenuBar({ active: inUse, dark, setDark, wins, dispatch, 
                           onClick={() => { item.action?.(); setActive(null); }}
                           onMouseEnter={e => {
                             if (!item.disabled) {
-                              e.currentTarget.style.background = tk.hlColor;
+                              e.currentTarget.style.background = tk.select;
                               e.currentTarget.style.color = '#fff';
                             }
                           }}
@@ -723,10 +723,10 @@ export default function MenuBar({ active: inUse, dark, setDark, wins, dispatch, 
               height: 22, padding: '0 10px 0 6px', marginRight: 6, borderRadius: 6, display: 'flex', alignItems: 'center', gap: 3,
               fontSize: 13, fontWeight: 600, color: tk.text, background: tk.pillBg, whiteSpace: 'nowrap', transition: 'background .15s, color .15s',
             }}
-            onMouseEnter={e => { e.currentTarget.style.background = tk.hlColor; e.currentTarget.style.color = '#fff'; }}
+            onMouseEnter={e => { e.currentTarget.style.background = tk.select; e.currentTarget.style.color = '#fff'; }}
             onMouseLeave={e => { e.currentTarget.style.background = tk.pillBg; e.currentTarget.style.color = tk.text; }}
           >
-            <ChevronLeft s={15} />Classic view
+            <ChevronLeft s={15} />Classic
           </button>
           <div style={{ position: 'relative' }}>
             <button
@@ -1029,7 +1029,7 @@ export default function MenuBar({ active: inUse, dark, setDark, wins, dispatch, 
                                 ? tk.textMuted
                                 : tk.text,
                           fontWeight: isToday ? 700 : 400,
-                          background: isToday ? tk.hlColor : 'transparent',
+                          background: isToday ? tk.select : 'transparent',
                           borderRadius: isToday ? '50%' : 0,
                           width: 28, height: 28,
                           display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -1050,7 +1050,7 @@ export default function MenuBar({ active: inUse, dark, setDark, wins, dispatch, 
                           setCalView({ year: n.getFullYear(), month: n.getMonth() });
                         }}
                         style={{
-                          width: '100%', padding: '7px', borderRadius: 8,
+                          width: '100%', padding: '7px', borderRadius: 16,
                           border: `1px solid ${tk.divider}`,
                           background: 'transparent', cursor: 'pointer',
                           fontSize: 12, color: tk.accent, fontWeight: 500,

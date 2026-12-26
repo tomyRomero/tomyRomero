@@ -374,7 +374,7 @@ export default function TerminalWindow({
         return;
       }
       case 'skills':
-        push({ cmd: line, out: Object.entries(skills).map(([k, v]) => `${k.padEnd(13)} ${v.join(', ')}`).join('\n') });
+        push({ cmd: line, out: Object.entries(skills).map(([k, v]) => `${k.padEnd(15)} ${v.join(', ')}`).join('\n') });
         return;
       case 'education':
       case 'certs':
@@ -383,7 +383,7 @@ export default function TerminalWindow({
           out: [
             ...education.map(e => `${e.institution} (${e.years})\n  ${e.degree} in ${e.field}`),
             '',
-            'Certifications:',
+            'Certificates:',
             ...certifications.map(c => `  - ${c.name} (${c.issuer}, ${c.issued})`),
           ].join('\n'),
         });
