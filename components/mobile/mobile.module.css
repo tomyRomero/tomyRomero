@@ -66,3 +66,22 @@
   right: 16px;
   font-size: 18px;
 }
+.code, .open {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.code {
+  position: relative;
+  z-index: 1;
+  background: rgba(118, 118, 128, .16);
+}
+.open { background: var(--solid); color: #fff; }
+/* Over the whole card, so that anywhere on it but the code opens the project. The
+   bar it is in keeps the card's own box for it by not being positioned. */
+.open::after { content: ''; position: absolute; inset: 0; border-radius: 22px; }

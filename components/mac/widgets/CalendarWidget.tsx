@@ -18,10 +18,14 @@ function useToday() {
   return today;
 }
 
-export default function CalendarWidget({ dark, onPress }: { dark: boolean; onPress: () => void }) {
+// Without a calendar to open, pressing it turns to the next month.
+// day: this month shows as today alone.
+export default function CalendarWidget({ dark, onPress, day = false }: { dark: boolean; onPress?: () => void; day?: boolean }) {
   const tk = T(dark);
   const today = useToday();
-  const y = today.getFullYear(), m = today.getMonth(), d = today.getDate();
+  const [ahead, setAhead] = useState(0);
+  const shown = new Date(today.getFullYear(), today.getMonth() + ahead, 1);
+  const y = shown.getFullYear(), m = shown.getMonth(), d = ahead ? 0 : today.getDate();
   const first = new Date(y, m, 1).getDay();
   const days = new Date(y, m + 1, 0).getDate();
   const cells: (number | null)[] = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
@@ -29,12 +33,20 @@ export default function CalendarWidget({ dark, onPress }: { dark: boolean; onPre
   // Apple's red, a shade deeper where white text sits on it or it sits on light glass
   const red  = dark ? '#ff453a' : '#d70015';
   const ring = dark ? '#e0241b' : '#d70015';
-  const month = today.toLocaleDateString('en-US', { month: 'long' });
+  const month = shown.toLocaleDateString('en-US', { month: 'long' });
   const full = today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   const rows = cells.length / 7;
 
   return (
-    <WidgetFrame dark={dark} w={S} h={S} label={`Calendar: ${full}. Open Calendar`} onPress={onPress}>
+    <WidgetFrame dark={dark} w={S} h={S} onPress={onPress ?? (() => setAhead(n => (n + 1) % 12))}
+      label={onPress ? `Calendar: ${full}. Open Calendar` : `Calendar: ${ahead ? `${month} ${y}` : full}. Show the next month`}>
+      {day && !ahead ? (
+        <div style={{ height: '100%', padding: '15px 17px', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ fontSize: 18, lineHeight: '22px', fontWeight: 700, color: red }}>{today.toLocaleDateString('en-US', { weekday: 'long' })}</div>
+          <div style={{ marginBlock: 'auto', fontSize: 82, lineHeight: 1, fontWeight: 500, letterSpacing: '-.05em' }}>{d}</div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: tk.textMuted }}>{month}</div>
+        </div>
+      ) : (
       <div style={{ height: '100%', padding: '13px 11px 11px', display: 'flex', flexDirection: 'column' }}>
         <div style={{ fontSize: 12.5, lineHeight: '15px', fontWeight: 700, color: red, padding: '0 4px' }}>
           {month}
@@ -59,6 +71,7 @@ export default function CalendarWidget({ dark, onPress }: { dark: boolean; onPre
           ))}
         </div>
       </div>
+      )}
     </WidgetFrame>
   );
 }

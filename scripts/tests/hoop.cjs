@@ -35,9 +35,23 @@ for (const [device, viewport] of [['phone', { width: 390, height: 664 }], ['smal
     const flick = dx => () => finger(p, line(x, y, x + dx, y - 150, 6, 11));
     assert.equal(await shot(p, court, flick(0)), 'In. 1 in a row');
     assert.equal(await shot(p, court, flick(5)), 'In. 2 in a row');
+    assert.equal(await p.evaluate(() => localStorage.getItem('hoop-best')), '2');   // the iPhone speaks of it
     assert.equal(await shot(p, court, flick(110)), 'Missed');
   });
 }
+
+test('The wall goes dark and light with the rest while the game is on', async t => {
+  const p = await pageFor(t, { phone: true });
+  const { court } = await pickUp(p);
+  const wall = () => court.locator('canvas').evaluate(el => [...el.getContext('2d').getImageData(6, el.height * .4, 1, 1).data].slice(0, 3));
+  const light = ([r, g, b]) => r + g + b;
+  await still(p);
+  const evening = await wall();
+  await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+  await still(p);
+  const day = await wall();
+  assert(light(evening) < 300 && light(day) > 400, `${evening} then ${day}`);
+});
 
 test('On a phone the ball is pulled down to put it back, and a short pull keeps the game', async t => {
   const p = await pageFor(t, { phone: true, motion: true, viewport: { width: 390, height: 664 } });
@@ -78,11 +92,18 @@ for (const path of ['/desk', '/mac?app=desk']) {
     // Let go over the wallpaper, it does not clear the Mac's windows away
     assert.deepEqual(await court.locator('canvas').boundingBox(), box);
 
-    // Held for as long as it takes to be strong enough. A slow computer may miss that.
-    const space = async () => { await p.keyboard.down(' '); await p.waitForTimeout(430); await p.keyboard.up(' '); };
-    let said;
-    for (let i = 0; i < 4 && !said?.startsWith('In.'); i++) said = await shot(p, court, space);
-    assert.match(said, /^In\. /);
+    // Held for as long as it takes to be strong enough, by the game's own clock: a
+    // frame counts for 34 ms at most, so a slow computer holds it for longer.
+    const space = async () => {
+      await p.keyboard.down(' ');
+      await p.evaluate(() => new Promise(done => {
+        let held = 0, last = performance.now();
+        const tick = now => { held += Math.min(34, Math.max(0, now - last)); last = now; if (held < 420) requestAnimationFrame(tick); else done(); };
+        requestAnimationFrame(tick);
+      }));
+      await p.keyboard.up(' ');
+    };
+    assert.match(await shot(p, court, space), /^In\. /);
     assert.equal(await shot(p, court, async () => {
       await p.keyboard.down('ArrowRight');
       await p.waitForTimeout(1300);
@@ -91,7 +112,7 @@ for (const path of ['/desk', '/mac?app=desk']) {
     }), 'Missed');
 
     // On the way back, Space is the button's
-    await desk.getByRole('button', { name: 'Back to my desk' }).focus();
+    await desk.getByRole('button', { name: 'Back to My Desk' }).focus();
     await p.keyboard.press(' ');
     await p.locator('[data-shape]:not([data-held])').waitFor();
   });

@@ -31,8 +31,8 @@ test('Switching windows in the Dock preserves the Spotlight project and search q
   await projects.getByRole('heading', { name: 'Mobile apps', exact: true }).waitFor();
   assert.equal(await search.inputValue(), 'Sparks');
   await search.clear();
-  await projects.getByRole('button', { name: /^All Projects/ }).click();
-  await projects.getByRole('heading', { name: 'All Projects', exact: true }).waitFor();
+  await projects.getByRole('button', { name: /^All projects/ }).click();
+  await projects.getByRole('heading', { name: 'All projects', exact: true }).waitFor();
   assert.equal(await search.inputValue(), '');
   await projects.getByText('3 projects').waitFor();
 });
@@ -46,7 +46,7 @@ test('Desktop Spotlight opens each project and Back returns to the project list'
     await spotlightProject(p, title);
     await projects.getByRole('heading', { name: title, exact: true }).first().waitFor();
     await projects.getByRole('button', { name: 'Back', exact: true }).click();
-    await projects.getByRole('heading', { name: 'All Projects', exact: true }).waitFor();
+    await projects.getByRole('heading', { name: 'All projects', exact: true }).waitFor();
   }
 });
 
@@ -98,12 +98,14 @@ test("Everything to tap on a project's page has room for a finger", async t => {
   for (const button of await p.getByRole('dialog').getByRole('button').all()) assert(await roomy(button), await button.getAttribute('aria-label'));
 });
 
-test("A project's name fits the smallest phone", async t => {
+test("A project's name and its bar fit the smallest phone", async t => {
   const p = await pageFor(t, { phone: true, viewport: { width: 320, height: 568 } });
   for (const title of ['StoreOperations', 'ArtifyMe', 'Sparks']) {
     await p.goto(`/project/${title}`);
     const name = p.getByRole('heading', { name: title, exact: true, level: 1 });
     assert(await name.evaluate(el => el.scrollWidth <= el.clientWidth), title);
+    const resume = await p.getByRole('link', { name: 'Resume' }).boundingBox();
+    assert(resume.x + resume.width <= 320 - 12, `Resume ends at ${resume.x + resume.width}`);
   }
 });
 

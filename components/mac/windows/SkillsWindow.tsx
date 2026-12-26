@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { T } from '../tokens';
 import { coreSkills, skills, skillsUsed, experiences, projects, homeShots, isTallShot, type SkillName } from '@/constants';
@@ -136,7 +136,8 @@ export default function SkillsWindow({ dark, onOpen }: { dark: boolean; onOpen: 
       {names.map(name => (
         <button key={name} className={s.app} data-name={name} onClick={() => open({ kind: 'skill', name })}>
           <SkillBadge name={name} size={46} />
-          <span><b>{name}</b><small>{usedLine(name)}</small></span>
+          {/* It can go on to a second line after its slash */}
+          <span><b>{name.split('/').map((part, i) => i ? <Fragment key={part}>/<wbr />{part}</Fragment> : part)}</b><small>{usedLine(name)}</small></span>
           <span className={s.open}>Open</span>
         </button>
       ))}
@@ -227,7 +228,7 @@ export default function SkillsWindow({ dark, onOpen }: { dark: boolean; onOpen: 
   }
 
   const vars = {
-    '--pane': tk.pane, '--line': tk.sep, '--soft': tk.label2, '--fill': tk.fill, '--accent': tk.accent, '--solid': tk.select,
+    '--pane': tk.pane, '--line': tk.sep, '--soft': tk.label2, '--fill': tk.fill, '--accent': tk.accent,
   } as React.CSSProperties;
 
   return (

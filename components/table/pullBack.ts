@@ -1,6 +1,7 @@
 import { atTop, farEnough, watchPull } from '@/components/pull';
 import type { Springs } from './springs';
-import { clamp, type ThingName, type upClose } from './things';
+import { clamp } from '@/components/spring';
+import type { ThingName, upClose } from './things';
 
 type Close = ReturnType<typeof upClose>;
 

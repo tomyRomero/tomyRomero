@@ -17,7 +17,7 @@ export default function ExperienceScreen({ dark }: { dark: boolean }) {
         <RoleTimeline
           dark={dark} selected={open ?? undefined}
           onSelect={c => setOpen(o => (o === c ? null : c))}
-          muted={{ text: tk.label2, track: dark ? 'rgba(255,255,255,.12)' : '#e8e8ed', tick: 'transparent', knob: dark ? '#1c1c1e' : '#fff' }}
+          muted={{ text: tk.label2, track: dark ? 'rgba(255,255,255,.12)' : '#e8e8ed', tick: 'transparent', knob: 'var(--mobile-group)' }}
         />
       </div>
 
@@ -86,7 +86,7 @@ export default function ExperienceScreen({ dark }: { dark: boolean }) {
         ))}
       </div>
 
-      <GroupLabel dark={dark}>Certifications</GroupLabel>
+      <GroupLabel dark={dark}>Certificates</GroupLabel>
       <div className={styles.group}>
         {certifications.map((c, i) => (
           <a key={c.name} href={c.url} target="_blank" rel="noopener noreferrer" className={styles.row} style={{ color: tk.label }}>

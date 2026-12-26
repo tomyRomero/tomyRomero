@@ -27,6 +27,15 @@ html { background: #f6f4ee; }
 html[data-theme="light"] { background: #f6f4ee; }
 html[data-theme="dark"] { background: #0e0f12; }
 
+/* The blue under every solid button and selection, and the hand photo captions
+   and the note are written in */
+:root { --solid: #0560c8; --hand: 'Bradley Hand', 'Segoe Print', 'Marker Felt', cursive; }
+:root[data-theme="dark"] { --solid: #1668d9; }
+
+/* The desk by day, and in the evening with the lights lower */
+:root { --desk: #22c1c6; --desk-glow: radial-gradient(120% 110% at 18% 0, rgba(255, 255, 255, .2), transparent 60%); --desk-dim: none; }
+:root[data-theme="dark"] { --desk: #07343d; --desk-glow: radial-gradient(75% 90% at 24% 6%, #1c7f86, #0d4f58 52%, #07343d); --desk-dim: brightness(.87); }
+
 /* Placeholder color for both themes */
 ::placeholder {
   color: #585e6a;

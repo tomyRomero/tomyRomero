@@ -1,6 +1,8 @@
 const PATHS = {
   download: <path d="M12 4v11m-4.5-4 4.5 4.5 4.5-4.5M5 20h14" />,
   mac:      <><rect x="4" y="5" width="16" height="11" rx="1.8" /><path d="M2 19.5h20" /></>,
+  iphone:   <><rect x="6.5" y="2.5" width="11" height="19" rx="3" /><path d="M10.5 5.5h3" /></>,
+  ipad:     <><rect x="4.5" y="2.5" width="15" height="19" rx="2.6" /><path d="M10 18.4h4" /></>,
   grow:     <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />,
   close:    <path d="M6 6l12 12M18 6 6 18" />,
   back:     <path d="M15 5l-7 7 7 7" />,
@@ -21,9 +23,9 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
-export default function Icon({ name, s = 19, w = 1.9 }: { name: IconName; s?: number; w?: number }) {
+export default function Icon({ name, s = 19, w = 1.9, className }: { name: IconName; s?: number; w?: number; className?: string }) {
   return (
-    <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className={className} width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {PATHS[name]}
     </svg>
   );

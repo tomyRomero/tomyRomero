@@ -9,10 +9,10 @@ import { S } from '../winTypes';
 // Turns through Tomy's own photos. Hover pauses, scroll or arrow keys advance,
 // click opens Photos.
 const TURN_MS = 7000;
-const order = widgetPhotos.map(({ img, title }) => ({ src: img.src, w: img.width, h: img.height, title }));
+const order = widgetPhotos.map(({ img, title, x = '50%' }) => ({ src: img.src, w: img.width, h: img.height, title, x }));
 
-export default function PhotosWidget({ dark, onOpen, fluid = false }: {
-  dark: boolean; onOpen: (id: string) => void; fluid?: boolean;
+export default function PhotosWidget({ dark, onOpen, fluid = false, scale = 1 }: {
+  dark: boolean; onOpen: (id: string) => void; fluid?: boolean; scale?: number;   // scale: how many times S it fills
 }) {
   const [idx, setIdx] = useState(0);
   const [held, setHeld] = useState(false);
@@ -24,7 +24,7 @@ export default function PhotosWidget({ dark, onOpen, fluid = false }: {
 
   useEffect(() => {
     if (held || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const id = setInterval(() => { if (!document.hidden) turn(1); }, TURN_MS);
+    const id = setInterval(() => { if (!document.hidden && !layers.current?.closest('[inert]')) turn(1); }, TURN_MS);
     return () => clearInterval(id);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [held, idx]);
@@ -63,8 +63,8 @@ export default function PhotosWidget({ dark, onOpen, fluid = false }: {
             }}>
               <Image
                 // a wide shot cropped to the square renders wider than the tile
-                src={p.src} alt="" fill sizes={`${Math.ceil(S * Math.max(1, p.w / p.h))}px`} priority={p === order[0]}
-                style={{ objectFit: 'cover', objectPosition: 'center 30%' }}
+                src={p.src} alt="" fill sizes={`${Math.ceil(S * scale * Math.max(1, p.w / p.h))}px`} priority={p === order[0]}
+                style={{ objectFit: 'cover', objectPosition: `${p.x} 30%` }}
               />
             </div>
           );

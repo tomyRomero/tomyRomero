@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 // The same content as the page, so search engines keep the page
 export const metadata: Metadata = {
-  title: 'Mac view',
+  title: 'My Mac',
   description: 'My portfolio as a working Mac: open windows, search, draw, and ask in SQL.',
   alternates: { canonical: '/' },
 };

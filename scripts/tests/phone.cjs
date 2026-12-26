@@ -1,8 +1,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { pageFor, interactive } = require('./browser.cjs');
+const { MAC, pageFor, interactive } = require('./browser.cjs');
 
-test('An app on the phone runs to the bottom edge, with no home bar drawn on it', async t => {
+test('An app on the phone runs to the bottom edge, under the home bar', async t => {
   const p = await pageFor(t, { phone: true });
   await p.goto('/mac');
   await interactive(p);
@@ -10,13 +10,7 @@ test('An app on the phone runs to the bottom edge, with no home bar drawn on it'
     await p.locator(`nav [data-app=${app}]`).tap();
     const screen = p.locator(`#m-${app}`);
     await screen.waitFor();
-    assert(await screen.evaluate(el => {
-      const at = document.elementFromPoint(innerWidth / 2, innerHeight - 6);
-      return el.contains(at) && ![...document.querySelectorAll('div, span')].some(x => {
-        const r = x.getBoundingClientRect();
-        return r.width > 100 && r.width < 200 && r.height > 3 && r.height < 7 && r.top > innerHeight - 30;
-      });
-    }), app);
+    assert(await screen.evaluate(el => el.contains(document.elementFromPoint(30, innerHeight - 6))), app);
     await screen.locator('[data-home]').tap();
     await screen.waitFor({ state: 'hidden' });
   }
@@ -32,7 +26,7 @@ test('The whole home screen shows at once on every phone and tablet, each way up
     await p.evaluate(() => document.fonts.ready);
     const found = await p.locator('nav:has([data-app=work])').evaluate(nav => {
       const home = nav.closest('[class*="home_home"]'), wrong = [];
-      const all = [...home.querySelectorAll('button, a')];
+      const all = [...home.querySelectorAll('button, a')].filter(el => !el.closest('[inert]'));
       for (const el of all) {
         const r = el.getBoundingClientRect(), name = el.getAttribute('aria-label') ?? el.textContent.trim();
         if (r.width < 44 || r.height < 44) wrong.push(`${name} is ${r.width} by ${r.height}`);
@@ -44,21 +38,20 @@ test('The whole home screen shows at once on every phone and tablet, each way up
     });
     assert.deepEqual(found.wrong, [], `At ${width} by ${height}`);
     assert.deepEqual(found.dock, ['About Me', 'Projects', 'Experience', 'Contact']);
-    for (const name of ['Resume', 'Email', 'StoreOperations', 'ArtifyMe', 'Sparks', 'Skills', 'My Desk', 'Photos', 'Weather', 'GitHub', 'LinkedIn', 'Classic view']) assert(found.names.includes(name), name);
+    for (const name of ['Resume', 'Email', 'StoreOperations', 'ArtifyMe', 'Sparks', 'Skills', 'My Desk', 'Photos', 'Weather', 'GitHub', 'LinkedIn', 'Classic']) assert(found.names.includes(name), name);
     await p.close();
   }
 });
 
-test('Short phones can reach Projects after returning from a card', async t => {
+test('Short phones can reach Projects after returning from a project', async t => {
   const p = await pageFor(t, { phone: true, viewport: { width: 320, height: 568 } });
   await p.goto('/mac');
   await interactive(p);
   await p.locator('nav [data-app=work]').click();
   const project = p.locator('#m-work a[href="/project/StoreOperations"]').first();
   await project.click();
-  await p.getByRole('button', { name: 'Portfolio' }).click();
+  await p.getByRole('region', { name: 'StoreOperations', exact: true }).getByRole('button', { name: 'Projects' }).click();
   await p.locator('#m-work').waitFor();
-  await interactive(p);
   await project.scrollIntoViewIfNeeded();
   await p.waitForFunction(el => {
     const b = el.getBoundingClientRect();
@@ -101,7 +94,7 @@ test('Projects on the phone keeps its filter and its place', async t => {
     await projects.locator('[data-home]').tap();
     await projects.waitFor({ state: 'hidden' });
   };
-  const links = projects.getByRole('link');
+  const links = projects.getByRole('link', { name: /^How I built it/ });
   const mobile = projects.getByRole('button', { name: 'Mobile', exact: true });
   const scroller = projects.locator('div').filter({ has: p.getByRole('heading', { name: 'Projects' }) }).first();
   await dockProjects.tap();
@@ -210,7 +203,7 @@ test('My Desk, Photos and Weather open from their own icons', async t => {
   const p = await pageFor(t, { phone: true });
   await p.goto('/mac');
   await interactive(p);
-  const mac = p.getByRole('region', { name: "Tomy's Mac" });
+  const mac = p.locator(MAC);
   for (const [id, name] of [['desk', 'My Desk'], ['photos', 'Photos'], ['weather', 'Weather']]) {
     const icon = mac.locator(`button[data-app=${id}]`);
     assert.equal((await icon.innerText()).trim(), name);
@@ -227,29 +220,30 @@ test('My Desk, Photos and Weather open from their own icons', async t => {
   const desk = p.locator('#m-desk');
   await desk.locator('[data-thing=badge]').press('Enter');
   await desk.getByRole('heading', { name: 'Software Engineer I' }).waitFor();
-  await desk.getByRole('button', { name: 'Back to my desk' }).tap();
+  await desk.getByRole('button', { name: 'Back to My Desk' }).tap();
   // The phone on it puts the app away: this already is the phone
-  await desk.locator('[data-thing=myphone]').press('Enter');
+  await desk.locator('[data-thing=iphone]').press('Enter');
   await desk.waitFor({ state: 'hidden' });
   assert.equal(new URL(p.url()).pathname, '/mac');
 });
 
-test('The bar an app is pulled by takes no taps from the buttons under it', async t => {
-  for (const [width, height] of [[320, 568], [390, 664], [844, 390], [820, 1100]]) {
+test('Whatever an app ends with can be scrolled clear of the home bar', async t => {
+  for (const [width, height] of [[320, 568], [402, 714], [844, 390], [820, 1100]]) {
     const p = await pageFor(t, { phone: true, viewport: { width, height } });
     await p.goto('/mac');
     await interactive(p);
-    const ids = await p.locator('button[data-app]').evaluateAll(all => [...new Set(all.map(el => el.dataset.app))]);
+    // All but the desk, which shows whole, and Classic, which is the page
+    const ids = await p.locator('button[data-app]').evaluateAll(all => [...new Set(all.map(el => el.dataset.app))].filter(id => id !== 'desk' && id !== 'classic'));
     for (const id of ids) {
       await p.locator(`button[data-app="${id}"]`).first().tap();
       const app = p.locator(`[id="m-${id}"]`);
       await app.waitFor();
       const covered = await app.evaluate(el => {
-        const bar = el.parentElement.querySelector(':scope > [data-grab]').getBoundingClientRect();
+        for (const x of el.querySelectorAll('*')) if (x.scrollHeight > x.clientHeight) x.scrollTop = x.scrollHeight;
+        const bar = document.querySelector('[data-bar] i').getBoundingClientRect();
         return [...el.querySelectorAll('button, a')].filter(x => {
-          const r = x.getBoundingClientRect(), y = Math.max(r.top, 12);
-          if (!r.width || r.top > 60 || r.bottom < 14 || r.right <= bar.left || r.left >= bar.right) return false;
-          return document.elementFromPoint((Math.max(r.left, bar.left) + Math.min(r.right, bar.right)) / 2, y)?.closest('[data-grab]');
+          const r = x.getBoundingClientRect();
+          return r.width && r.left < bar.right && r.right > bar.left && r.top < bar.bottom && r.bottom > bar.top && getComputedStyle(x).visibility === 'visible';
         }).map(x => x.getAttribute('aria-label') ?? x.textContent);
       });
       assert.deepEqual(covered, [], `${id} at ${width}`);
@@ -272,6 +266,42 @@ test("The moon on a project's app changes the theme and leaves the app open", as
     assert.equal(new URL(p.url()).hash, '#StoreOperations');
     assert(await moon.isVisible());
   }
+});
+
+test('Every app on the phone has the same dark behind it, and Home and the light switch in the same bar', async t => {
+  const p = await pageFor(t, { phone: true });
+  for (const id of ['about', 'work', 'experience', 'contact', 'skills', 'photos']) {
+    await p.goto(`/mac?app=${id}`);
+    const app = p.locator(`#m-${id}`);
+    await app.locator('[data-home]').waitFor();
+    const behind = await p.evaluate(() => document.elementsFromPoint(4, innerHeight - 60).map(x => getComputedStyle(x).backgroundColor).find(c => c !== 'rgba(0, 0, 0, 0)'));
+    assert.equal(behind, 'rgb(20, 20, 22)', id);
+    const { x, y } = await app.locator('[data-home]').boundingBox();
+    assert.deepEqual([x, y], [2, 0], id);
+    await app.getByRole('button', { name: /^Switch to/ }).waitFor();
+  }
+});
+
+test('The hint about swiping up waits for an app without buttons under it', async t => {
+  const p = await pageFor(t, { phone: true, motion: true });
+  await p.goto('/mac');
+  await interactive(p);
+  const shown = () => p.getByText('Swipe up to go home').evaluate(el => getComputedStyle(el.parentElement).opacity === '1');
+  for (const [id, seen] of [['contact', false], ['resume', false], ['experience', true]]) {
+    await p.locator(`button[data-app=${id}]`).first().tap();
+    await p.locator(`#m-${id}`).waitFor();
+    await p.waitForTimeout(1400);
+    assert.equal(await shown(), seen, id);
+    if (!seen) { await p.locator(`#m-${id} [data-home]`).tap(); await p.locator(`#m-${id}`).waitFor({ state: 'hidden' }); }
+  }
+});
+
+test('The albums in Photos are a finger tall on the phone', async t => {
+  const p = await pageFor(t, { phone: true });
+  await p.goto('/mac#photos');
+  await interactive(p);
+  const heights = await p.locator('#m-photos').getByRole('group', { name: 'Albums' }).getByRole('button').evaluateAll(all => all.map(x => x.getBoundingClientRect().height));
+  assert(heights.length > 3 && heights.every(h => h >= 44), String(heights));
 });
 
 test('On the smallest phone no name or address runs into another', async t => {

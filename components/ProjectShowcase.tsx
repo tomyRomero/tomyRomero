@@ -12,6 +12,7 @@ import { useCloseOnBack } from '@/components/nav';
 type Project = (typeof projects)[number];
 export const stackOf = (p: Project) => p.techStack.split(', ');
 export const PLATFORM = { web: 'Web app', mobile: 'Mobile app' } as const;
+export const kindOf = (p: Project) => `${PLATFORM[p.platform]}, ${p.year}`;
 // Breaks after the slash when it has to
 const repoPath = (url: string) => {
   const [owner, repo] = url.replace(/^https:\/\/github\.com\//, '').split('/');
@@ -223,7 +224,7 @@ export default function Showcase({ title, dark, stacked = false, page = false }:
             </div>
           ) : (
             <div key={idx} style={{ position: 'absolute', left: '7%', right: pair ? '14%' : '7%', top: 34, animation: moved ? 'fadeIn .25s ease' : undefined }}>
-              <Browser shot={cur} label={`${title} · ${shotLabel(cur)}`} dark={dark} sizes="(max-width: 1400px) 640px, 820px" priority aspect="16 / 10" />
+              <Browser shot={cur} label={`${title} · ${shotLabel(cur)}`} dark={dark} sizes="(max-width: 640px) 79vw, (max-width: 1400px) 640px, 820px" priority aspect="16 / 10" />
             </div>
           )}
           {pair && phoneShot && (
@@ -250,7 +251,7 @@ export default function Showcase({ title, dark, stacked = false, page = false }:
         </div>
       ) : (
         <div style={{ position: 'relative', height: 260, borderRadius: 18, overflow: 'hidden' }}>
-          <ProjectCover title={title} shot={null} sizes="600px" dark={dark} size="lg" />
+          <ProjectCover title={title} dark={dark} size="lg" />
         </div>
       )}
 
@@ -314,7 +315,7 @@ export default function Showcase({ title, dark, stacked = false, page = false }:
           )}
           {d.decisions.length > 0 && (
             <>
-              <H2 style={{ marginTop: 22 * z, fontSize: 14 * z, fontWeight: 600 }}>Architecture &amp; decisions</H2>
+              <H2 style={{ marginTop: 22 * z, fontSize: 14 * z, fontWeight: 600 }}>Architecture and decisions</H2>
               <div style={{
                 marginTop: 10, borderRadius: 14, background: card, overflow: 'hidden',
                 boxShadow: `inset 0 0 0 .5px ${tk.sep}`,

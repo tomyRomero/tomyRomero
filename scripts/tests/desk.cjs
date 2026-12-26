@@ -1,10 +1,11 @@
 const { test } = require('node:test');
+const { readdirSync } = require('node:fs');
 const assert = require('node:assert/strict');
-const { pageFor, interactive, finger, line } = require('./browser.cjs');
+const { MAC, DESK, pageFor, interactive, finger, line } = require('./browser.cjs');
 
 async function openDesk(p) {
   await p.goto('/desk');
-  const desk = p.getByRole('region', { name: "Tomy's desk" });
+  const desk = p.locator(DESK);
   await desk.locator('[data-thing=ball]').waitFor();
   return desk;
 }
@@ -23,7 +24,7 @@ for (const phone of [false, true]) {
   test(`Everything on the desk opens, and Back and Escape put it away on ${phone ? 'phone' : 'desktop'}`, async t => {
     const p = await pageFor(t, { phone });
     const desk = await openDesk(p);
-    const back = desk.getByRole('button', { name: 'Back to my desk' });
+    const back = desk.getByRole('button', { name: 'Back to My Desk' });
     for (const [name, heading] of [['My job', 'Software Engineer I'], ['Skills', 'Skills'], ['Shoot hoops', 'Shoot hoops'], ['Contact', 'Write to me']]) {
       const thing = desk.getByRole('button', { name, exact: true });
       const panel = desk.getByRole('region', { name, exact: true, includeHidden: true });
@@ -123,16 +124,16 @@ test('The laptop opens the Mac, which leads to the page and, with Back, to the d
   const p = await pageFor(t);
   await p.goto('/');
   await interactive(p);
-  const tile = p.getByRole('link', { name: 'Open my desk' });
+  const tile = p.getByRole('link', { name: 'Open My Desk' });
   await tile.click();
   await p.waitForURL('/desk');
-  const desk = p.getByRole('region', { name: "Tomy's desk" });
+  const desk = p.locator(DESK);
   await desk.locator('[data-thing=lid]').press('Enter');
   await p.waitForURL('/mac');
   await p.locator('.mac-window[aria-label="Skills"]').waitFor();
   await p.goBack();
   await p.waitForURL('/desk');
-  await desk.getByRole('button', { name: 'Back to the page' }).click();
+  await desk.getByRole('button', { name: 'Back to Classic' }).click();
   await p.waitForURL(url => url.pathname === '/');
   assert(await focused(tile));
 
@@ -140,10 +141,10 @@ test('The laptop opens the Mac, which leads to the page and, with Back, to the d
   await p.waitForURL('/desk');
   await desk.locator('[data-thing=lid]').press('Enter');
   await p.waitForURL('/mac');
-  await p.getByRole('region', { name: "Tomy's Mac" }).getByRole('button', { name: 'Classic view' }).click();
+  await p.locator(MAC).getByRole('button', { name: 'Classic' }).click();
   await p.waitForURL(url => url.pathname === '/');
   // The Mac shrinks into its own tile, which has to be on screen
-  const mac = p.getByRole('link', { name: 'Open the Mac' }).first();
+  const mac = p.getByRole('link', { name: /^Open My (Mac|iPhone|iPad)$/ }).first();
   assert(await focused(mac));
   const box = await mac.boundingBox();
   assert(box.y >= 0 && box.y < 900, `the tile is at ${box.y}`);
@@ -153,9 +154,9 @@ test('Going back shrinks the desk into its tile, and it is never full size again
   const p = await pageFor(t, { motion: true });
   await p.goto('/');
   await interactive(p);
-  await p.getByRole('link', { name: 'Open my desk' }).click();
+  await p.getByRole('link', { name: 'Open My Desk' }).click();
   await p.waitForURL('/desk');
-  const desk = p.getByRole('region', { name: "Tomy's desk" });
+  const desk = p.locator(DESK);
   await desk.locator('[data-thing=ball]').waitFor();
   await p.waitForTimeout(900);
   const frames = await desk.evaluate(el => new Promise(done => {
@@ -165,7 +166,7 @@ test('Going back shrinks the desk into its tile, and it is never full size again
       seen.push([el.getBoundingClientRect().width, Number(getComputedStyle(el).opacity)]);
       requestAnimationFrame(look);
     };
-    [...el.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Back to the page').click();
+    [...el.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Back to Classic').click();
     requestAnimationFrame(look);
   }));
   const shrinking = frames.findIndex(([width]) => width < 1400);
@@ -176,17 +177,17 @@ test('Going back shrinks the desk into its tile, and it is never full size again
 
 for (const phone of [false, true]) test(`Leaving while the ${phone ? 'phone' : 'laptop'} opens or closes still leads to the page`, async t => {
   const p = await pageFor(t, { phone, motion: true });
-  const desk = p.getByRole('region', { name: "Tomy's desk" });
-  const thing = desk.locator(`[data-thing=${phone ? 'myphone' : 'lid'}]`);
+  const desk = p.locator(DESK);
+  const thing = desk.locator(`[data-thing=${phone ? 'iphone' : 'lid'}]`);
   // The page shows again, with the Mac back in its tile
   const settled = () => p.waitForFunction(() => {
-    const mac = document.querySelector('[aria-label="Tomy\'s Mac"]');
+    const mac = document.querySelector('[class*="home_mac__"]');
     return location.pathname === '/' && getComputedStyle(document.querySelector('#top')).visibility === 'visible'
       && getComputedStyle(mac).position === 'absolute' && mac.getBoundingClientRect().width < innerWidth * 0.8 && !mac.getAnimations().length
-      && getComputedStyle(document.querySelector('[aria-label="Tomy\'s desk"]')).display === 'none';
+      && getComputedStyle(document.querySelector('[class*="home_desk__"]')).display === 'none';
   });
   const toDesk = async () => {
-    await p.getByRole('link', { name: 'Open my desk' }).click();
+    await p.getByRole('link', { name: 'Open My Desk' }).click();
     await p.waitForURL('/desk');
     await thing.waitFor();
     await p.waitForTimeout(700);
@@ -198,6 +199,9 @@ for (const phone of [false, true]) test(`Leaving while the ${phone ? 'phone' : '
     await thing.press('Enter');
     await p.waitForTimeout(wait);
     await p.evaluate(() => history.back());
+    // Once it is open that leads to the desk, and the next one to the page
+    await p.waitForTimeout(600);
+    if (new URL(p.url()).pathname !== '/') await p.evaluate(() => history.back());
     await settled();
   }
   for (const wait of [80, 400]) {
@@ -218,7 +222,7 @@ for (const phone of [false, true]) test(`Leaving while the ${phone ? 'phone' : '
   await p.evaluate(() => history.forward());
   await p.waitForURL('/mac');
   await p.waitForTimeout(1200);
-  const box = await p.getByRole('region', { name: "Tomy's Mac" }).boundingBox();
+  const box = await p.locator(MAC).boundingBox();
   assert.deepEqual([box.x, box.y, box.width], [0, 0, phone ? 390 : 1440]);
 });
 
@@ -304,6 +308,13 @@ test('The whole desk shows on one screen, and the ball never covers its words', 
         if (r.bottom > paper.top - 2 && r.top < paper.bottom && r.left < paper.right && r.right > paper.left) out.push(`${x.textContent} touches the resume`);
         if (r.right > box.left - 6 && r.left < box.right && r.bottom > box.top && r.top < box.bottom) out.push(`${x.textContent} touches the box`);
       });
+      const light = el.querySelector('[aria-label^="Switch to"]');
+      inside(light, 'the light switch');
+      const l = light.getBoundingClientRect();
+      el.querySelectorAll('[data-grip], [data-label]').forEach(x => {
+        const r = x.getBoundingClientRect();
+        if (r.right > l.left && r.left < l.right && r.bottom > l.top && r.top < l.bottom) out.push(`the light switch is on ${x.textContent || x.parentElement.dataset.thing}`);
+      });
       buttons.forEach(x => { inside(x, x.textContent); if (x.getBoundingClientRect().height < 44) out.push(`${x.textContent} is small`); });
       if (new Set(buttons.map(x => Math.round(x.getBoundingClientRect().top))).size !== 1) out.push('the buttons are on more than one row');
       return out;
@@ -315,10 +326,10 @@ test('The whole desk shows on one screen, and the ball never covers its words', 
       await desk.locator(`[data-thing=${name}]`).press('Enter');
       await p.waitForTimeout(350);
       assert(await desk.evaluate((el, name) => {
-        const back = el.querySelector('[aria-label="Back to my desk"]').getBoundingClientRect(), thing = el.querySelector(`[data-thing=${name}] [data-grip]`).getBoundingClientRect();
+        const back = el.querySelector('[aria-label="Back to My Desk"]').getBoundingClientRect(), thing = el.querySelector(`[data-thing=${name}] [data-grip]`).getBoundingClientRect();
         return thing.left > back.right - 1 || thing.top > back.bottom - 1;
       }, name), `${at}: ${name}`);
-      await desk.getByRole('button', { name: 'Back to my desk' }).tap();
+      await desk.getByRole('button', { name: 'Back to My Desk' }).tap();
       await p.locator('[data-shape]:not([data-held])').waitFor();
     }
     await p.close();
@@ -421,7 +432,51 @@ test('A phone that is turned still holds what was picked up', async t => {
     await desk.locator('[data-thing=keyboard]').press('Enter');
     await p.setViewportSize({ width: 844, height: 390 });
     await p.locator('[data-shape=side][data-held=keyboard]').waitFor();
-    await desk.getByRole('button', { name: 'Back to my desk' }).tap();
+    await desk.getByRole('button', { name: 'Back to My Desk' }).tap();
     await p.locator('[data-shape=side]:not([data-held])').waitFor();
   }
+});
+
+test('A phone gets the small pictures of the desk, a computer the large ones, and neither gets both', async t => {
+  const small = readdirSync('public/desk/small');
+  for (const phone of [false, true]) {
+    const p = await pageFor(t, { phone });
+    const asked = [];
+    p.on('request', r => { const { pathname } = new URL(r.url()); if (/^\/desk\/.+\.webp$/.test(pathname)) asked.push(pathname.slice(6)); });
+    await openDesk(p);
+    await p.waitForFunction(() => [...document.querySelectorAll('[data-shape] [data-thing] img')].every(img => img.complete && img.naturalWidth) && performance.getEntriesByName(new URL('/desk/hoop-ball.webp', location).href).length);
+    assert.deepEqual(asked.filter((a, i) => asked.indexOf(a) !== i), [], 'nothing twice');
+    // The iPhone is dark, as the page is, and only a phone has it on its desk
+    for (const name of small.filter(n => !n.startsWith('iphone'))) assert.deepEqual([asked.includes(`small/${name}`), asked.includes(name)], [phone, !phone], name);
+    assert.equal(asked.includes('small/iphone-dark.webp'), phone);
+    assert(!asked.some(a => a.endsWith('iphone.webp')));
+  }
+});
+
+test("On a computer the desk's light switch, last in its row, is on nothing else", async t => {
+  for (const [width, height] of [[1024, 768], [1100, 760], [1180, 720], [1340, 800], [1440, 900], [1920, 1080]]) {
+    const p = await pageFor(t, { viewport: { width, height } });
+    const desk = await openDesk(p);
+    await p.evaluate(() => document.fonts.ready);
+    const on = await desk.evaluate(el => {
+      const l = el.querySelector('[aria-label^="Switch to"]').getBoundingClientRect();
+      return [...el.querySelectorAll('[data-grip], [data-label]')].filter(x => {
+        const r = x.getBoundingClientRect();
+        return r.right > l.left && r.left < l.right && r.bottom > l.top && r.top < l.bottom;
+      }).map(x => x.textContent || x.parentElement.dataset.thing);
+    });
+    assert.deepEqual(on, [], `${width} by ${height}`);
+    await p.close();
+  }
+});
+
+test('The desk goes dark with the rest, and so does the iPhone on it', async t => {
+  const p = await pageFor(t, { phone: true });
+  const desk = await openDesk(p);
+  const look = () => desk.evaluate(el => [getComputedStyle(el.querySelector('[data-shape]')).backgroundColor, el.querySelector('[data-thing=iphone] img').src.split('/').pop()]);
+  await p.waitForFunction(() => /dark/.test(document.querySelector('[data-thing=iphone] img').src));
+  assert.deepEqual(await look(), ['rgb(7, 52, 61)', 'iphone-dark.webp']);
+  await desk.getByRole('button', { name: 'Switch to light mode' }).tap();
+  await p.waitForFunction(() => /iphone\.webp/.test(document.querySelector('[data-thing=iphone] img').src));
+  assert.deepEqual(await look(), ['rgb(34, 193, 198)', 'iphone.webp']);
 });

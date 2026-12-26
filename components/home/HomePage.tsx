@@ -1,9 +1,10 @@
 import Image from 'next/image';
 import {
-  ME, together, certifications, contactHello, experiences, homeShots, job, profilePhoto, projects, resumeFile, skills, techLine,
+  ME, together, certifications, contactHello, experiences, homeShots, job, profilePhoto, projects, resumeFile, skills, techLine, type Tint,
 } from '@/constants';
 import { TINTS } from '@/components/projectColors';
 import { Link } from '@/components/nav';
+import Device from './Device';
 import { CopyAddress, OpenProject, Photos, ThemeToggle } from './HomeTools';
 import { career } from './career';
 import DeskTile from './DeskTile';
@@ -18,9 +19,14 @@ const away = { target: '_blank', rel: 'noopener noreferrer' } as const;
 const AREAS: { name: string; area: string; icon: IconName; color: string; from: string[] }[] = [
   { name: 'C# / .NET',  area: 'Backend',        icon: 'server', color: 'linear-gradient(150deg, #b06bff, #7a35e8)', from: ['Backend'] },
   { name: 'React',      area: 'Frontend',       icon: 'window', color: 'linear-gradient(150deg, #ffb02e, #ef7a00)', from: ['Frontend', 'Languages'] },
-  { name: 'SQL Server', area: 'Data and cloud', icon: 'data',   color: 'linear-gradient(150deg, #3fd0d6, #0b93a4)', from: ['Data & Cloud'] },
+  { name: 'SQL Server', area: 'Data and cloud', icon: 'data',   color: 'linear-gradient(150deg, #3fd0d6, #0b93a4)', from: ['Data and cloud'] },
   { name: 'Git',        area: 'Tools',          icon: 'branch', color: 'linear-gradient(150deg, #5b8def, #1f55c8)', from: ['Tools'] },
 ];
+// A mark's colors in both themes, for the stylesheet to pick from
+const markOf = (tint: Tint) => {
+  const { bg, fg, bgDark, fgDark } = TINTS[tint];
+  return { '--day-bg': bg, '--day': fg, '--night-bg': bgDark, '--night': fgDark } as React.CSSProperties;
+};
 const alsoIn = (a: (typeof AREAS)[number]) =>
   a.from.flatMap(k => skills[k] ?? []).filter(x => x !== a.name && !['C#', 'SQL'].includes(x));
 
@@ -48,7 +54,7 @@ export default function HomePage() {
             {SECTIONS.map(x => <a key={x.id} href={`#${x.id}`}>{x.label}</a>)}
           </nav>
           <ThemeToggle className={`${s.button} ${s.round}`} />
-          <Link className={s.button} href="/mac"><Icon name="mac" s={18} w={2} /><span className={s.onMac}>Mac view</span><span className={s.onTouch}>Apps</span></Link>
+          <Link className={s.button} href="/mac"><Icon name="mac" s={18} w={2} className={s.onMac} /><Icon name="iphone" s={18} w={2} className={s.onPhone} /><Icon name="ipad" s={18} w={2} className={s.onTablet} /><Device /></Link>
           <a className={`${s.button} ${s.primary}`} href={resumeFile.href} {...away}>Resume</a>
         </div>
       </header>
@@ -82,15 +88,16 @@ export default function HomePage() {
             </div>
             <div className={s.caption}>
               <span className={s.onMac}>My Mac. It works: open windows, search, draw, ask in SQL.</span>
-              <span className={s.onTouch}>My work, as apps</span>
+              <span className={s.onPhone}>My iPhone, with my work on it</span>
+              <span className={s.onTablet}>My iPad, with my work on it</span>
               <span className={s.pill}><Icon name="grow" s={17} w={2.2} />Open it</span>
             </div>
-            <Link href="/mac" className={s.cover} aria-label="Open the Mac" />
+            <Link href="/mac" className={s.cover}><span className="sr-only">Open <Device /></span></Link>
           </div>
 
           <section className={`${s.tile} ${s.job}`} aria-label="My job">
             <div className={s.jobHead}>
-              <span className={s.mark} style={{ background: TINTS[now.tint].bg, color: TINTS[now.tint].fg }}>{now.logo}</span>
+              <span className={s.mark} data-long={now.logo.length} style={markOf(now.tint)}>{now.logo}</span>
               <div>
                 <h2>{now.title}</h2>
                 <p>{now.company}, since {now.date.split(' - ')[0]}</p>
@@ -110,7 +117,7 @@ export default function HomePage() {
             <ul className={`${s.tile} ${s.path}`}>
               {career.map(r => (
                 <li key={r.place}>
-                  <span className={s.mark} style={{ background: TINTS[r.tint].bg, color: TINTS[r.tint].fg }} aria-hidden="true">{r.mark}</span>
+                  <span className={s.mark} data-long={r.mark.length} style={markOf(r.tint)} aria-hidden="true">{r.mark}</span>
                   <div><h3>{r.title}</h3><span>{r.place}</span></div>
                   <span className={s.dates}>{r.dates}</span>
                   <p>{r.text}</p>
@@ -152,7 +159,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className={s.section} aria-label="My desk">
+        <section className={s.section} aria-label="My Desk">
           <div id={DESK_TILE} className={`${s.tile} ${s.deskTile}`}><DeskTile /></div>
         </section>
 
@@ -190,7 +197,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <footer className={s.footer}><span>{ME.name}, {ME.location}</span><Link href="/mac">Open the <span className={s.onMac}>Mac</span><span className={s.onTouch}>apps</span></Link></footer>
+        <footer className={s.footer}><span>{ME.name}, {ME.location}</span><Link href="/mac">Open <Device /></Link></footer>
       </div>
     </>
   );

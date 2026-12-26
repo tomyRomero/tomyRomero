@@ -28,9 +28,9 @@
 .rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); column-gap: 26px; margin-top: 4px; }
 .app { width: 100%; min-height: 64px; display: flex; align-items: center; gap: 12px; text-align: left; border-bottom: 1px solid var(--line); }
 .app > span:nth-of-type(1) { flex: 1; min-width: 0; }
-.app b, .app small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.app b { font-size: 14.5px; font-weight: 600; }
-.app small { font-size: 12.5px; color: var(--soft); }
+.app b, .app small { display: block; overflow: hidden; text-overflow: ellipsis; }
+.app b { font-size: 14.5px; line-height: 1.25; font-weight: 600; }
+.app small { font-size: 12.5px; white-space: nowrap; color: var(--soft); }
 .open { flex-shrink: 0; height: 28px; padding: 0 14px; border-radius: 14px; display: inline-flex; align-items: center; background: var(--fill); color: var(--accent); font-size: 13px; font-weight: 650; transition: background .15s, color .15s; }
 .app:hover .open { background: var(--solid); color: #fff; }
 

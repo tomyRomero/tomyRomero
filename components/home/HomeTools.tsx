@@ -1,10 +1,11 @@
 'use client';
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { ME, homePhotos, homeShots, isTallShot, projectDetails, projects, shotLabel } from '@/constants';
 import { copyText } from '@/components/copyText';
 import { still } from '@/components/effects';
-import { Link } from '@/components/nav';
+import { Link, plainClick } from '@/components/nav';
 import { setTheme, useDark } from '@/components/theme';
 import ScrollThumbs from '@/components/mac/ScrollThumbs';
 import Icon from './icons';
@@ -37,6 +38,8 @@ export function CopyAddress({ className }: { className: string }) {
 // Turns by itself, slowly, and only while someone could be looking
 export function Photos() {
   const [at, setAt] = useState(0);
+  const path = usePathname();
+  const [first] = useState(path === '/');   // under the Mac or the desk it can wait
   const tile = useRef<HTMLButtonElement>(null);
   const next = () => setAt(i => (i + 1) % homePhotos.length);
   useEffect(() => {
@@ -48,7 +51,7 @@ export function Photos() {
   return (
     <button ref={tile} type="button" className={`${s.tile} ${s.photos}`} onClick={next} aria-label={`${homePhotos[at].title}. Show the next photo`}>
       {homePhotos.map((p, i) => (i === at || i === ahead || i === (at + homePhotos.length - 1) % homePhotos.length) && (
-        <Image key={p.title} src={p.img} alt="" fill sizes="(max-width: 1080px) 50vw, 320px" priority={i === 0} style={{ opacity: i === at ? 1 : 0 }} />
+        <Image key={p.title} src={p.img} alt="" fill sizes="(max-width: 1080px) 50vw, 320px" priority={first && i === 0} style={{ opacity: i === at ? 1 : 0 }} />
       ))}
       <span>{homePhotos[at].title}</span>
     </button>
@@ -66,7 +69,7 @@ export function OpenProject({ title, className }: { title: string; className: st
       <a
         ref={link} className={className} href={`/project/${encodeURIComponent(title)}`} aria-haspopup="dialog" aria-label={`How I built it: ${title}`}
         onClick={e => {
-          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          if (!plainClick(e)) return;
           e.preventDefault();
           setOpen(true);
         }}

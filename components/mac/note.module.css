@@ -17,7 +17,7 @@
 }
 .paper {
   position: relative; box-sizing: border-box; min-height: inherit; padding: 22px 20px 20px 22px;
-  color: #33290a; font: 700 20.5px/1.24 'Bradley Hand', 'Segoe Print', 'Marker Felt', cursive;
+  color: #33290a; font: 700 20.5px/1.24 var(--hand);
   background:
     radial-gradient(130px 90px at 100% 100%, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 60%),
     linear-gradient(180deg, rgba(150, 105, 0, .16), rgba(150, 105, 0, 0) 26px),

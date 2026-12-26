@@ -40,13 +40,16 @@ after(async () => {
   }
 });
 
+// The Mac and the desk, which Stage keeps beside the page. Their names go by the device.
+const MAC = '[class*="home_mac__"]', DESK = '[class*="home_desk__"]';
+
 async function pageFor(t, {
-  phone = false, motion = false, storage, viewport = phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+  phone = false, motion = false, told = true, storage, viewport = phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
 } = {}) {
   const page = await browser.newPage({ baseURL: origin, viewport, screen: viewport, isMobile: phone, hasTouch: phone, reducedMotion: motion ? 'no-preference' : 'reduce', colorScheme: 'dark' });
   const errors = [];
-  // WebKit reports a link's early fetch as an error when the page is left before it arrives
-  page.on('pageerror', error => { if (!/_rsc=\S+ due to access control checks/.test(error.message)) errors.push(error.message); });
+  // WebKit reports a link's early fetch, or the weather's, as an error when the page is left before it arrives
+  page.on('pageerror', error => { if (!/(_rsc=\S+|\/api\/weather) due to access control checks/.test(error.message)) errors.push(error.message); });
   t.after(async () => { await page.close(); assert.deepEqual(errors, []); });
   page.setDefaultTimeout(30000);
   page.setDefaultNavigationTimeout(30000);
@@ -58,13 +61,14 @@ async function pageFor(t, {
     if (url.pathname === '/api/weather') return route.fulfill({ status: 502, json: {} });
     return route.continue();
   });
-  await page.addInitScript(mode => {
+  await page.addInitScript(([mode, told]) => {
     localStorage.setItem('welcomed', '1');
+    if (told) sessionStorage.setItem('notified', '1');   // the iPhone's first notification is over the page for a while
     if (mode === 'deny') Object.defineProperty(window, 'localStorage', {
       get() { throw new DOMException('Unavailable', 'SecurityError'); },
     });
     if (mode === 'full') Storage.prototype.setItem = () => { throw new DOMException('Full', 'QuotaExceededError'); };
-  }, storage);
+  }, [storage, told]);
   return page;
 }
 
@@ -73,7 +77,7 @@ async function pageFor(t, {
 // On /mac the page underneath is ready before the Mac is.
 async function interactive(page) {
   const onMac = new URL(page.url()).pathname === '/mac';
-  await (onMac ? page.getByRole('region', { name: "Tomy's Mac" }) : page)
+  await (onMac ? page.locator(MAC) : page)
     .locator('button:is([aria-label="Switch to light mode" i], [title="Switch to light mode" i]):visible').first().waitFor();
 }
 
@@ -100,4 +104,4 @@ const finger = (page, path, rest = 0) => page.evaluate(async ([path, rest]) => {
 }, [path, rest]);
 const line = (x0, y0, x1, y1, steps, ms) => Array.from({ length: steps + 1 }, (_, i) => [x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps, ms]);
 
-module.exports = { pageFor, interactive, openAbout, tab, finger, line };
+module.exports = { MAC, DESK, pageFor, interactive, openAbout, tab, finger, line };

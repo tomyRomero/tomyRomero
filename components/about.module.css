@@ -31,12 +31,13 @@
 }
 
 .profile[data-phone=true] {
-  --bar: calc(50px + env(safe-area-inset-top, 0px));
+  --paper: var(--behind);
+  --bar: calc(44px + env(safe-area-inset-top, 0px));
 }
 
 .profile svg { flex: none; }
 
-.bar, .bar button, .resume, .links > *, .identity small {
+.bar, .resume, .links > *, .identity small {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -71,20 +72,19 @@
   pointer-events: none;
 }
 .bar strong { font-weight: 600; }
-.bar button { position: absolute; height: 44px; border-radius: 9px; }
-.share { right: 6px; width: 44px; color: var(--muted); }
-.home { left: 11px; padding-inline: 6px; gap: 4px; font-size: 16px; color: var(--blue); }
-.bar button:hover, .links > :hover { background: var(--line); }
+.share { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 9px; color: var(--muted); }
+.bar .share { position: absolute; right: 6px; }
+.share:hover, .links > :hover { background: var(--line); }
 
-.bar [role=status]:not(:empty) {
-  position: absolute;
-  right: 52px;
+.said:not(:empty) {
+  align-self: center;
   padding: 5px 8px;
   color: var(--ink);
   background: var(--paper);
   border-radius: 8px;
   font-size: 13px;
 }
+.bar .said { position: absolute; right: 52px; }
 
 .scroll {
   height: 100%;
@@ -133,14 +133,14 @@
 .resume {
   align-self: center;
   margin-left: auto;
-  padding-inline: 8px;
-  background: #0065cc;
+  padding-inline: 14px 16px;
+  background: var(--solid);
   color: white;
   font-size: 13px;
   font-weight: 550;
   height: 44px;
-  gap: 4px;
-  border-radius: 9px;
+  gap: 5px;
+  border-radius: 22px;
   box-shadow: 0 1px 3px #0001, inset 0 .5px .5px #ffffff28;
 }
 .resume svg { width: 15px; height: 15px; }
@@ -220,13 +220,10 @@
 .prints button:is(:hover,:focus-visible) { transform: translateY(-6px) scale(1.055); z-index: 1; }
 .prints img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; object-position: 50% 35%; }
 .prints button:last-child img { object-position: 50% 4%; }
-.prints span { display: block; font: 15px/29px "Bradley Hand","Marker Felt",cursive; color: #283240; letter-spacing: -.25px; }
+.prints span { display: block; font: 15px/29px var(--hand); color: #283240; letter-spacing: -.25px; }
 
-.profile[data-phone=true] .bar { padding-top: env(safe-area-inset-top, 0px); }
-.profile[data-phone=true] .bar[data-scrolled=false]::before { background: transparent; }
-.profile[data-phone=true] .bar[data-scrolled=false] button { color: inherit; }
-.profile[data-phone=true] .share { right: 12px; }
-.profile[data-phone=true] .scroll { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.profile[data-phone=true] .share { color: var(--ink); }
+.profile[data-phone=true] .scroll { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .credits { margin-bottom: 8px; display: grid; place-items: center; min-height: 44px; font-size: 13px; color: var(--muted); }
 
 @container about (min-width: 610px) {
@@ -263,7 +260,8 @@
 }
 
 @container about (max-width: 360px) {
-  .bar [role=status]:not(:empty) {
+  .said:not(:empty) {
+    position: absolute;
     width: 1px;
     height: 1px;
     padding: 0;

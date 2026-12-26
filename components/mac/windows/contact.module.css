@@ -62,8 +62,8 @@
 .topics button { height: 32px; padding: 0 13px; border-radius: 16px; background: var(--fill); font-size: 13px; font-weight: 550; transition: background .15s, color .15s; }
 .topics button:hover { background: var(--chip); color: var(--accent); }
 .topics button[aria-pressed='true'] { background: var(--solid); color: #fff; }
-/* Lines stay a readable length in a zoomed window */
-.sheet textarea { flex: 1; min-height: 0; width: 100%; max-width: 760px; resize: none; padding: 16px 24px; font-size: 16px; line-height: 1.55; }
+/* Lines stay a readable length in a zoomed window, and the button near the words on a tall one */
+.sheet textarea { flex: 0 1 340px; min-height: 0; width: 100%; max-width: 760px; resize: none; padding: 16px 24px; font-size: 16px; line-height: 1.55; }
 .foot { display: flex; align-items: center; gap: 14px; flex-shrink: 0; padding: 0 20px 20px 24px; font-size: 13px; color: var(--soft); }
 .send {
   margin-left: auto; height: 46px; padding: 0 20px; border-radius: 23px; display: inline-flex; align-items: center; gap: 9px; flex-shrink: 0;

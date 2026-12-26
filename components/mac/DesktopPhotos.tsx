@@ -53,7 +53,7 @@ export default function DesktopPhotos({ dark, openPhoto }: { dark: boolean; open
               onMouseLeave={() => setHov(null)}
               aria-label={`Open photo: ${img.title}`}
               style={{
-                display: 'block', width: W, padding: '7px 7px 24px',
+                display: 'block', width: W, padding: '7px 7px 9px',
                 background: dark ? '#e8e4da' : '#faf8f3',
                 border: 'none', borderRadius: 2, cursor: 'pointer',
                 transform: `rotate(${isH ? 0 : tilt}deg) scale(${isH ? 1.07 : 1})`,
@@ -71,10 +71,10 @@ export default function DesktopPhotos({ dark, openPhoto }: { dark: boolean; open
                 <Image src={img.img} alt="" fill style={{ objectFit: 'cover' }} sizes="190px" />
               </div>
               <div style={{
-                marginTop: 5, fontSize: 10, color: '#555', textAlign: 'center',
-                fontFamily: 'var(--font-sans),sans-serif', lineHeight: 1.3, textWrap: 'balance',
+                marginTop: 4, font: '14px/18px var(--hand)', letterSpacing: '-.25px', color: '#283240', textAlign: 'center',
+                whiteSpace: 'nowrap',
               }}>
-                {img.title}
+                {img.caption ?? img.title}
               </div>
             </button>
           </div>

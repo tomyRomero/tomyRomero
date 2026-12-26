@@ -1,7 +1,7 @@
 'use client';
 import NextLink from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, type ComponentProps } from 'react';
+import { useEffect, useRef, type ComponentProps, type MouseEvent } from 'react';
 import { still, useIsoLayoutEffect } from '@/components/effects';
 
 // Route changes run inside a view transition where the browser has them: the
@@ -71,6 +71,12 @@ export function useCloseOnBack(close: () => void) {
   }, []);
 }
 
+// Not a click that asks for a new tab or window
+export const plainClick = (e: MouseEvent) => e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
+
+// Whether the browser has already shown the change itself, as Safari does under a swipe
+export const shownAlready = (e: PopStateEvent & { hasUAVisualTransition?: boolean }) => !!e.hasUAVisualTransition;
+
 type LinkProps = Omit<ComponentProps<typeof NextLink>, 'href'> & { href: string };
 
 // Same-page #links stay native anchors
@@ -82,7 +88,7 @@ export function Link({ href, onClick, ...rest }: LinkProps) {
       href={href}
       onClick={e => {
         onClick?.(e);
-        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || rest.target) return;
+        if (e.defaultPrevented || !plainClick(e) || rest.target) return;
         e.preventDefault();
         navigate(router, href);
       }}
@@ -123,7 +129,7 @@ export function NavEvents() {
       if (replaying || location.pathname === shown) return;
       traversal = true;
       if (onStage(location.pathname) && onStage(shown)) return;
-      if (!e.state?.__NA || !canAnimate() || (e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition) return;
+      if (!e.state?.__NA || !canAnimate() || shownAlready(e)) return;
       e.stopImmediatePropagation();
       const state = e.state;
       transition(() => {

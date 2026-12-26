@@ -15,7 +15,7 @@ import {
 const SECTIONS: { id: Section; label: string; icon: React.ReactNode; count: number }[] = [
   { id: 'work',      label: 'Work',           icon: <Briefcase />, count: experiences.length },
   { id: 'education', label: 'Education',      icon: <GradCap />,   count: education.length },
-  { id: 'certs',     label: 'Certifications', icon: <Ribbon />,    count: certifications.length },
+  { id: 'certs',     label: 'Certificates', icon: <Ribbon />,    count: certifications.length },
 ];
 
 const firstYear = Math.min(...experiences.map(e => Number(e.start.slice(0, 4))));
@@ -73,14 +73,14 @@ export default function ExperienceWindow({ dark }: { dark: boolean }) {
             <button
               onClick={requestResume}
               style={{
-                width: '100%', height: 32, display: 'flex', alignItems: 'center', gap: 9, padding: '0 10px',
-                borderRadius: 8, fontSize: 13, fontWeight: 500, color: tk.label,
+                width: '100%', height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+                borderRadius: 16, fontSize: 13, fontWeight: 600, color: tk.label,
                 background: dark ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.6)',
                 boxShadow: `0 0 0 .5px ${dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.08)'}`,
               }}
             >
               <span style={{ color: tk.accent, display: 'inline-flex' }}><Download /></span>
-              Resume (PDF)
+              Resume
             </button>
           }
         >
@@ -102,7 +102,7 @@ export default function ExperienceWindow({ dark }: { dark: boolean }) {
       }}>
         <div data-drag="" style={{
           minHeight: TOOLBAR_H, flexShrink: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center',
-          padding: wide ? '0 20px' : '0 16px 0 88px',
+          padding: wide ? '0 20px' : '0 8px 0 var(--lead, 88px)',
         }}>
           <h2 style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.2 }}>{SECTIONS.find(s => s.id === section)!.label}</h2>
           <div style={{ fontSize: 11.5, color: tk.label2 }}>{SUBTITLE[section]}</div>
@@ -118,7 +118,7 @@ export default function ExperienceWindow({ dark }: { dark: boolean }) {
                 background: section === s.id ? (dark ? 'rgba(255,255,255,.16)' : '#fff') : 'transparent',
                 boxShadow: section === s.id ? '0 1px 2px rgba(0,0,0,.12)' : 'none', color: tk.label,
               }}>
-                {s.id === 'certs' ? 'Certs' : s.label}
+                {s.label}
               </button>
             ))}
           </div>
@@ -190,7 +190,13 @@ export default function ExperienceWindow({ dark }: { dark: boolean }) {
       <article style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: tk.pane }}>
         <Toolbar style={{ justifyContent: 'flex-end', gap: 2 }}>
           {wide === 0 && (
-            <ToolbarButton dark={dark} label="Download resume" onClick={requestResume}><Download s={16} /></ToolbarButton>
+            <button onClick={requestResume} style={{
+              height: 30, display: 'inline-flex', alignItems: 'center', gap: 7, marginRight: 8, padding: '0 14px 0 11px',
+              borderRadius: 15, fontSize: 13, fontWeight: 600, background: tk.fill, color: tk.label,
+            }}>
+              <span style={{ color: tk.accent, display: 'inline-flex' }}><Download /></span>
+              Resume
+            </button>
           )}
           <ToolbarButton dark={dark} label="Previous" disabled={sel === 0} onClick={() => pick(sel - 1)}><ChevronUp /></ToolbarButton>
           <ToolbarButton dark={dark} label="Next" disabled={sel === rows.length - 1} onClick={() => pick(sel + 1)}><ChevronDown /></ToolbarButton>
@@ -313,7 +319,7 @@ function CertDetail({ i, dark }: { i: number; dark: boolean }) {
       <a
         href={c.url} target="_blank" rel="noopener noreferrer"
         style={{
-          marginTop: 18, display: 'inline-flex', alignItems: 'center', gap: 7, padding: '8px 16px', borderRadius: 9,
+          marginTop: 18, display: 'inline-flex', alignItems: 'center', gap: 7, padding: '8px 18px', borderRadius: 99,
           background: tk.select, color: '#fff', fontSize: 13.5, fontWeight: 600, transition: 'filter .15s',
         }}
         onMouseEnter={e => (e.currentTarget.style.filter = 'brightness(1.08)')}

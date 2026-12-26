@@ -4,6 +4,7 @@ import { ME, profilePhoto, contactDetails } from '@/constants';
 import { GitHubIcon, LinkedInIcon, MailIcon, PinIcon } from '@/components/mac/Icons';
 import { ArrowUpRight, CopyIcon, CheckIcon, SendIcon } from '@/components/mac/Native';
 import { copyText } from '@/components/copyText';
+import { visit } from '@/components/visit';
 import { ResumeButton } from './Group';
 import { T } from '@/components/mac/tokens';
 import styles from './mobile.module.css';
@@ -19,11 +20,12 @@ const ROW_ICON: Record<string, { icon: React.ReactNode; bg: string }> = {
 export default function ContactScreen({ dark }: { dark: boolean }) {
   const tk = T(dark);
   const [subject, setSubject] = useState('');
-  const [body, setBody] = useState('');
+  const [body, setBody] = useState(visit.draft);
   const [copied, setCopied] = useState(false);
   const send = (e: React.FormEvent) => {
     e.preventDefault();
     const q = `subject=${encodeURIComponent(subject.trim() || SUBJECT)}${body.trim() ? `&body=${encodeURIComponent(body)}` : ''}`;
+    visit.draft = '';
     window.location.href = `mailto:${ME.email}?${q}`;
   };
   const emailRef = useRef<HTMLSpanElement>(null);
@@ -58,12 +60,12 @@ export default function ContactScreen({ dark }: { dark: boolean }) {
             style={{ caretColor: tk.accent, flex: 1, minWidth: 0, height: 44, border: 'none', outline: 'none', background: 'transparent', fontSize: 16, color: tk.label }} />
         </label>
         <label style={{ display: 'flex', padding: '12px 16px 0' }}>
-          <textarea value={body} onChange={e => setBody(e.target.value)} placeholder="Write your message" aria-label="Message" className="focus-caret"
+          <textarea value={body} onChange={e => { setBody(e.target.value); visit.draft = e.target.value.trim(); }} placeholder="Write your message" aria-label="Message" className="focus-caret"
             style={{ caretColor: tk.accent, flex: 1, height: 110, border: 'none', outline: 'none', resize: 'none', background: 'transparent', fontSize: 16, lineHeight: 1.45, color: tk.label }} />
         </label>
         <div style={{ padding: '10px 12px 12px' }}>
           <button type="submit" style={{
-            width: '100%', height: 46, borderRadius: 12, background: tk.select, color: '#fff', fontSize: 16, fontWeight: 600,
+            width: '100%', height: 46, borderRadius: 23, background: tk.select, color: '#fff', fontSize: 16, fontWeight: 600,
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
             boxShadow: `0 8px 20px ${dark ? 'rgba(10,132,255,.3)' : 'rgba(0,98,204,.3)'}`,
           }}>

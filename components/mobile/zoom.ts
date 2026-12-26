@@ -1,76 +1,52 @@
 import { still } from '@/components/effects';
-import { atTop, farEnough, watchPull } from '@/components/pull';
+import { Grip, atTop, farEnough, onEdge, watchPull, type Way } from '@/components/pull';
+import { FLING, Spring, clamp, mix } from '@/components/spring';
 
-// An app that grows out of its icon, follows the finger when it is dragged
-// down, and flies back into the icon. Everything that moves is a spring, so it
-// can be caught, thrown or turned around at any moment without a jump.
+// An app that grows out of its icon, follows the finger when it is swiped up by
+// the bar or dragged down, and flies back into the icon.
 
-class Spring {
-  at = 0; v = 0; to = 0;
-  private stiff = 0; private damp = 0;
-  // response: seconds for one swing. damping: 1 stops dead, less overshoots
-  tune(response: number, damping: number) {
-    const w = 2 * Math.PI / response;
-    this.stiff = w * w;
-    this.damp = 2 * damping * w;
-  }
-  step(dt: number) {
-    const n = Math.max(1, Math.ceil(dt / 0.004)), h = dt / n;
-    for (let i = 0; i < n; i++) {
-      this.v += ((this.to - this.at) * this.stiff - this.v * this.damp) * h;
-      this.at += this.v * h;
-    }
-  }
-  get resting() { return Math.abs(this.to - this.at) < 0.25 && Math.abs(this.v) < 6; }
-}
-
-const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const ease = (t: number) => { const c = clamp(t); return c * c * (3 - 2 * c); };
 
-const FLING = 2600;      // px/s, the fastest throw
 const TABLET = 600;      // px, the shorter side
 
 type Icon = { x: number; y: number; w: number; h: number; fullW: number; fullH: number; r: number };
-type Finger = {
-  y: number; s: number; ax: number; ay: number;   // where it took hold, and the point of the app under it
-  dy: number;
-};
 type Parts = { root: HTMLElement; home: HTMLElement; wall: HTMLElement; dim: HTMLElement; app: HTMLElement; skin: HTMLElement };
 type Told = {
+  onOpened: () => void;   // full size: nothing under it shows
   onHome: () => void;     // let go on its way home
   onStay: () => void;     // caught on its way home, and let go to stay open
   onLanded: () => void;
 };
 
 export class Zoom {
+  open = false;
   leaving = false;
 
   private x = new Spring(); private y = new Spring(); private w = new Spring(); private h = new Spring();
   private springs = [this.x, this.y, this.w, this.h];
-  private open = false;
   private from: HTMLElement | null = null;
   private art: HTMLElement | null = null;
   private icon!: Icon;
   private frame = 0;
   private queued = 0;
-  private finger: Finger | null = null;
+  private finger: Grip | null = null;
   private unwatch: () => void;
 
   constructor(private parts: Parts, private told: Told) {
-    this.unwatch = watchPull(parts.root, '[data-grab]', {
+    this.unwatch = watchPull(parts.root, '[data-bar]', {
       ready: (x, y, on) => {
         if (!this.open) return false;
         // While an app flies home, the rest of the screen is the home screen's to tap
         if (this.leaving && !this.parts.app.contains(on)) return false;
         // Caught while it flies: it stays under the finger from here on
         if (this.frame && this.w.at < this.W * 0.96) return 'now';
+        if (onEdge(y, this.H)) return 'up';
         // The desk has pulls of its own
         return !on.closest('[data-own-pull]') && atTop(on, y, parts.app) && 'down';
       },
-      take: (x, y) => this.take(x, y),
+      take: (x, y, way) => this.take(x, y, way),
       drag: (x, y, dt) => this.drag(x, y, dt),
-      letGo: vy => this.release(vy),
+      letGo: speed => this.release(speed),
     });
   }
 
@@ -82,7 +58,7 @@ export class Zoom {
     this.rest();
     this.open = this.parts.home.inert = true;
     this.from = from;
-    if (!animate || !from || still()) return;
+    if (!animate || !from || still()) { this.opened(); return; }
     this.dress();
     const { x, y, w, h } = this.icon;
     [x, y, w, h].forEach((at, i) => { this.springs[i].at = at; this.springs[i].v = 0; });
@@ -117,6 +93,12 @@ export class Zoom {
     this.wake();
   }
 
+  // What moves on the home screen rests meanwhile (wallpapers/gl.ts)
+  private opened() {
+    this.parts.root.dataset.rest = '';
+    this.told.onOpened();
+  }
+
   land() {
     this.close();
     this.told.onLanded();
@@ -125,6 +107,7 @@ export class Zoom {
   close() {
     this.rest();
     this.open = this.leaving = this.parts.home.inert = false;
+    delete this.parts.root.dataset.rest;
   }
 
   dispose() { this.rest(); this.unwatch(); }
@@ -165,6 +148,7 @@ export class Zoom {
     Object.assign(copy.style, { width: `${this.icon.fullW}px`, height: `${this.icon.fullH}px`, margin: '0', position: 'absolute', inset: 'auto', left: '0', top: '0', visibility: 'visible' });
     this.parts.skin.replaceChildren(copy);
     this.art.style.visibility = 'hidden';
+    delete this.parts.root.dataset.rest;
     this.parts.app.style.willChange = 'transform, clip-path';
   }
 
@@ -187,7 +171,7 @@ export class Zoom {
         this.draw();
         this.frame = requestAnimationFrame(tick);
       } else if (this.leaving) this.land();
-      else this.rest();
+      else { this.rest(); this.opened(); }
     };
     this.frame = requestAnimationFrame(tick);
   }
@@ -213,7 +197,7 @@ export class Zoom {
 
   // ---- The finger ----
 
-  private take(x: number, y: number) {
+  private take(x: number, y: number, way: Way) {
     cancelAnimationFrame(this.frame);
     this.frame = 0;
     if (!this.art) {
@@ -223,40 +207,29 @@ export class Zoom {
     }
     this.springs.forEach(q => { q.v = 0; });
     this.parts.home.inert = true;
-    const s = this.w.at / this.W;
-    this.finger = { y, s, ax: (x - (this.x.at - this.w.at / 2)) / s, ay: (y - (this.y.at - this.h.at / 2)) / s, dy: 0 };
+    this.finger = new Grip(x, y, way, this.w.at / this.W, this.x.at - this.w.at / 2, this.y.at - this.h.at / 2);
   }
 
   private drag(x: number, y: number, dt: number) {
-    const f = this.finger, { W, H } = this;
-    if (!f) return;
-    const dy = y - f.y;
-    // The further it is pulled, the less each millimeter shrinks it
-    const s = clamp(f.s - 0.62 * (dy > 0 ? 1 - Math.exp(-dy / (H * 0.62)) : dy / H), 0.3, 1);
-    // Pushed up past full screen it resists
-    const left = s === 1 ? 0 : x - f.ax * s, top = s === 1 ? Math.min(0, y - f.ay) * 0.12 : y - f.ay * s;
-    const next = [left + W * s / 2, top + H * s / 2, W * s, H * s];
-    this.springs.forEach((q, i) => {
-      if (dt > 0.001) q.v = mix(q.v, (next[i] - q.at) / dt, 0.55);
-      q.at = next[i];
-    });
-    f.dy = dy;
+    if (!this.finger) return;
+    const { W, H } = this, { left, top, s } = this.finger.move(x, y, H);
+    [left + W * s / 2, top + H * s / 2, W * s, H * s].forEach((at, i) => this.springs[i].carry(at, dt));
     this.queued ||= requestAnimationFrame(() => { this.queued = 0; if (this.finger) this.draw(); });
   }
 
-  private release(vy: number) {
+  private release(speed: number) {
     const f = this.finger;
     if (!f) return;
     this.finger = null;
-    this.springs.forEach(q => { q.v = vy && clamp(q.v, -FLING, FLING); });
+    this.springs.forEach(q => { q.v = speed && clamp(q.v, -FLING, FLING); });
     const away = this.leaving;
     this.leaving = false;
-    if (farEnough(f.dy, vy, this.H) || (away && f.s < 0.9 && vy > -200)) {
+    if (farEnough(f.far, speed, this.H) || (away && f.s < 0.9 && speed > -200)) {
       if (!still()) this.goHome();   // or it goes with the address, at once
       if (!away) this.told.onHome();
       return;
     }
-    if (still()) { this.rest(); return; }
+    if (still()) { this.rest(); this.opened(); return; }
     this.full(0.38, 0.86, 0.36, 0.9);
     this.wake();
     if (away) this.told.onStay();

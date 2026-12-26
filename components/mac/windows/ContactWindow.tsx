@@ -6,6 +6,7 @@ import { ME, profilePhoto } from '@/constants';
 import { LinkedInLetters, GitHubIcon } from '../Icons';
 import { requestResume } from '../ResumeDialog';
 import { copyText } from '@/components/copyText';
+import { visit } from '@/components/visit';
 import { Toolbar, TOOLBAR_H, DocIcon, Envelope, SendIcon } from '../Native';
 import s from './contact.module.css';
 
@@ -22,7 +23,7 @@ export default function ContactWindow({ dark }: { dark: boolean }) {
   const tk = T(dark);
   const [copied, setCopied] = useState(false);
   const [subject, setSubject] = useState('');
-  const [body, setBody] = useState('');
+  const [body, setBody] = useState(visit.draft);
   const emailRef = useRef<HTMLSpanElement>(null);
   const message = useRef<HTMLTextAreaElement>(null);
 
@@ -40,12 +41,13 @@ export default function ContactWindow({ dark }: { dark: boolean }) {
   };
   const send = () => {
     const q = `subject=${encodeURIComponent(subject.trim() || SUBJECT)}${body.trim() ? `&body=${encodeURIComponent(body)}` : ''}`;
+    visit.draft = '';
     window.location.href = `mailto:${ME.email}?${q}`;
   };
 
   const vars = {
     '--glass': tk.sidebar, '--pane': tk.pane, '--fill': tk.fill, '--sep': tk.sep, '--line': tk.sidebarLine,
-    '--soft': tk.label2, '--accent': tk.accent, '--chip': tk.accentBg, '--solid': tk.select,
+    '--soft': tk.label2, '--accent': tk.accent, '--chip': tk.accentBg,
     '--ring': dark ? 'rgba(255,255,255,.2)' : '#fff',
     '--box': dark ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.76)',
     '--boxOver': dark ? 'rgba(255,255,255,.13)' : '#fff',
@@ -104,7 +106,7 @@ export default function ContactWindow({ dark }: { dark: boolean }) {
             <button key={topic} type="button" aria-pressed={subject === topic} onClick={() => pickTopic(topic)}>{topic}</button>
           ))}
         </div>
-        <textarea ref={message} value={body} onChange={e => setBody(e.target.value)} placeholder="Write in English or Spanish" aria-label="Message" />
+        <textarea ref={message} value={body} onChange={e => { setBody(e.target.value); visit.draft = e.target.value.trim(); }} placeholder="Write in English or Spanish" aria-label="Message" />
         <div className={s.foot}>
           <span>Opens in your mail app, ready to send</span>
           <button type="submit" className={s.send}><SendIcon s={17} />Open email draft</button>

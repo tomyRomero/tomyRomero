@@ -1,0 +1,7 @@
+.tile { display: grid; place-items: center; overflow: hidden; border-radius: 23.2%; background: #fff; color: #1d1d1f; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .08); }
+.tile.sparks { background: #0060d4; }
+.tile img { width: 100%; height: 100%; }
+.ring {
+  width: 62%; height: 62%; border-radius: 50%; background: conic-gradient(from 210deg, #ff4fa3, #8b6cff, #3d8bff, #34d399, #ffc53d, #ff4fa3);
+  -webkit-mask: radial-gradient(closest-side, transparent 47%, #000 50%); mask: radial-gradient(closest-side, transparent 47%, #000 50%);
+}

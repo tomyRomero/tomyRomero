@@ -19,10 +19,6 @@ export const T = (dark: boolean) => ({
   accent:       dark ? '#78b3ff'                  : '#0062cc',
   accentBg:     dark ? 'rgba(64,140,255,.12)'     : 'rgba(0,104,214,.07)',
   accentBorder: dark ? 'rgba(100,160,255,.30)'    : 'rgba(0,104,214,.22)',
-  // Solid fill for primary buttons / filled UI
-  accentGrad2:  '#075fc8',
-  // Menu and selection highlight
-  hlColor:      '#075fc8',
   dockBorder:   dark ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.10)',
   // Native app surfaces: opaque content panes beside translucent sidebars
   pane:         dark ? '#1c1c1f'                  : '#ffffff',
@@ -35,8 +31,8 @@ export const T = (dark: boolean) => ({
   label:        dark ? '#f5f5f7'                  : '#1d1d1f',
   label2:       dark ? '#b9bbc5'                  : '#585c68',
   label3:       dark ? '#5d5d62'                  : '#b8b8bf',
-  // Filled system blue for selections and primary buttons
-  select:       '#075fc8',
+  // Under selections and primary buttons, the same everywhere (globals.css)
+  select:       'var(--solid)',
   shadow: dark
     ? '0 24px 64px rgba(0,0,0,.65), 0 4px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.09), 0 0 0 0.5px rgba(255,255,255,.05)'
     : '0 24px 60px rgba(0,0,0,.14), 0 4px 16px rgba(0,0,0,.07), inset 0 1px 0 rgba(255,255,255,.65)',

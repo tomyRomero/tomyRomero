@@ -5,6 +5,6 @@ const school = education[0];
 const spoken = (dates: string) => dates.replace(' - ', ' to ');
 
 export const career = [
-  ...experiences.map(e => ({ title: e.title, place: e.company, dates: spoken(e.date), text: e.summary, mark: e.logo[0], tint: e.tint })),
-  { title: `B.S. ${school.field}`, place: school.institution, dates: spoken(school.years), text: `${school.bullets.join('. ')}.`, mark: school.logo[0], tint: school.tint },
+  ...experiences.map(e => ({ title: e.title, place: e.company, dates: spoken(e.date), text: e.summary, mark: e.logo, tint: e.tint })),
+  { title: `B.S. ${school.field}`, place: school.institution, dates: spoken(school.years), text: `${school.bullets.join('. ')}.`, mark: school.logo, tint: school.tint },
 ];
