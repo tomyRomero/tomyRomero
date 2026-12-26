@@ -278,7 +278,7 @@
 .root[data-shape='tablet'] .heading .row { gap: calc(8 * var(--k)); }
 .root[data-shape='tablet'] .heading .button { height: max(44px, calc(38 * var(--k))); padding: 0 calc(11 * var(--k)); font-size: calc(13.5 * var(--k)); }
 /* Its buttons keep their 44 pixels under Safari's bars, so the words above them give way */
-.root[data-shape='side'] .heading { left: 22%; right: auto; top: calc(18 * var(--k)); }
+.root[data-shape='side'] .heading { left: 20.5%; right: auto; top: calc(18 * var(--k)); }
 .root[data-shape='side'] .heading h1 { font-size: calc(46 * var(--k)); }
 .root[data-shape='side'] .heading p { margin: calc(7 * var(--k)) 0 calc(9 * var(--k)); }
 .root[data-shape='side'] .heading .row { gap: calc(7 * var(--k)); }
@@ -367,5 +367,10 @@
   .root[data-shape='wide'] .before { grid-template-columns: 1fr; gap: 7px; }
   .root[data-shape='wide'] .before li { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); column-gap: 16px; padding: 8px 16px 9px; }
   .root[data-shape='wide'] .before b { grid-row: 1 / 3; align-self: center; margin: 0; }
+}
+/* The badge hangs close to the last button here */
+@container (max-width: 1179px) {
+  .root[data-shape='wide'] .heading .row:has(.light) { gap: 6px; }
+  .root[data-shape='wide'] .heading .row:has(.light) .button:not(.light) { gap: 6px; padding: 0 9px; font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { .root, .root * { transition: none !important; animation: none !important; } }

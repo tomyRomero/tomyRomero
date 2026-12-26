@@ -70,7 +70,7 @@ export const LAYOUTS: Record<Shape, Layout> = {
     resume:   [80, 610, 0.32, 678],
     envelope: [218, 616, 0.53, 678],
   } },
-  side: { width: 844, height: 390, clear: [0.22, 0.05, 0.56, 0.52], places: {
+  side: { width: 844, height: 390, clear: [0.205, 0.05, 0.56, 0.52], places: {
     badge:    [92, 84, 0.92, 220],
     box:      [553, 98, 0.54, 176],
     ball:     [676, 92, 0.66, 176],

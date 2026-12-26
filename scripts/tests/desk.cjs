@@ -454,7 +454,7 @@ test('A phone gets the small pictures of the desk, a computer the large ones, an
 });
 
 test("On a computer the desk's light switch, last in its row, is on nothing else", async t => {
-  for (const [width, height] of [[1024, 768], [1180, 720], [1340, 800], [1440, 900], [1920, 1080]]) {
+  for (const [width, height] of [[1024, 768], [1100, 760], [1180, 720], [1340, 800], [1440, 900], [1920, 1080]]) {
     const p = await pageFor(t, { viewport: { width, height } });
     const desk = await openDesk(p);
     await p.evaluate(() => document.fonts.ready);
